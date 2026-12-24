@@ -1,0 +1,193 @@
+"""Tests run against real captures kept in tests/fixtures.
+
+The fixtures are real traffic: two whole captures and one 1500-packet slice of
+a malware capture. Nothing here is synthetic traffic, because the accounting
+claims are about real packets.
+"""
+
+import os
+import struct
+import sys
+import tempfile
+import unittest
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(HERE)
+sys.path.insert(0, ROOT)
+
+from sakshi import capture, detect, ledger as L, proto, report  # noqa: E402
+from sakshi.analyzer import Analysis  # noqa: E402
+from sakshi.cli import main as cli_main  # noqa: E402
+
+FIXTURES = os.path.join(HERE, "fixtures")
+MIXED = os.path.join(FIXTURES, "mixed-http-tls-dns.pcap")
+HTTP = os.path.join(FIXTURES, "http-injection.pcap")
+C2 = os.path.join(FIXTURES, "unknown-c2.pcap")
+ALL = [MIXED, HTTP, C2]
+
+
+def write_pcapng(src, dst):
+    """Re-wrap a pcap's packets as pcapng (container change only)."""
+    data = open(src, "rb").read()
+    magic = data[:4]
+    endian = "<" if magic in (b"\xd4\xc3\xb2\xa1", b"\x4d\x3c\xb2\xa1") else ">"
+    linktype = struct.unpack(endian + "I", data[20:24])[0]
+    out = bytearray()
+
+    def block(btype, body):
+        total = 12 + len(body) + ((4 - len(body) % 4) % 4)
+        pad = b"\x00" * ((4 - len(body) % 4) % 4)
+        return (struct.pack("<II", btype, total) + body + pad + struct.pack("<I", total))
+
+    out += block(0x0A0D0D0A, struct.pack("<IHHq", 0x1A2B3C4D, 1, 0, -1))
+    out += block(0x00000001, struct.pack("<HHI", linktype, 0, 262144) + struct.pack("<HH", 0, 0))
+    pos = 24
+    while pos + 16 <= len(data):
+        ts, frac, caplen, origlen = struct.unpack(endian + "IIII", data[pos:pos + 16])
+        body = data[pos + 16:pos + 16 + caplen]
+        pos += 16 + caplen
+        out += block(0x00000006, struct.pack("<IIIII", 0, ts, frac, caplen, origlen) + body)
+    open(dst, "wb").write(bytes(out))
+
+
+class TestCapture(unittest.TestCase):
+    def test_pcap_reconciles(self):
+        for path in ALL:
+            stats = capture.CaptureStats(path, os.path.getsize(path))
+            count = sum(1 for _ in capture.read_capture(path, stats))
+            self.assertEqual(count, stats.packets)
+            self.assertEqual(stats.reconciliation_delta(), 0, path)
+
+    def test_pcapng_same_packets(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            dst = os.path.join(tmp, "rewrapped.pcapng")
+            write_pcapng(MIXED, dst)
+            pcap_stats = capture.CaptureStats(MIXED, os.path.getsize(MIXED))
+            n_pcap = sum(1 for _ in capture.read_capture(MIXED, pcap_stats))
+            ng_stats = capture.CaptureStats(dst, os.path.getsize(dst))
+            n_ng = sum(1 for _ in capture.read_capture(dst, ng_stats))
+            self.assertEqual(n_pcap, n_ng)
+            self.assertEqual(ng_stats.format, "pcapng")
+            self.assertEqual(ng_stats.reconciliation_delta(), 0)
+
+
+class TestAccounting(unittest.TestCase):
+    def test_every_byte_lands_somewhere(self):
+        for path in ALL:
+            a = Analysis(path).run()
+            led = a.ledger
+            self.assertEqual(led.counts[L.PENDING], 0, "%s left bytes parked" % path)
+            self.assertEqual(led.classified, a.stats.packet_bytes, path)
+            self.assertEqual(a.stats.reconciliation_delta(), 0, path)
+            for reason, value in led.reasons.items():
+                self.assertGreaterEqual(value, 0, reason)
+
+    def test_unread_has_reasons(self):
+        a = Analysis(C2).run()
+        self.assertGreater(a.ledger.gap_bytes(), 0)
+        reasons = [r for r in a.ledger.to_dict(a.stats.packet_bytes)["reasons"] if r["bytes"]]
+        self.assertTrue(reasons)
+        for r in reasons:
+            self.assertIn(r["group"], ("gap", "opaque", "unclassified"))
+
+    def test_missing_bytes_are_not_inspected(self):
+        a = Analysis(HTTP).run()
+        self.assertGreater(a.stream_gap_bytes, 0)
+        self.assertNotIn(a.stream_gap_bytes, a.ledger.counts.values())
+
+
+class TestProtocols(unittest.TestCase):
+    def test_dns_names_parsed(self):
+        a = Analysis(MIXED).run()
+        self.assertGreater(len(a.dns), 20)
+        names = [q["name"] for m in a.dns for q in m["questions"]]
+        self.assertTrue(any("freeprosoftzs" in n for n in names))
+
+    def test_tls_sni_and_ja3(self):
+        a = Analysis(MIXED).run()
+        self.assertGreater(len(a.tls), 10)
+        snis = [s["sni"] for s in a.tls if s.get("sni")]
+        self.assertTrue(any("freeprosoftzs" in s for s in snis))
+        ja3 = [s["ja3"] for s in a.tls if s.get("ja3")]
+        self.assertTrue(ja3 and all(len(j) == 32 for j in ja3))
+
+    def test_http_requests_parsed(self):
+        a = Analysis(HTTP).run()
+        self.assertGreater(len(a.http), 4)
+        hosts = {h.get("host") for h in a.http}
+        self.assertIn("id1.cn", hosts)
+
+    def test_identify_executable(self):
+        self.assertEqual(proto.identify(b"MZ\x90\x00" + b"\x00" * 40), "PE/Windows executable")
+        self.assertEqual(proto.identify(b"\xcf\xfa\xed\xfe" + b"\x00" * 40), "Mach-O 64-bit")
+        self.assertIsNone(proto.identify(b"hello world, nothing to see"))
+
+    def test_tls_parser_rejects_non_tls(self):
+        self.assertIsNone(proto.analyze_tls(b"GET / HTTP/1.1\r\n\r\n" + b"x" * 100))
+
+
+class TestDetection(unittest.TestCase):
+    def test_dga_scores_random_high_and_words_low(self):
+        random_score, _ = detect.dga_score(detect.dga_features("kq3vz9x1p2m"))
+        word_score, _ = detect.dga_score(detect.dga_features("cloudflareinsights"))
+        self.assertGreater(random_score, 0.6)
+        self.assertLess(word_score, 0.65)
+        hyphenated, _ = detect.dga_score(detect.dga_features("xpaywalletcdn-prod"))
+        self.assertLess(hyphenated, 0.6)
+
+    def test_findings_are_ranked_and_identifiable(self):
+        a = Analysis(MIXED).run()
+        findings = detect.build_findings(a)
+        self.assertTrue(findings)
+        self.assertTrue(all(f.id.startswith("F") for f in findings))
+        scores = [f.score for f in findings]
+        self.assertEqual(scores, sorted(scores, reverse=True))
+
+    def test_coverage_finding_always_present(self):
+        for path in ALL:
+            a = Analysis(path).run()
+            kinds = [f.kind for f in detect.build_findings(a)]
+            self.assertIn("coverage", kinds)
+
+
+class TestReport(unittest.TestCase):
+    def test_html_is_self_contained(self):
+        a = Analysis(MIXED).run()
+        html = report.render_html(a, detect.build_findings(a))
+        self.assertIn("Coverage", html)
+        self.assertIn("Unread reasons", html)
+        self.assertNotIn("<script src", html)
+        self.assertNotIn('<link rel="stylesheet"', html)
+
+    def test_json_round_trips(self):
+        import json
+        a = Analysis(C2).run()
+        payload = json.loads(report.render_json(a, detect.build_findings(a)))
+        self.assertEqual(payload["tool"], "sakshi")
+        self.assertIn("coverage", payload)
+        self.assertTrue(payload["coverage"]["reconciled"])
+
+
+class TestCli(unittest.TestCase):
+    def test_scan_writes_both_files(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            html = os.path.join(tmp, "r.html")
+            js = os.path.join(tmp, "r.json")
+            code = cli_main(["scan", C2, "-o", html, "--json", js, "-q"])
+            self.assertEqual(code, 0)
+            self.assertTrue(os.path.getsize(html) > 1000)
+            self.assertTrue(os.path.getsize(js) > 1000)
+
+    def test_fail_on_high_exit_code(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            html = os.path.join(tmp, "r.html")
+            code = cli_main(["scan", MIXED, "-o", html, "--fail-on", "high", "-q"])
+            self.assertEqual(code, 0)
+
+    def test_missing_file_is_a_clean_error(self):
+        code = cli_main(["scan", "/nonexistent/file.pcap", "-q"])
+        self.assertEqual(code, 2)
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

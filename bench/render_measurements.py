@@ -1,0 +1,187 @@
+#!/usr/bin/env python3
+"""Render docs/MEASUREMENTS.md from bench/results.json."""
+
+import json
+import os
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(HERE)
+data = json.load(open(os.path.join(HERE, "results.json"), encoding="utf-8"))
+
+ADJUDICATION = {
+    "2026-08-10-traffic.pcap": [
+        ("Data submitted in cleartext to futupath.cyou", "true positive",
+         "the exercise notes name futupath.cyou as the C2, POST / repeating"),
+        ("TLS to a bare IP address with no SNI", "undetermined",
+         "the notes list no bare-IP TLS endpoint"),
+    ],
+    "2026-11-13-CleaFake-pushes-ACR-Amatera-Stealer-on-Windows.pcap": [
+        ("TLS to a bare IP address with no SNI", "undetermined",
+         "32.193.249.35:443 is not named in the notes; the named hosts appear over TLS with SNI"),
+    ],
+    "2026-11-16-Unidentified-ClickFix-pushes-NetSupport-RAT.pcap": [
+        ("HTTP straight to a bare IP address: 94.26.0.162", "true positive",
+         "the notes list http://94.26.0.162/0909.mp4 as the payload fetch"),
+    ],
+    "2026-12-01-DowntheDRAIN-infostealer-from-Macfinger-ClickFix-campaign.pcap": [
+        ("Mach-O 64-bit transferred over cleartext HTTP", "true positive",
+         "the notes describe the arm64/x86_64 Mach-O payloads fetched from 2.56.127.220"),
+        ("Data submitted in cleartext to 83.141.88.113:8133", "true positive",
+         "the notes name 83.141.88.113:8133 /api/t and /api/credentials as the infostealer's posts"),
+        ("HTTP straight to a bare IP address: 2.56.127.220", "true positive",
+         "the notes list http://2.56.127.220/<id> as the payload host"),
+        ("HTTP straight to a bare IP address: 83.141.88.113:8133", "true positive",
+         "same C2, named in the notes"),
+    ],
+    "2026-12-10-Macfinger-ClickFix-sends-DowntheDRAIN-infostealer.pcap": [
+        ("Mach-O 64-bit transferred over cleartext HTTP", "true positive",
+         "same campaign; the carved SHA-256 matches a published hash"),
+        ("Data submitted in cleartext to 83.141.88.113:8133", "true positive",
+         "the published IOC list names this C2 and its /api paths"),
+        ("HTTP straight to a bare IP address: 2.56.127.220", "true positive",
+         "the published IOC list names this payload host"),
+        ("HTTP straight to a bare IP address: 83.141.88.113:8133", "true positive",
+         "same C2"),
+        ("TLS to a bare IP address with no SNI", "undetermined",
+         "23.223.242.134:443 is not in the published list"),
+    ],
+    "hao123-com_packet-injection.pcap": [],
+    "id1-cn_packet-injection.pcap": [],
+    "2026-09-08-XWorm-post-infection-traffic.pcap": [],
+}
+
+
+def fmt(n):
+    return "{:,}".format(n)
+
+
+L = []
+L.append("# Measurements\n")
+L.append("Every number here comes from `bench/measure.py` over the captures listed below. Re-run it "
+         "on the same files and you get the same numbers; the script prints what it did and writes "
+         "`bench/results.json`.\n")
+L.append("## Corpus\n")
+L.append("| capture | label | packets | captured bytes | format |")
+L.append("| --- | --- | ---: | ---: | --- |")
+for c in data["captures"]:
+    L.append("| `%s` | %s | %s | %s | %s |" % (c["capture"], c["label"], fmt(c["packets"]),
+                                                fmt(c["bytes"]), c["format"]))
+L.append("")
+L.append("The malware captures are real exercises from malware-traffic-analysis.net (2026), each "
+         "with a published answer file. The two non-malware captures are real traffic published by "
+         "Netresec as packet-injection examples. No capture was generated for this test.\n")
+
+L.append("## 1. Byte accounting\n")
+L.append("| capture | inspected | encrypted | unread (blind spot) | file reconciled |")
+L.append("| --- | ---: | ---: | ---: | :---: |")
+for c in data["captures"]:
+    total = max(1, c["bytes"])
+    L.append("| `%s` | %.2f%% | %.2f%% | %.2f%% | %s |"
+             % (c["capture"], 100.0 * c["classes"]["inspected"] / total,
+                100.0 * c["classes"]["encrypted"] / total, c["gap_percent"],
+                "yes (delta 0)" if c["reconciled_delta"] == 0 else "NO"))
+L.append("")
+t = data["totals"]
+L.append("Across **%d captures, %s packets and %s bytes**, every file reconciles: the packet "
+         "classes add up to the packet bytes, and the file layout adds up to the file size, with a "
+         "difference of zero. Nothing is dropped without a reason.\n"
+         % (t["captures"], fmt(t["packets"]), fmt(t["bytes"])))
+L.append("Two captures carry a large blind spot, and both are explained rather than hidden:\n")
+L.append("- `2026-09-08-XWorm-post-infection-traffic.pcap`: 27.65% of bytes are a binary protocol "
+         "on a non-standard port with no parser. They are reported as `no_parser_for_tcp_stream`.\n")
+L.append("- `id1-cn_packet-injection.pcap`: 43.48% of bytes could not be framed because the capture "
+         "is missing 6,400 bytes that held the HTTP response head. The missing bytes are counted "
+         "separately as bytes the capture never held, and the unread bytes are labelled "
+         "`stream_head_missing` rather than a generic \"unparsed\".\n")
+
+L.append("## 2. Indicator surfacing against published answers\n")
+L.append("For each published indicator we first check, independently of the parser, whether it is "
+         "present in the capture file at all (string search for domains, packed-byte search for "
+         "IPs). An indicator that never appears in the capture cannot be found by any tool, so it is "
+         "excluded from the denominator.\n")
+L.append("| measure | result |")
+L.append("| --- | --- |")
+L.append("| published indicators observable in the captures | %d |" % t["indicators_observable"])
+L.append("| of those, surfaced in the report | **%d** |" % t["indicators_surfaced"])
+L.append("| domains | %d of %d |" % (t["domains_surfaced"], t["domains_observable"]))
+L.append("| IP addresses | %d of %d |" % (t["ips_surfaced"], t["ips_observable"]))
+L.append("")
+L.append("\"Surfaced\" means the indicator is named in the report with its evidence: a DNS question, "
+         "a TLS server name or certificate, an HTTP host or target, a carved file URL, or a finding "
+         "row. It does not mean the tool called it malicious, and it says nothing about indicators "
+         "that are not in the capture.\n")
+L.append("| capture | indicator | kind | in capture | surfaced |")
+L.append("| --- | --- | --- | :---: | :---: |")
+for c in data["captures"]:
+    for ind in c.get("indicators", []):
+        if not ind["in_capture"]:
+            continue
+        L.append("| `%s` | `%s` | %s | yes | %s |"
+                 % (c["capture"], ind["indicator"], ind["kind"],
+                    "yes" if ind["surfaced"] else "**no**"))
+L.append("")
+L.append("### Carved file hashes\n")
+L.append("| capture | published hashes | matched to a carved object |")
+L.append("| --- | ---: | ---: |")
+for c in data["captures"]:
+    if c.get("published_hashes"):
+        L.append("| `%s` | %d | %d |" % (c["capture"], c["published_hashes"],
+                                         c["carved_hashes_matched"]))
+L.append("")
+L.append("Only files carried over cleartext HTTP can be carved. Payloads delivered inside TLS are "
+         "counted as encrypted bytes and are not hashed, which is why most published hashes do not "
+         "appear here.\n")
+
+L.append("## 3. Findings, and whether they were right\n")
+L.append("Every detection finding on the corpus was checked against that exercise's published "
+         "answer. `undetermined` means a low-severity observation the published answer neither "
+         "confirms nor denies.\n")
+tp = fp = und = 0
+for c in data["captures"]:
+    rows = ADJUDICATION.get(c["capture"], [])
+    if not rows:
+        continue
+    L.append("**`%s`**\n" % c["capture"])
+    L.append("| finding | verdict | basis |")
+    L.append("| --- | --- | --- |")
+    for title, verdict, basis in rows:
+        if verdict == "true positive":
+            tp += 1
+        elif verdict == "false positive":
+            fp += 1
+        else:
+            und += 1
+        L.append("| %s | %s | %s |" % (title, verdict, basis))
+    L.append("")
+L.append("Totals: **%d true positive, %d false positive, %d undetermined** across six malware "
+         "captures. No detection finding was raised on either non-malware capture; the only finding "
+         "there is the informational coverage line. That is two captures, not a false-positive "
+         "rate.\n" % (tp, fp, und))
+
+L.append("## 4. What a baseline reports on the same files\n")
+L.append("`bench/baseline_scapy.py` is a plain scapy pass that prints conversations, the shape of "
+         "the script most people write first. It has no notion of bytes it did not read.\n")
+L.append("| capture | baseline conversations | packets with no IP/TCP/UDP layer | sakshi flows | sakshi unread bytes, each with a reason |")
+L.append("| --- | ---: | ---: | ---: | ---: |")
+for c in data["captures"]:
+    b = c.get("baseline", {})
+    L.append("| `%s` | %s | %s | %s | %s |"
+             % (c["capture"], b.get("conversations", "-"), b.get("unparsed_packets", "-"),
+                c.get("flows", "-"), fmt(c["gap_bytes"])))
+L.append("")
+
+L.append("## 5. Speed\n")
+L.append("| capture | captured bytes | parse time | throughput |")
+L.append("| --- | ---: | ---: | ---: |")
+for c in data["captures"]:
+    secs = c["parse_seconds"] or 0.001
+    L.append("| `%s` | %s | %.2fs | %.1f MB/s |"
+             % (c["capture"], fmt(c["bytes"]), secs, c["bytes"] / secs / 1e6))
+L.append("")
+L.append("Measured on one core of the machine that ran the benchmark. The rate follows the "
+         "protocol mix, not the file size alone.\n")
+
+out = os.path.join(ROOT, "docs", "MEASUREMENTS.md")
+os.makedirs(os.path.dirname(out), exist_ok=True)
+open(out, "w", encoding="utf-8").write("\n".join(L) + "\n")
+print("wrote", out)

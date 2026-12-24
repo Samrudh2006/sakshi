@@ -1,0 +1,621 @@
+"""Application protocol parsers: DNS, TLS, HTTP/1.x, cleartext logins, files.
+
+Each parser reports how many bytes of its input it actually understood, so the
+caller can put the remainder on the ledger with a reason.
+"""
+
+import base64
+import hashlib
+import os
+import struct
+import tempfile
+
+DNS_TYPES = {1: "A", 2: "NS", 5: "CNAME", 6: "SOA", 12: "PTR", 15: "MX", 16: "TXT",
+             28: "AAAA", 33: "SRV", 35: "NAPTR", 41: "OPT", 43: "DS", 46: "RRSIG",
+             47: "NSEC", 48: "DNSKEY", 52: "TLSA", 64: "SVCB", 65: "HTTPS",
+             255: "ANY", 257: "CAA", 10: "NULL", 13: "HINFO", 99: "SPF"}
+
+HTTP_METHODS = (b"GET ", b"POST ", b"HEAD ", b"PUT ", b"DELETE ", b"OPTIONS ",
+                b"PATCH ", b"CONNECT ", b"TRACE ")
+
+
+def dns_name(buf, pos):
+    """Decode a DNS name, following compression pointers."""
+    labels = []
+    jumped = False
+    start = pos
+    hops = 0
+    while True:
+        if pos >= len(buf):
+            return ".".join(labels), len(buf)
+        length = buf[pos]
+        if length == 0:
+            pos += 1
+            if not jumped:
+                start = pos
+            break
+        if length & 0xC0 == 0xC0:
+            if pos + 1 >= len(buf):
+                return ".".join(labels), len(buf)
+            ptr = ((length & 0x3F) << 8) | buf[pos + 1]
+            if not jumped:
+                start = pos + 2
+            jumped = True
+            hops += 1
+            if hops > 32 or ptr >= len(buf):
+                return ".".join(labels), start
+            pos = ptr
+            continue
+        if length > 63:
+            return ".".join(labels), start
+        label = bytes(buf[pos + 1:pos + 1 + length])
+        labels.append(label.decode("latin-1"))
+        pos += 1 + length
+        if not jumped:
+            start = pos
+    return ".".join(labels), start
+
+
+def parse_dns(payload):
+    """Parse a DNS message. Returns None when the bytes are not DNS."""
+    if len(payload) < 12:
+        return None
+    msg_id, flags, qd, an, ns, ar = struct.unpack("!HHHHHH", bytes(payload[:12]))
+    if qd > 64 or an > 512 or ns > 64 or ar > 64:
+        return None
+    pos = 12
+    questions = []
+    for _ in range(qd):
+        name, pos = dns_name(payload, pos)
+        if pos + 4 > len(payload):
+            return None
+        qtype, qclass = struct.unpack("!HH", bytes(payload[pos:pos + 4]))
+        pos += 4
+        questions.append({"name": name, "type": DNS_TYPES.get(qtype, "T%d" % qtype),
+                          "type_num": qtype, "class": qclass})
+    answers = []
+    for _ in range(an):
+        name, pos = dns_name(payload, pos)
+        if pos + 10 > len(payload):
+            break
+        rtype, rclass, ttl, rdlen = struct.unpack("!HHIH", bytes(payload[pos:pos + 10]))
+        pos += 10
+        rdata = bytes(payload[pos:pos + rdlen])
+        pos += rdlen
+        value = None
+        if rtype == 1 and rdlen == 4:
+            value = ".".join(str(b) for b in rdata)
+        elif rtype == 28 and rdlen == 16:
+            value = ":".join("%02x%02x" % (rdata[i], rdata[i + 1]) for i in range(0, 16, 2))
+        elif rtype in (5, 2, 12):
+            value, _ = dns_name(payload, pos - rdlen)
+        elif rtype == 16 and rdata:
+            parts = []
+            i = 0
+            while i < len(rdata):
+                ln = rdata[i]
+                parts.append(rdata[i + 1:i + 1 + ln].decode("latin-1", "replace"))
+                i += 1 + ln
+            value = "".join(parts)
+        answers.append({"name": name, "type": DNS_TYPES.get(rtype, "T%d" % rtype),
+                        "ttl": ttl, "value": value})
+    rcode = flags & 0x000F
+    return {
+        "id": msg_id,
+        "is_response": bool(flags & 0x8000),
+        "opcode": (flags >> 11) & 0x0F,
+        "rcode": rcode,
+        "questions": questions,
+        "answers": answers,
+        "parsed_bytes": pos,
+        "total_bytes": len(payload),
+    }
+
+
+# --------------------------------------------------------------------------
+# TLS
+# --------------------------------------------------------------------------
+
+TLS_CONTENT = {20: "change_cipher_spec", 21: "alert", 22: "handshake",
+               23: "application_data", 24: "heartbeat"}
+TLS_VERSION = {0x0300: "SSL 3.0", 0x0301: "TLS 1.0", 0x0302: "TLS 1.1",
+               0x0303: "TLS 1.2", 0x0304: "TLS 1.3"}
+
+PARSE_LIMIT = 64 * 1024 * 1024
+
+GREASE = {0x0a0a, 0x1a1a, 0x2a2a, 0x3a3a, 0x4a4a, 0x5a5a, 0x6a6a, 0x7a7a,
+          0x8a8a, 0x9a9a, 0xaaaa, 0xbaba, 0xcaca, 0xdada, 0xeaea, 0xfafa}
+
+
+def _u16(buf, pos):
+    return struct.unpack("!H", bytes(buf[pos:pos + 2]))[0]
+
+
+def _parse_extensions(buf, pos, end):
+    exts = []
+    curves = []
+    while pos + 4 <= end:
+        etype = _u16(buf, pos)
+        elen = _u16(buf, pos + 2)
+        data = buf[pos + 4:pos + 4 + elen]
+        exts.append(etype)
+        if etype == 10:  # supported groups
+            if len(data) >= 2:
+                count = _u16(data, 0)
+                for i in range(count):
+                    if 2 + i * 2 + 2 <= len(data):
+                        curves.append(_u16(data, 2 + i * 2))
+        pos += 4 + elen
+    return exts, curves
+
+
+def _client_hello(buf, pos, end):
+    """Parse a ClientHello starting at pos (after the 4-byte handshake header)."""
+    if pos + 34 > end:
+        return None
+    legacy_version = _u16(buf, pos)
+    pos += 2 + 32
+    sid_len = buf[pos] if pos < end else 0
+    pos += 1 + sid_len
+    if pos + 2 > end:
+        return None
+    cs_len = _u16(buf, pos)
+    pos += 2
+    ciphers = []
+    for i in range(cs_len // 2):
+        if pos + 2 <= end:
+            ciphers.append(_u16(buf, pos))
+            pos += 2
+    pos += cs_len - (cs_len // 2) * 2
+    if pos >= end:
+        return None
+    comp_len = buf[pos]
+    pos += 1 + comp_len
+    exts, curves = [], []
+    sni = None
+    alpn = []
+    supported_versions = []
+    if pos + 2 <= end:
+        ext_total = _u16(buf, pos)
+        pos += 2
+        ext_end = min(end, pos + ext_total)
+        exts, curves = _parse_extensions(buf, pos, ext_end)
+        # second pass for the fields we care about
+        p = pos
+        while p + 4 <= ext_end:
+            etype = _u16(buf, p)
+            elen = _u16(buf, p + 2)
+            data = buf[p + 4:p + 4 + elen]
+            if etype == 0 and len(data) >= 5:  # server_name
+                name_len = _u16(data, 3)
+                sni = bytes(data[5:5 + name_len]).decode("ascii", "replace") if name_len else None
+            elif etype == 16 and len(data) >= 2:  # ALPN
+                count = _u16(data, 0)
+                q = 2
+                for _ in range(count):
+                    if q < len(data):
+                        ln = data[q]
+                        alpn.append(bytes(data[q + 1:q + 1 + ln]).decode("latin-1"))
+                        q += 1 + ln
+            elif etype == 43:  # supported_versions
+                if len(data) >= 1:
+                    ln = data[0]
+                    for i in range(ln // 2):
+                        supported_versions.append(_u16(data, 1 + i * 2))
+            p += 4 + elen
+    ciphers_ng = [c for c in ciphers if c not in GREASE]
+    exts_ng = [e for e in exts if e not in GREASE]
+    curves_ng = [c for c in curves if c not in GREASE]
+    ja3_raw = "%d,%s,%s,%s,%s" % (legacy_version,
+                                  "-".join(str(c) for c in ciphers_ng),
+                                  "-".join(str(e) for e in exts_ng),
+                                  "-".join(str(c) for c in curves_ng),
+                                  "")
+    return {
+        "version": TLS_VERSION.get(legacy_version, "0x%04x" % legacy_version),
+        "sni": sni,
+        "alpn": alpn,
+        "cipher_count": len(ciphers_ng),
+        "ciphers": ciphers_ng[:12],
+        "extensions": exts_ng,
+        "curves": curves_ng,
+        "supported_versions": [TLS_VERSION.get(v, "0x%04x" % v) for v in supported_versions],
+        "ja3": hashlib.md5(ja3_raw.encode()).hexdigest(),
+        "ja3_raw": ja3_raw,
+    }
+
+
+def _cert_fields(der):
+    """Best-effort subject/issuer/SAN for a DER certificate."""
+    info = {"sha256": hashlib.sha256(der).hexdigest(), "subject": None,
+            "issuer": None, "san": [], "not_before": None, "not_after": None,
+            "parsed": False}
+    try:
+        pem = b"-----BEGIN CERTIFICATE-----\n" + base64.encodebytes(der) + b"-----END CERTIFICATE-----\n"
+        fd, path = tempfile.mkstemp(suffix=".pem")
+        try:
+            os.write(fd, pem)
+            os.close(fd)
+            import ssl
+            decoded = ssl._ssl._test_decode_cert(path)
+        finally:
+            try:
+                os.unlink(path)
+            except OSError:
+                pass
+        def flat(name):
+            return " ".join("%s=%s" % (k, v) for tup in name for k, v in tup)
+        info["subject"] = flat(decoded.get("subject", ()))
+        info["issuer"] = flat(decoded.get("issuer", ()))
+        info["san"] = [v for k, v in decoded.get("subjectAltName", ()) if k in ("DNS", "IP Address")]
+        info["not_before"] = decoded.get("notBefore")
+        info["not_after"] = decoded.get("notAfter")
+        info["parsed"] = True
+    except Exception as exc:  # decoder unavailable or certificate malformed
+        info["parse_error"] = str(exc)[:120]
+    return info
+
+
+def _parse_certificate_message(buf, pos, end):
+    certs = []
+    try:
+        if pos + 3 > end:
+            return certs
+        total = (buf[pos] << 16) | (buf[pos + 1] << 8) | buf[pos + 2]
+        pos += 3
+        stop = min(end, pos + total)
+        while pos + 3 <= stop and len(certs) < 8:
+            clen = (buf[pos] << 16) | (buf[pos + 1] << 8) | buf[pos + 2]
+            pos += 3
+            der = bytes(buf[pos:pos + clen])
+            pos += clen
+            if der:
+                certs.append(_cert_fields(der))
+    except Exception:
+        pass
+    return certs
+
+
+def analyze_tls(buf, limit=PARSE_LIMIT):
+    """Walk the TLS record layer over a reassembled stream buffer."""
+    result = {"is_tls": False, "records": {}, "client_hello": None, "certs": [],
+              "parsed_bytes": 0, "appdata_bytes": 0, "structured_bytes": 0,
+              "appdata_records": 0, "server_hellos": 0, "alert_bytes": 0, "handshake_bytes": 0,
+              "truncated_record_bytes": 0, "record_count": 0, "versions": set()}
+    pos = 0
+    n = min(len(buf), limit)
+    while pos + 5 <= n:
+        ctype = buf[pos]
+        version = (buf[pos + 1] << 8) | buf[pos + 2]
+        length = (buf[pos + 3] << 8) | buf[pos + 4]
+        if ctype not in TLS_CONTENT or version < 0x0300 or version > 0x0304 or length > 18432:
+            if not result["is_tls"]:
+                return None
+            break
+        result["is_tls"] = True
+        result["record_count"] += 1
+        result["versions"].add(TLS_VERSION.get(version, "0x%04x" % version))
+        end = pos + 5 + length
+        if end > n:
+            result["truncated_record_bytes"] += n - pos
+            result["parsed_bytes"] += 5
+            break
+        name = TLS_CONTENT[ctype]
+        result["records"][name] = result["records"].get(name, 0) + 5 + length
+        if ctype == 23:
+            result["appdata_records"] += 1
+        else:
+            result["structured_bytes"] += 5 + length
+        if ctype == 22:
+            result["handshake_bytes"] += 5 + length
+            hpos = pos + 5
+            while hpos + 4 <= end:
+                htype = buf[hpos]
+                hlen = (buf[hpos + 1] << 16) | (buf[hpos + 2] << 8) | buf[hpos + 3]
+                body = hpos + 4
+                if body + hlen > end:
+                    break
+                if htype == 1 and result["client_hello"] is None:
+                    ch = _client_hello(buf, body, body + hlen)
+                    if ch:
+                        result["client_hello"] = ch
+                elif htype == 2:
+                    result["server_hellos"] += 1
+                elif htype == 11:
+                    result["certs"].extend(_parse_certificate_message(buf, body, body + hlen))
+                hpos = body + hlen
+        elif ctype == 23:
+            result["appdata_bytes"] += length
+        elif ctype == 21:
+            result["alert_bytes"] += length
+        pos = end
+    # Bytes we understood: every record header, plus the body of the records
+    # we parsed (handshake, alert, change-cipher-spec). Application data is
+    # counted separately as encrypted and never as inspected.
+    result["parsed_bytes"] = (result["structured_bytes"] +
+                             5 * result["appdata_records"] +
+                             result["truncated_record_bytes"])
+    if not result["is_tls"]:
+        return None
+    return result
+
+
+# --------------------------------------------------------------------------
+# HTTP/1.x
+# --------------------------------------------------------------------------
+
+def _header_dict(lines):
+    headers = {}
+    for line in lines:
+        if b":" in line:
+            k, v = line.split(b":", 1)
+            headers[k.strip().lower().decode("latin-1")] = v.strip().decode("latin-1", "replace")
+    return headers
+
+
+def _decode_basic(value):
+    try:
+        raw = base64.b64decode(value.strip())
+        text = raw.decode("utf-8", "replace")
+        if ":" in text:
+            user, _, pw = text.partition(":")
+            return user, pw
+    except Exception:
+        return None
+    return None
+
+
+def analyze_http(buf, max_transactions=2000, limit=PARSE_LIMIT):
+    """Parse as many HTTP/1.x transactions as the buffer holds."""
+    result = {"transactions": [], "parsed_bytes": 0, "body_bytes": 0,
+              "is_http": False, "unparsed_tail": 0}
+    pos = 0
+    n = min(len(buf), limit)
+    while pos < n and len(result["transactions"]) < max_transactions:
+        head_end = buf.find(b"\r\n\r\n", pos, min(n, pos + 65536))
+        if head_end < 0:
+            break
+        head = bytes(buf[pos:head_end])
+        lines = head.split(b"\r\n")
+        if not lines:
+            break
+        first = lines[0]
+        is_request = any(first.startswith(m) for m in HTTP_METHODS)
+        is_response = first.startswith(b"HTTP/1.")
+        if not (is_request or is_response):
+            break
+        result["is_http"] = True
+        headers = _header_dict(lines[1:])
+        tx = {"kind": "request" if is_request else "response",
+              "start_offset": pos, "headers": headers}
+        if is_request:
+            parts = first.split(b" ")
+            tx["method"] = parts[0].decode("latin-1")
+            tx["target"] = parts[1].decode("latin-1", "replace") if len(parts) > 1 else ""
+        else:
+            parts = first.split(b" ", 2)
+            tx["status"] = int(parts[1]) if len(parts) > 1 and parts[1].isdigit() else 0
+            tx["reason"] = parts[2].decode("latin-1", "replace") if len(parts) > 2 else ""
+        body_start = head_end + 4
+        body = b""
+        consumed = body_start - pos
+        if "chunked" in headers.get("transfer-encoding", "").lower():
+            cursor = body_start
+            chunks = []
+            ok = True
+            while cursor < n:
+                eol = buf.find(b"\r\n", cursor, min(n, cursor + 32))
+                if eol < 0:
+                    ok = False
+                    break
+                try:
+                    size = int(bytes(buf[cursor:eol]).split(b";")[0], 16)
+                except ValueError:
+                    ok = False
+                    break
+                cursor = eol + 2
+                if size == 0:
+                    cursor += 2
+                    break
+                if cursor + size + 2 > n:
+                    ok = False
+                    break
+                chunks.append(bytes(buf[cursor:cursor + size]))
+                cursor += size + 2
+            body = b"".join(chunks)
+            consumed = cursor - pos if ok else n - pos
+        else:
+            try:
+                length = int(headers.get("content-length", "0"))
+            except ValueError:
+                length = 0
+            if length:
+                available = max(0, n - body_start)
+                take = min(length, available)
+                body = bytes(buf[body_start:body_start + take])
+                consumed = (body_start - pos) + take
+                if take < length:
+                    tx["body_truncated_bytes"] = length - take
+        tx["body"] = body
+        tx["body_length"] = len(body)
+        result["body_bytes"] += len(body)
+        result["transactions"].append(tx)
+        if consumed <= 0:
+            break
+        pos += consumed
+    result["parsed_bytes"] = pos
+    result["unparsed_tail"] = max(0, n - pos)
+    return result if result["is_http"] else None
+
+
+# --------------------------------------------------------------------------
+# Cleartext logins
+# --------------------------------------------------------------------------
+
+def parse_ftp(buf):
+    creds = []
+    user = None
+    consumed = 0
+    for line in bytes(buf[:65536]).split(b"\r\n"):
+        consumed += len(line) + 2
+        upper = line.upper()
+        if upper.startswith(b"USER "):
+            user = line[5:].decode("latin-1", "replace")
+        elif upper.startswith(b"PASS "):
+            creds.append({"username": user, "password": line[5:].decode("latin-1", "replace")})
+            user = None
+        elif upper.startswith(b"AUTH "):
+            creds.append({"username": None, "password": None,
+                          "note": "AUTH %s" % line[5:].decode("latin-1", "replace")})
+    return creds
+
+
+def parse_smtp(buf):
+    creds = []
+    text = bytes(buf[:65536])
+    user = None
+    lines = text.split(b"\r\n")
+    for i, line in enumerate(lines):
+        upper = line.upper()
+        if upper.startswith(b"AUTH PLAIN"):
+            token = line[10:].strip()
+            if not token and i + 1 < len(lines):
+                token = lines[i + 1].strip()
+            try:
+                raw = base64.b64decode(token)
+                parts = raw.split(b"\x00")
+                if len(parts) >= 3:
+                    creds.append({"username": parts[1].decode("latin-1", "replace"),
+                                  "password": parts[2].decode("latin-1", "replace")})
+            except Exception:
+                pass
+        elif upper.startswith(b"AUTH LOGIN"):
+            if i + 1 < len(lines):
+                try:
+                    user = base64.b64decode(lines[i + 1].strip()).decode("latin-1", "replace")
+                except Exception:
+                    user = None
+                if i + 2 < len(lines):
+                    try:
+                        pw = base64.b64decode(lines[i + 2].strip()).decode("latin-1", "replace")
+                        creds.append({"username": user, "password": pw})
+                    except Exception:
+                        pass
+    return creds
+
+
+def parse_pop3_imap(buf):
+    creds = []
+    user = None
+    for line in bytes(buf[:65536]).split(b"\r\n"):
+        upper = line.upper()
+        if upper.startswith(b"USER "):
+            user = line[5:].decode("latin-1", "replace")
+        elif upper.startswith(b"PASS "):
+            creds.append({"username": user, "password": line[5:].decode("latin-1", "replace")})
+        elif upper.startswith(b"LOGIN ") or (b"LOGIN " in upper and upper.find(b"LOGIN") < 12):
+            parts = line.split(b" ")
+            if len(parts) >= 3:
+                creds.append({"username": parts[-2].decode("latin-1", "replace").strip(b'"'),
+                              "password": parts[-1].decode("latin-1", "replace").strip(b'"')})
+    return creds
+
+
+def parse_telnet(buf):
+    """Telnet logins are prompt-driven; report only a clear login/password pair."""
+    creds = []
+    lines = [l for l in bytes(buf[:8192]).split(b"\r\n") if l]
+    for i, line in enumerate(lines[:-1]):
+        low = line.lower()
+        if b"login" in low or b"username" in low:
+            nxt = lines[i + 1]
+            if b"password" in nxt.lower() and i + 2 < len(lines):
+                creds.append({"username": lines[i + 1].decode("latin-1", "replace")[:64],
+                              "password": None, "note": "login prompt seen; password prompt followed"})
+    return creds
+
+
+def parse_snmp_community(payload):
+    """SNMP v1/v2c community strings are cleartext and often a default."""
+    if len(payload) < 10:
+        return None
+    if payload[0] != 0x30:
+        return None
+    try:
+        pos = 2
+        if payload[1] & 0x80:
+            pos = 2 + (payload[1] & 0x7F)
+        if pos >= len(payload) or payload[pos] != 0x02:
+            return None
+        vlen = payload[pos + 1]
+        version = int.from_bytes(bytes(payload[pos + 2:pos + 2 + vlen]), "big")
+        pos += 2 + vlen
+        if payload[pos] != 0x04:
+            return None
+        clen = payload[pos + 1]
+        community = bytes(payload[pos + 2:pos + 2 + clen]).decode("latin-1", "replace")
+        return {"version": version, "community": community}
+    except Exception:
+        return None
+
+
+# --------------------------------------------------------------------------
+# File identification and hashing
+# --------------------------------------------------------------------------
+
+MAGICS = [
+    (b"MZ", "PE/Windows executable"),
+    (b"\x7fELF", "ELF executable"),
+    (b"\xca\xfe\xba\xbe", "Mach-O universal binary"),
+    (b"\xcf\xfa\xed\xfe", "Mach-O 64-bit"),
+    (b"\xce\xfa\xed\xfe", "Mach-O 32-bit"),
+    (b"PK\x03\x04", "ZIP archive"),
+    (b"%PDF", "PDF document"),
+    (b"\x1f\x8b", "gzip archive"),
+    (b"Rar!\x1a\x07", "RAR archive"),
+    (b"7z\xbc\xaf\x27\x1c", "7-Zip archive"),
+    (b"\x89PNG", "PNG image"),
+    (b"\xff\xd8\xff", "JPEG image"),
+    (b"GIF8", "GIF image"),
+    (b"\xd0\xcf\x11\xe0", "OLE compound file (Office)"),
+    (b"SQLite format 3", "SQLite database"),
+    (b"\x50\x4b\x05\x06", "ZIP end-of-archive"),
+]
+
+
+def identify(buf):
+    head = bytes(buf[:16])
+    for magic, kind in MAGICS:
+        if head.startswith(magic):
+            return kind
+    return None
+
+
+def hashes(buf):
+    return {"sha256": hashlib.sha256(buf).hexdigest(),
+            "md5": hashlib.md5(buf).hexdigest()}
+
+
+def looks_like_tls(buf):
+    if len(buf) < 6:
+        return False
+    ctype = buf[0]
+    version = (buf[1] << 8) | buf[2]
+    return ctype in (20, 21, 22, 23) and 0x0300 <= version <= 0x0304
+
+
+def looks_like_http(buf):
+    return any(bytes(buf[:8]).startswith(m) for m in HTTP_METHODS) or bytes(buf[:5]) == b"HTTP/"
+
+
+def looks_like_ssh(buf):
+    return bytes(buf[:4]) == b"SSH-"
+
+
+def looks_like_quic(buf, sport, dport):
+    if 443 not in (sport, dport):
+        return False
+    if len(buf) < 7:
+        return False
+    flags = buf[0]
+    return bool(flags & 0x40) or bool(flags & 0x80)

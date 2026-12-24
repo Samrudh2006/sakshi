@@ -1,0 +1,421 @@
+"""The analysis pass: capture -> decode -> reassemble -> parse -> account."""
+
+import os
+import time
+
+from . import capture, decode, ledger as L, proto, streams
+
+UDP_OPAQUE = {
+    123: "NTP", 137: "NetBIOS-NS", 138: "NetBIOS-DGM", 1900: "SSDP",
+    500: "IKE", 4500: "IPsec NAT-T", 1812: "RADIUS", 1813: "RADIUS-acct",
+    514: "syslog", 520: "RIP", 111: "portmapper", 3702: "WS-Discovery",
+    3478: "STUN", 3479: "STUN", 69: "TFTP", 2055: "NetFlow", 9999: "NetFlow",
+}
+
+HTTP_PORTS = {80, 8000, 8080, 8081, 8888, 3128, 8008, 5000}
+TLS_PORTS = {443, 8443, 9443, 993, 995, 465, 636, 5061, 990, 5986, 8883}
+CLEAR_PORTS = {21: "ftp", 25: "smtp", 587: "smtp", 110: "pop3", 143: "imap",
+               23: "telnet", 119: "nntp", 1433: "mssql"}
+
+
+class Analysis(object):
+    def __init__(self, path):
+        self.path = path
+        self.stats = None
+        self.ledger = L.Ledger()
+        self.flows = streams.FlowTable()
+        self.streams = {}
+        self.budget = streams.BufferBudget()
+        self.dns = []
+        self.tls = []
+        self.http = []
+        self.files = []
+        self.creds = []
+        self.snmp = []
+        self.stream_records = []
+        self.stream_gaps = []
+        self.stream_gap_bytes = 0
+        self.unread_streams = []
+        self.fragment_failures = []
+        self.notes = []
+        self.stopped_early = False
+        self.duration_s = 0.0
+        self.packets_seen = 0
+
+    def _udp(self, frame):
+        payload = frame.payload
+        n = len(payload)
+        if n == 0:
+            return
+        led = self.ledger
+        led.add(L.PENDING, n)
+        sport, dport = frame.sport, frame.dport
+        where = "packet %d" % frame.pkt.index
+        if 53 in (sport, dport) or 5353 in (sport, dport) or 5355 in (sport, dport):
+            msg = proto.parse_dns(payload)
+            if msg:
+                led.resolve(msg["parsed_bytes"], L.INSPECTED)
+                if n > msg["parsed_bytes"]:
+                    led.resolve(n - msg["parsed_bytes"], reason="dns_unknown_rr")
+                msg["ts"] = frame.pkt.ts
+                msg["src"] = frame.src
+                msg["dst"] = frame.dst
+                msg["packet"] = frame.pkt.index
+                msg["transport"] = "UDP"
+                self.dns.append(msg)
+                return
+        if 443 in (sport, dport) and proto.looks_like_quic(payload, sport, dport):
+            led.resolve(n)
+            led.unread_encrypted("quic_encrypted", n, where)
+            self.tls.append({"kind": "quic", "ts": frame.pkt.ts, "src": frame.src,
+                             "dst": frame.dst, "sport": sport, "dport": dport,
+                             "sni": None, "ja3": None, "packets": [frame.pkt.index]})
+            return
+        if 161 in (sport, dport) or 162 in (sport, dport):
+            community = proto.parse_snmp_community(payload)
+            if community:
+                led.resolve(n, L.INSPECTED)
+                self.snmp.append({"ts": frame.pkt.ts, "src": frame.src, "dst": frame.dst,
+                                  "community": community["community"],
+                                  "version": community["version"],
+                                  "packet": frame.pkt.index})
+            else:
+                led.resolve(n, reason="udp_opaque_protocol")
+            return
+        for port in (sport, dport):
+            if port in UDP_OPAQUE:
+                led.resolve(n, reason="udp_opaque_protocol")
+                return
+        led.resolve(n, reason="no_parser_for_udp_payload", where=where)
+
+    def _tcp(self, frame):
+        key = (tuple(sorted([(frame.src, frame.sport), (frame.dst, frame.dport)])), "TCP")
+        st = self.streams.get(key)
+        if st is None:
+            if len(self.streams) >= streams.MAX_STREAMS:
+                if len(frame.payload):
+                    self.ledger.add(L.PENDING, len(frame.payload))
+                    self.ledger.resolve(len(frame.payload), reason="stream_buffer_cap",
+                                        where="packet %d" % frame.pkt.index)
+                return
+            st = streams.TcpStream(key)
+            self.streams[key] = st
+        flags = frame.tcp_flags
+        if flags & decode.TCP_SYN and not flags & decode.TCP_ACK:
+            st.client_is_a = (frame.src, frame.sport) == key[0][0]
+        direction = st.a if (frame.src, frame.sport) == key[0][0] else st.b
+        if len(frame.payload):
+            self.ledger.add(L.PENDING, len(frame.payload))
+            direction.parked += len(frame.payload)
+            direction.feed(frame.seq, bytes(frame.payload), frame.pkt.ts, frame.pkt.index,
+                           budget=self.budget)
+
+    def _close_stream(self, key, st, why):
+        client = st.a if st.client_is_a else st.b
+        server = st.b if st.client_is_a else st.a
+        client_buf = bytes(client.buf)
+        server_buf = bytes(server.buf)
+        sport, dport = key[0][0][1], key[0][1][1]
+        app = None
+        if 53 in (sport, dport):
+            app = "dns-tcp"
+        elif (proto.looks_like_tls(client_buf) or proto.looks_like_tls(server_buf)
+              or sport in TLS_PORTS or dport in TLS_PORTS):
+            app = "tls"
+        elif (proto.looks_like_http(client_buf) or proto.looks_like_http(server_buf)
+              or sport in HTTP_PORTS or dport in HTTP_PORTS):
+            app = "http"
+        elif proto.looks_like_ssh(client_buf) or proto.looks_like_ssh(server_buf):
+            app = "ssh"
+        else:
+            for port in (sport, dport):
+                if port in CLEAR_PORTS:
+                    app = CLEAR_PORTS[port]
+                    break
+
+        parsed_a = parsed_b = 0
+        enc_a = enc_b = 0
+        record = {"key": "%s:%s <-> %s:%s" % (key[0][0][0], key[0][0][1], key[0][1][0], key[0][1][1]),
+                  "app": app or "unknown", "bytes_client": len(client_buf),
+                  "bytes_server": len(server_buf), "closed_by": why,
+                  "packets": client.packet_indices[:8] + server.packet_indices[:8],
+                  "gaps": client.gaps[:5], "gap_bytes": client.gap_bytes + server.gap_bytes,
+                  "started_mid_capture": client.started_mid_capture}
+
+        if app == "tls":
+            info = proto.analyze_tls(client_buf)
+            info_s = proto.analyze_tls(server_buf)
+            if info or info_s:
+                info = info or {}
+                info_s = info_s or {}
+                parsed_a = info.get("parsed_bytes", 0)
+                parsed_b = info_s.get("parsed_bytes", 0)
+                enc_a = info.get("appdata_bytes", 0)
+                enc_b = info_s.get("appdata_bytes", 0)
+                ch = info.get("client_hello")
+                certs = info_s.get("certs") or info.get("certs") or []
+                session = {
+                    "kind": "tls", "ts": client.first_ts, "src": key[0][0][0],
+                    "dst": key[0][1][0], "sport": key[0][0][1], "dport": key[0][1][1],
+                    "sni": ch.get("sni") if ch else None,
+                    "alpn": ch.get("alpn") if ch else [],
+                    "ja3": ch.get("ja3") if ch else None,
+                    "version": (ch.get("supported_versions") or [ch.get("version")])[0] if ch else None,
+                    "certs": certs, "appdata_bytes": enc_a + enc_b,
+                    "packets": client.packet_indices[:4] + server.packet_indices[:4],
+                }
+                self.tls.append(session)
+                record["sni"] = session["sni"]
+                record["appdata_bytes"] = enc_a + enc_b
+            else:
+                app = "unknown"
+        if app == "http":
+            req = proto.analyze_http(client_buf)
+            resp = proto.analyze_http(server_buf)
+            if req:
+                parsed_a = req["parsed_bytes"]
+            if resp:
+                parsed_b = resp["parsed_bytes"]
+            if req:
+                for tx in req["transactions"]:
+                    if tx["kind"] != "request":
+                        continue
+                    headers = tx["headers"]
+                    auth = headers.get("authorization", "")
+                    entry = {
+                        "ts": client.first_ts, "src": key[0][0][0], "dst": key[0][1][0],
+                        "sport": key[0][0][1], "dport": key[0][1][1],
+                        "method": tx["method"], "target": tx["target"][:300],
+                        "host": headers.get("host"), "user_agent": headers.get("user-agent"),
+                        "referer": headers.get("referer"),
+                        "body_length": tx["body_length"],
+                        "packets": client.packet_indices[:4],
+                    }
+                    if auth.lower().startswith("basic "):
+                        decoded = proto._decode_basic(auth[6:])
+                        if decoded:
+                            self.creds.append({"protocol": "HTTP Basic auth", "ts": client.first_ts,
+                                               "src": key[0][0][0], "dst": key[0][1][0],
+                                               "username": decoded[0], "password": decoded[1],
+                                               "detail": "%s %s" % (tx["method"], tx["target"][:120]),
+                                               "packet": client.packet_indices[0] if client.packet_indices else None})
+                    ctype = headers.get("content-type", "")
+                    if "application/x-www-form-urlencoded" in ctype and tx["body"]:
+                        fields = _form_fields(tx["body"])
+                        for key_name in ("password", "passwd", "pwd", "pass"):
+                            if key_name in fields:
+                                self.creds.append({
+                                    "protocol": "HTTP form (cleartext)", "ts": client.first_ts,
+                                    "src": key[0][0][0], "dst": key[0][1][0],
+                                    "username": fields.get("username") or fields.get("user") or fields.get("email"),
+                                    "password": fields[key_name],
+                                    "detail": "%s %s" % (tx["method"], tx["target"][:120]),
+                                    "packet": client.packet_indices[0] if client.packet_indices else None})
+                                break
+                    self.http.append(entry)
+                    body = tx["body"]
+                    if body and len(body) >= 64:
+                        kind = proto.identify(body)
+                        if kind:
+                            h = proto.hashes(body)
+                            self.files.append({
+                                "sha256": h["sha256"], "md5": h["md5"], "size": len(body),
+                                "kind": kind, "ts": client.first_ts,
+                                "src": key[0][0][0], "dst": key[0][1][0],
+                                "method": tx["method"],
+                                "url": (headers.get("host") or "") + tx["target"][:200],
+                                "direction": "upload", "packets": client.packet_indices[:3],
+                            })
+            if resp:
+                for tx in resp["transactions"]:
+                    if tx["kind"] != "response":
+                        continue
+                    headers = tx["headers"]
+                    body = tx["body"]
+                    if not body or len(body) < 64:
+                        continue
+                    kind = proto.identify(body)
+                    if kind is None:
+                        continue
+                    h = proto.hashes(body)
+                    self.files.append({
+                        "sha256": h["sha256"], "md5": h["md5"], "size": len(body),
+                        "kind": kind, "ts": server.first_ts,
+                        "src": key[0][1][0], "dst": key[0][0][0],
+                        "status": tx.get("status"), "content_type": headers.get("content-type"),
+                        "url": headers.get("content-location") or headers.get("x-url"),
+                        "direction": "download", "packets": server.packet_indices[:3],
+                    })
+        elif app == "dns-tcp":
+            pos = 0
+            while pos + 2 <= len(client_buf):
+                ln = (client_buf[pos] << 8) | client_buf[pos + 1]
+                if pos + 2 + ln > len(client_buf):
+                    break
+                msg = proto.parse_dns(memoryview(client_buf[pos + 2:pos + 2 + ln]))
+                if msg:
+                    msg["ts"] = client.first_ts
+                    msg["src"] = key[0][0][0]
+                    msg["dst"] = key[0][1][0]
+                    msg["packet"] = client.packet_indices[0] if client.packet_indices else None
+                    msg["transport"] = "TCP"
+                    self.dns.append(msg)
+                pos += 2 + ln
+            parsed_a = pos
+        elif app in ("ftp", "smtp", "pop3", "imap", "telnet"):
+            if app == "ftp":
+                found = proto.parse_ftp(client_buf) + proto.parse_ftp(server_buf)
+            elif app == "smtp":
+                found = proto.parse_smtp(client_buf) + proto.parse_smtp(server_buf)
+            elif app in ("pop3", "imap"):
+                found = proto.parse_pop3_imap(client_buf)
+            else:
+                found = proto.parse_telnet(server_buf)
+            parsed_a = len(client_buf)
+            parsed_b = len(server_buf)
+            for cred in found:
+                if cred.get("password"):
+                    self.creds.append({"protocol": app.upper(), "ts": client.first_ts,
+                                       "src": key[0][0][0], "dst": key[0][1][0],
+                                       "username": cred.get("username"),
+                                       "password": cred.get("password"),
+                                       "detail": app.upper(),
+                                       "packet": client.packet_indices[0] if client.packet_indices else None})
+        elif app == "ssh":
+            parsed_a = min(len(client_buf), 256)
+            parsed_b = min(len(server_buf), 256)
+            enc = (len(client_buf) - parsed_a) + (len(server_buf) - parsed_b)
+            if enc > 0:
+                self.ledger.resolve(enc)
+                self.ledger.unread_encrypted("ssh_encrypted", enc, record["key"])
+
+        for direction, parsed, enc in ((client, parsed_a, enc_a), (server, parsed_b, enc_b)):
+            if direction.parked == 0:
+                continue
+            # Resolve exactly what this direction parked, so one stream can
+            # never consume another stream's accounting.
+            remaining = direction.parked
+            take = min(parsed, remaining)
+            if take:
+                self.ledger.resolve(take, L.INSPECTED)
+                remaining -= take
+            take = min(enc, remaining)
+            if take:
+                self.ledger.resolve(take)
+                self.ledger.unread_encrypted("tls_application_data", take, record["key"])
+                remaining -= take
+            take = min(direction.cap_bytes, remaining)
+            if take:
+                self.ledger.resolve(take, reason="stream_buffer_cap", where=record["key"])
+                remaining -= take
+            take = min(direction.retrans_bytes, remaining)
+            if take:
+                self.ledger.resolve(take, L.INSPECTED)
+                remaining -= take
+            if remaining:
+                if direction.gap_bytes and parsed == 0:
+                    # The bytes that carried the protocol head were never in
+                    # the capture, so the body could not be framed.
+                    reason = "stream_head_missing"
+                elif app in (None, "unknown"):
+                    reason = "no_parser_for_tcp_stream"
+                elif len(direction.buf) >= proto.PARSE_LIMIT:
+                    reason = "stream_analysis_limit"
+                else:
+                    reason = "app_payload_after_parse"
+                self.ledger.resolve(remaining, reason=reason, where=record["key"])
+            if direction.gap_bytes:
+                # Bytes the capture never contained: counted separately, never
+                # as captured bytes, because they were not there to inspect.
+                self.stream_gap_bytes += direction.gap_bytes
+                self.stream_gaps.append({"stream": record["key"],
+                                         "missing_bytes": direction.gap_bytes,
+                                         "gaps": direction.gaps[:5]})
+        record["parsed_bytes"] = parsed_a + parsed_b
+        record["unread_bytes"] = (client.gap_bytes + server.gap_bytes +
+                                  client.cap_bytes + server.cap_bytes)
+        if app in (None, "unknown"):
+            self.unread_streams.append(record)
+        self.stream_records.append(record)
+
+    def finish_streams(self, why="end of capture"):
+        for key, st in list(self.streams.items()):
+            try:
+                self._close_stream(key, st, why)
+            except Exception as exc:  # a parser bug must not silently drop bytes
+                self.notes.append("stream %s:%s -> %s:%s could not be parsed: %s: %s" % (
+                    key[0][0][0], key[0][0][1], key[0][1][0], key[0][1][1],
+                    type(exc).__name__, str(exc)[:160]))
+                pending = st.a.fed + st.b.fed
+                self.ledger.resolve(pending, reason="parser_error",
+                                    where="%s:%s -> %s:%s" % (key[0][0][0], key[0][0][1],
+                                                              key[0][1][0], key[0][1][1]))
+        self.streams = {}
+
+    def run(self, max_seconds=None):
+        started = time.time()
+        self.stats = capture.CaptureStats(self.path, os.path.getsize(self.path))
+        fragments = streams.FragmentTable()
+        for pkt in capture.read_capture(self.path, self.stats):
+            self.packets_seen += 1
+            if max_seconds and (self.packets_seen % 2000 == 0) and (time.time() - started) > max_seconds:
+                self.stopped_early = True
+                self.notes.append("analysis stopped after %d packets: the %.0fs time limit was reached, "
+                                  "so the rest of the capture was not read" % (self.packets_seen, max_seconds))
+                break
+            frame = decode.decode(pkt, self.ledger)
+            if frame.is_fragment:
+                if frame.ip_version == 4:
+                    self.ledger.add(L.PENDING, len(frame.payload))
+                    key, _err = fragments.add(frame, len(frame.payload))
+                    if key:
+                        done = fragments.try_complete(key)
+                        if done:
+                            payload, entry = done
+                            parked = entry["parked"]
+                            if parked > len(payload):
+                                self.ledger.resolve(parked - len(payload), L.INSPECTED)
+                            self.ledger.resolve(len(payload))
+                            inner = decode.Frame(pkt)
+                            inner.src, inner.dst = frame.src, frame.dst
+                            inner.proto = frame.proto
+                            inner.ip_version = 4
+                            decode._decode_l4(inner, memoryview(payload), 0, len(payload), self.ledger)
+                            self._handle(inner)
+                else:
+                    self.ledger.unread("ipv6_fragment_not_reassembled", len(frame.payload),
+                                       "packet %d" % pkt.index)
+                continue
+            self._handle(frame)
+        for failure in fragments.unresolved():
+            self.fragment_failures.append(failure)
+            self.ledger.resolve(failure["bytes"], reason="ip_fragment_incomplete",
+                                where=failure["key"])
+        self.finish_streams()
+        leftover = self.ledger.counts[L.PENDING]
+        if leftover:
+            self.ledger.resolve(leftover, reason="tcp_stream_never_closed", where="end of capture")
+        self.duration_s = time.time() - started
+        return self
+
+    def _handle(self, frame):
+        self.flows.add(frame)
+        if frame.l4 == "TCP":
+            self._tcp(frame)
+        elif frame.l4 == "UDP":
+            self._udp(frame)
+
+
+def _form_fields(body):
+    fields = {}
+    from urllib.parse import unquote_plus
+    text = body.decode("utf-8", "replace")
+    for pair in text.split("&"):
+        if "=" not in pair:
+            continue
+        k, _, v = pair.partition("=")
+        try:
+            fields[unquote_plus(k).lower()] = unquote_plus(v)[:200]
+        except Exception:
+            fields[k.lower()] = v[:200]
+    return fields

@@ -1,0 +1,322 @@
+"""Rendering: one self-contained HTML page, plus machine-readable JSON."""
+
+import datetime
+import html
+import json
+
+from . import __version__
+
+SEVERITY_CLASS = {"high": "sev-high", "medium": "sev-med", "low": "sev-low", "info": "sev-info"}
+
+CSS = """
+:root{--bg:#0b0f14;--panel:#121821;--panel2:#0f141c;--line:#1f2937;--text:#e6edf3;
+--dim:#8b98a9;--accent:#5eead4;--high:#f87171;--med:#fbbf24;--low:#60a5fa;--info:#94a3b8}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.55 ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif}
+a{color:var(--accent);text-decoration:none}
+.wrap{max-width:1180px;margin:0 auto;padding:28px 20px 80px}
+header{display:flex;flex-wrap:wrap;gap:16px;align-items:baseline;justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:14px;margin-bottom:22px}
+h1{font-size:22px;margin:0;letter-spacing:.3px}
+h1 span{color:var(--accent)}
+.sub{color:var(--dim);font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:18px 0 26px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.card .k{color:var(--dim);font-size:11px;text-transform:uppercase;letter-spacing:.08em}
+.card .v{font-size:20px;font-weight:600;margin-top:4px}
+h2{font-size:16px;margin:30px 0 10px;letter-spacing:.02em}
+h2 .count{color:var(--dim);font-weight:400;font-size:13px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:left;padding:7px 9px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--dim);font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.06em}
+tr:hover td{background:#141b25}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px}
+.finding{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--info);border-radius:8px;padding:14px 16px;margin:12px 0}
+.finding.sev-high{border-left-color:var(--high)}
+.finding.sev-med{border-left-color:var(--med)}
+.finding.sev-low{border-left-color:var(--low)}
+.finding h3{margin:0 0 6px;font-size:15px}
+.badge{display:inline-block;font-size:10.5px;text-transform:uppercase;letter-spacing:.08em;padding:2px 7px;border-radius:999px;margin-right:8px;border:1px solid}
+.sev-high .badge{color:var(--high);border-color:var(--high)}
+.sev-med .badge{color:var(--med);border-color:var(--med)}
+.sev-low .badge{color:var(--low);border-color:var(--low)}
+.sev-info .badge{color:var(--info);border-color:var(--info)}
+.finding p{margin:6px 0}
+.why{color:var(--dim);font-size:13px}
+.evidence{color:var(--dim);font-size:12.5px;margin-top:6px}
+details{margin-top:8px}
+summary{cursor:pointer;color:var(--accent);font-size:12.5px}
+.banner{background:#1b1207;border:1px solid #4a3210;color:#fbbf24;padding:10px 14px;border-radius:8px;margin:0 0 18px;font-size:13px}
+.ok{color:var(--accent)}
+.bad{color:var(--high)}
+.bar{height:8px;background:#1b232e;border-radius:4px;overflow:hidden;display:flex;margin:8px 0 4px}
+.bar div{height:100%}
+.legend{display:flex;gap:14px;flex-wrap:wrap;color:var(--dim);font-size:12px}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px}
+footer{margin-top:50px;border-top:1px solid var(--line);padding-top:14px;color:var(--dim);font-size:12px}
+code{background:#182030;padding:1px 5px;border-radius:4px;font-size:12px}
+"""
+
+
+def _e(value):
+    return html.escape("" if value is None else str(value))
+
+
+def _table(columns, rows, limit=200):
+    if not rows:
+        return "<p class='why'>No rows.</p>"
+    out = ["<table><thead><tr>"]
+    for c in columns:
+        out.append("<th>%s</th>" % _e(c))
+    out.append("</tr></thead><tbody>")
+    for row in rows[:limit]:
+        out.append("<tr>")
+        for cell in row:
+            out.append("<td class='mono'>%s</td>" % _e(cell))
+        out.append("</tr>")
+    out.append("</tbody></table>")
+    if len(rows) > limit:
+        out.append("<p class='why'>Showing %d of %d rows.</p>" % (limit, len(rows)))
+    return "".join(out)
+
+
+def render_finding(f):
+    parts = ["<div class='finding %s'>" % SEVERITY_CLASS.get(f.severity, "sev-info")]
+    parts.append("<h3><span class='badge'>%s</span>%s <span class='why'>%s</span></h3>"
+                 % (_e(f.severity), _e(f.title), _e(f.id)))
+    parts.append("<p>%s</p>" % _e(f.summary))
+    parts.append("<p class='why'>%s</p>" % _e(f.why))
+    ev = f.evidence or {}
+    bits = []
+    if ev.get("packets"):
+        bits.append("packets: %s" % ", ".join(str(p) for p in ev["packets"][:25]))
+    if ev.get("sha256"):
+        bits.append("sha256: %s" % ev["sha256"])
+    if ev.get("count") is not None:
+        bits.append("count: %s" % ev["count"])
+    if ev.get("cv") is not None:
+        bits.append("CV: %s, mean interval: %ss" % (ev.get("cv"), ev.get("mean_interval")))
+    if bits:
+        parts.append("<div class='evidence'>%s</div>" % _e(" | ".join(bits)))
+    if f.rows:
+        parts.append("<details><summary>evidence table (%d rows)</summary>%s</details>"
+                     % (len(f.rows), _table(f.columns, f.rows)))
+    parts.append("</div>")
+    return "".join(parts)
+
+
+def render_html(analysis, findings, redact=False):
+    stats = analysis.stats
+    led = analysis.ledger.to_dict(stats.packet_bytes)
+    classes = led["classes"]
+    total = stats.packet_bytes or 1
+    sev_counts = {"high": 0, "medium": 0, "low": 0, "info": 0}
+    for f in findings:
+        sev_counts[f.severity] = sev_counts.get(f.severity, 0) + 1
+
+    def pct(n):
+        return 100.0 * n / total
+
+    now = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    out = []
+    out.append("<!doctype html><html lang='en'><head><meta charset='utf-8'>")
+    out.append("<meta name='viewport' content='width=device-width,initial-scale=1'>")
+    out.append("<title>Sakshi report - %s</title>" % _e(stats.path.split("/")[-1]))
+    out.append("<style>%s</style></head><body><div class='wrap'>" % CSS)
+    out.append("<header><div><h1>sakshi <span>/</span> capture report</h1>"
+               "<div class='sub'>%s &middot; %s &middot; generated %s &middot; sakshi %s</div></div>"
+               "<div class='sub'>every finding cites its packets &middot; every byte accounted for</div></header>"
+               % (_e(stats.path.split("/")[-1]), _e(stats.format), _e(now), _e(__version__)))
+
+    if analysis.creds and not redact:
+        out.append("<div class='banner'>This report contains cleartext credentials recovered from "
+                   "the capture. Treat the file as sensitive, or re-run with <code>--redact</code> "
+                   "to mask them.</div>")
+
+    out.append("<div class='grid'>")
+    cards = [
+        ("packets", "{:,}".format(stats.packets)),
+        ("captured bytes", "{:,}".format(stats.packet_bytes)),
+        ("duration", _duration(stats)),
+        ("flows", "{:,}".format(len(analysis.flows.flows))),
+        ("findings", "%d high / %d med / %d low" % (sev_counts["high"], sev_counts["medium"], sev_counts["low"])),
+        ("uninspected", "%.1f%%" % pct(led["gap_bytes"])),
+        ("encrypted", "%.1f%%" % pct(classes["encrypted"]["bytes"])),
+        ("reconciled", "yes" if stats.reconciliation_delta() == 0 else "NO (%d B)" % stats.reconciliation_delta()),
+    ]
+    for k, v in cards:
+        out.append("<div class='card'><div class='k'>%s</div><div class='v'>%s</div></div>" % (_e(k), _e(v)))
+    out.append("</div>")
+
+    # coverage
+    out.append("<h2>Coverage <span class='count'>where every byte went</span></h2>")
+    out.append("<div class='bar'>")
+    for cls, color in (("header", "#334155"), ("inspected", "#5eead4"),
+                       ("encrypted", "#60a5fa"), ("unread", "#f87171")):
+        w = pct(classes.get(cls, {}).get("bytes", 0))
+        if w > 0:
+            out.append("<div style='width:%.3f%%;background:%s'></div>" % (w, color))
+    out.append("</div><div class='legend'>")
+    for cls, color in (("header", "#334155"), ("inspected", "#5eead4"),
+                       ("encrypted", "#60a5fa"), ("unread", "#f87171")):
+        out.append("<span><span class='dot' style='background:%s'></span>%s %.2f%% (%s B)</span>"
+                   % (color, cls, pct(classes.get(cls, {}).get("bytes", 0)),
+                      "{:,}".format(classes.get(cls, {}).get("bytes", 0))))
+    out.append("</div>")
+    delta = stats.reconciliation_delta()
+    out.append("<p class='why'>File is %s bytes: %s container, %s packet, %s unread block, "
+               "%s trailing. Reconciliation difference: <b class='%s'>%d B</b>. "
+               "Snaplen cut %s wire bytes out of the file entirely; those are counted separately "
+               "and never presented as inspected.</p>"
+               % ("{:,}".format(stats.file_size), "{:,}".format(stats.container_bytes),
+                  "{:,}".format(stats.packet_bytes), "{:,}".format(stats.unknown_block_bytes),
+                  "{:,}".format(stats.trailing_bytes),
+                  "ok" if delta == 0 else "bad", delta,
+                  "{:,}".format(stats.missing_wire_bytes)))
+    if analysis.stream_gap_bytes:
+        out.append("<h2>Bytes the capture never held <span class='count'>%s</span></h2>"
+                   % "{:,}".format(analysis.stream_gap_bytes))
+        out.append("<p class='why'>These bytes were missing from TCP streams: the capture was cut "
+                   "short, packets were lost before capture, or segments were reordered out of the "
+                   "buffer. They are not counted as captured bytes and not counted as inspected.</p>")
+        out.append(_table(["stream", "missing bytes", "first gaps"],
+                          [[g["stream"], "{:,}".format(g["missing_bytes"]),
+                            "; ".join("at %d +%d" % (pos, ln) for pos, ln in g["gaps"])]
+                           for g in analysis.stream_gaps[:30]]))
+    out.append("<h2>Unread reasons <span class='count'>gap = a blind spot, opaque = named and low concern</span></h2>")
+    out.append(_table(["reason", "group", "bytes", "share", "occurrences", "examples"],
+                      [[r["reason"], r["group"], "{:,}".format(r["bytes"]), "%.2f%%" % r["percent"],
+                        r["occurrences"], "; ".join(r["examples"][:3])] for r in led["reasons"]], limit=40))
+    if analysis.unread_streams:
+        out.append("<h2>Streams no parser could read <span class='count'>%d</span></h2>"
+                   % len(analysis.unread_streams))
+        out.append(_table(["stream", "bytes c->s", "bytes s->c", "gaps (bytes)", "packets"],
+                          [[s["key"], s["bytes_client"], s["bytes_server"], s["gap_bytes"],
+                            ", ".join(str(p) for p in s["packets"][:6])]
+                           for s in analysis.unread_streams[:50]], limit=50))
+    if analysis.fragment_failures:
+        out.append("<h2>Fragments that never reassembled <span class='count'>%d</span></h2>"
+                   % len(analysis.fragment_failures))
+        out.append(_table(["datagram", "bytes held", "fragments", "packets"],
+                          [[f["key"], f["bytes"], f["fragments"],
+                            ", ".join(str(p) for p in f["packets"][:8])]
+                           for f in analysis.fragment_failures[:30]]))
+    if stats.errors:
+        out.append("<h2>Container problems</h2>")
+        out.append(_table(["offset", "reason", "bytes lost"],
+                          [[e["offset"], e["reason"], e["bytes"]] for e in stats.to_dict()["errors"]]))
+
+    # findings
+    out.append("<h2>Findings <span class='count'>ranked, highest first</span></h2>")
+    if not findings:
+        out.append("<p class='why'>No findings. That is a statement about this capture, not about "
+                   "the world: read the coverage section above to see what the parser could not read.</p>")
+    for f in findings:
+        out.append(render_finding(f))
+
+    # inventory
+    out.append("<h2>Top talkers <span class='count'>by bytes</span></h2>")
+    flows = sorted(analysis.flows.flows.values(), key=lambda fl: -fl.bytes)[:25]
+    out.append(_table(["source", "destination", "proto", "packets", "bytes", "duration (s)"],
+                      [["%s:%s" % (f.src, f.sport), "%s:%s" % (f.dst, f.dport), f.proto,
+                        f.packets, "{:,}".format(f.bytes), "%.2f" % max(0, f.last_ts - f.first_ts)]
+                       for f in flows]))
+
+    if analysis.dns:
+        out.append("<h2>DNS queries <span class='count'>%d messages</span></h2>" % len(analysis.dns))
+        rows = []
+        for msg in analysis.dns[:400]:
+            for q in msg["questions"]:
+                rows.append([q["name"], q["type"], msg["src"], msg["dst"],
+                             str(msg.get("packet", "")), "response" if msg["is_response"] else "query"])
+        out.append(_table(["name", "type", "client", "server", "packet", "kind"], rows, limit=60))
+
+    if analysis.tls:
+        out.append("<h2>TLS sessions <span class='count'>%d</span></h2>" % len(analysis.tls))
+        rows = []
+        for s in analysis.tls[:400]:
+            cert = (s.get("certs") or [{}])[0] if s.get("certs") else {}
+            rows.append([s.get("sni") or "(no SNI)", "%s:%s" % (s.get("dst", ""), s.get("dport", "")),
+                         s.get("version") or "", s.get("ja3") or "",
+                         cert.get("subject") or "", str(s.get("appdata_bytes", 0))])
+        out.append(_table(["server name", "destination", "version", "ja3", "certificate subject",
+                           "app data bytes"], rows, limit=60))
+
+    if analysis.http:
+        out.append("<h2>HTTP requests <span class='count'>%d</span></h2>" % len(analysis.http))
+        out.append(_table(["method", "host", "target", "user agent", "bytes", "client"],
+                          [[h["method"], h.get("host") or "", h["target"], (h.get("user_agent") or "")[:80],
+                            h["body_length"], h["src"]] for h in analysis.http[:400]], limit=60))
+
+    if analysis.files:
+        out.append("<h2>Files carved <span class='count'>%d</span></h2>" % len(analysis.files))
+        out.append(_table(["type", "bytes", "sha256", "md5", "direction", "url"],
+                          [[f["kind"], f["size"], f["sha256"], f["md5"], f["direction"],
+                            (f.get("url") or "")[:120]] for f in analysis.files[:200]]))
+
+    out.append("<footer>Sakshi %s &middot; %d packets &middot; parsed in %.2fs &middot; "
+               "method: docs/METHOD.md &middot; a finding is a claim with packets behind it; "
+               "anything the parser could not read is listed above as unread.</footer>"
+               % (_e(__version__), stats.packets, analysis.duration_s))
+    out.append("</div></body></html>")
+    return "".join(out)
+
+
+def _duration(stats):
+    if stats.first_ts is None or stats.last_ts is None:
+        return "0s"
+    seconds = max(0.0, stats.last_ts - stats.first_ts)
+    if seconds < 90:
+        return "%.1fs" % seconds
+    if seconds < 5400:
+        return "%.1f min" % (seconds / 60)
+    return "%.1f h" % (seconds / 3600)
+
+
+def render_json(analysis, findings, redact=False):
+    stats = analysis.stats.to_dict()
+    payload = {
+        "tool": "sakshi",
+        "version": __version__,
+        "capture": stats,
+        "coverage": analysis.ledger.to_dict(analysis.stats.packet_bytes),
+        "findings": [f.as_dict() for f in findings],
+        "summary": {
+            "packets": analysis.stats.packets,
+            "packet_bytes": analysis.stats.packet_bytes,
+            "duration_seconds": round(analysis.duration_s, 3),
+            "flows": len(analysis.flows.flows),
+            "streams": len(analysis.stream_records),
+            "dns_messages": len(analysis.dns),
+            "tls_sessions": len(analysis.tls),
+            "http_requests": len(analysis.http),
+            "files": len(analysis.files),
+            "credentials": len(analysis.creds),
+        },
+        "notes": analysis.notes,
+        "flows": [f.as_dict() for f in sorted(analysis.flows.flows.values(),
+                                             key=lambda x: -x.bytes)[:500]],
+        "dns": [{"ts": m["ts"], "src": m["src"], "dst": m["dst"],
+                 "questions": m["questions"], "answers": m["answers"],
+                 "rcode": m["rcode"], "packet": m.get("packet")} for m in analysis.dns[:2000]],
+        "tls": [dict([(k, v) for k, v in s.items() if k != "certs"],
+                     cert_count=len(s.get("certs") or [])) for s in analysis.tls[:1000]],
+        "http": analysis.http[:1000],
+        "files": analysis.files[:1000],
+        "streams": analysis.stream_records[:1000],
+    }
+    if redact:
+        for f in payload["findings"]:
+            for row in f["rows"]:
+                if len(row) >= 5 and f["id"].startswith("F") and "password" in [c.lower() for c in f["columns"]]:
+                    row[4] = _mask(row[4])
+        payload["credentials"] = []
+    else:
+        payload["credentials"] = analysis.creds[:200]
+    return json.dumps(payload, indent=2, default=str)
+
+
+def _mask(value):
+    value = "" if value is None else str(value)
+    if len(value) <= 2:
+        return "*" * len(value)
+    return value[0] + "*" * (len(value) - 2) + value[-1]

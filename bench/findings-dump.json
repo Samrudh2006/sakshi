@@ -1,0 +1,739 @@
+{
+ "2026-08-10-traffic.pcap": [
+  {
+   "id": "F01",
+   "severity": "medium",
+   "title": "Data submitted in cleartext to futupath.cyou",
+   "rows": [
+    [
+     "172.16.1.101",
+     "futupath.cyou",
+     "13",
+     "601312",
+     "/"
+    ]
+   ],
+   "evidence": {
+    "packets": [
+     8656,
+     8658,
+     8829,
+     8831,
+     8656,
+     8658,
+     8829,
+     8831,
+     8848,
+     8850,
+     8851,
+     8852,
+     8928,
+     8930,
+     8940,
+     8942,
+     8954,
+     8956,
+     8966,
+     8968,
+     8980,
+     8982,
+     8992,
+     8994,
+     9004
+    ],
+    "count": 13,
+    "body_bytes": 601312,
+    "clients": [
+     "172.16.1.101"
+    ]
+   }
+  },
+  {
+   "id": "F02",
+   "severity": "low",
+   "title": "TLS to a bare IP address with no SNI",
+   "rows": [
+    [
+     "172.16.1.101",
+     "54044",
+     "",
+     "0"
+    ],
+    [
+     "172.183.7.194",
+     "443",
+     "",
+     "0"
+    ],
+    [
+     "172.16.1.101",
+     "54080",
+     "",
+     "0"
+    ],
+    [
+     "54.84.75.42",
+     "443",
+     "",
+     "0"
+    ]
+   ],
+   "evidence": {
+    "count": 5,
+    "packets": [
+     2110,
+     14,
+     108,
+     7811,
+     7869,
+     8189,
+     137,
+     7814,
+     7871,
+     8192,
+     139,
+     309,
+     310,
+     311,
+     206,
+     208,
+     209,
+     210,
+     2056,
+     5599,
+     7863,
+     7885,
+     8015,
+     5595,
+     5597,
+     7859,
+     7861
+    ]
+   }
+  },
+  {
+   "id": "F03",
+   "severity": "info",
+   "title": "Unread traffic: 0.0% of captured bytes were not inspected",
+   "rows": [
+    [
+     "tls_application_data",
+     "opaque",
+     "6931067",
+     "82.19%",
+     "140"
+    ],
+    [
+     "udp_opaque_protocol",
+     "opaque",
+     "1020",
+     "0.01%",
+     "15"
+    ],
+    [
+     "dns_unknown_rr",
+     "opaque",
+     "281",
+     "0.00%",
+     "4"
+    ],
+    [
+     "no_parser_for_tcp_stream",
+     "gap",
+     "3",
+     "0.00%",
+     "3"
+    ]
+   ],
+   "evidence": {
+    "gap_bytes": 4,
+    "total_bytes": 8433411,
+    "percent": 0.0,
+    "reconciliation_delta": 0
+   }
+  }
+ ],
+ "2026-11-13-CleaFake.pcap": [
+  {
+   "id": "F01",
+   "severity": "low",
+   "title": "TLS to a bare IP address with no SNI",
+   "rows": [
+    [
+     "32.193.249.35",
+     "443",
+     "",
+     "0"
+    ]
+   ],
+   "evidence": {
+    "count": 1,
+    "packets": [
+     1384
+    ]
+   }
+  },
+  {
+   "id": "F02",
+   "severity": "info",
+   "title": "Unread traffic: 0.0% of captured bytes were not inspected",
+   "rows": [
+    [
+     "tls_application_data",
+     "opaque",
+     "38048346",
+     "92.77%",
+     "131"
+    ],
+    [
+     "icmp_data",
+     "opaque",
+     "2134",
+     "0.01%",
+     "12"
+    ],
+    [
+     "dns_unknown_rr",
+     "opaque",
+     "1293",
+     "0.00%",
+     "21"
+    ],
+    [
+     "udp_opaque_protocol",
+     "opaque",
+     "1014",
+     "0.00%",
+     "11"
+    ]
+   ],
+   "evidence": {
+    "gap_bytes": 0,
+    "total_bytes": 41012899,
+    "percent": 0.0,
+    "reconciliation_delta": 0
+   }
+  }
+ ],
+ "2026-11-16-NetSupport.pcap": [
+  {
+   "id": "F01",
+   "severity": "low",
+   "title": "HTTP straight to a bare IP address: 94.26.0.162",
+   "rows": [
+    [
+     "10.11.16.128",
+     "GET",
+     "/0909.mp4",
+     "0"
+    ]
+   ],
+   "evidence": {
+    "packets": [
+     15571
+    ],
+    "requests": 1
+   }
+  },
+  {
+   "id": "F02",
+   "severity": "info",
+   "title": "Unread traffic: 0.3% of captured bytes were not inspected",
+   "rows": [
+    [
+     "tls_application_data",
+     "opaque",
+     "21354060",
+     "72.31%",
+     "320"
+    ],
+    [
+     "no_parser_for_tcp_stream",
+     "gap",
+     "75054",
+     "0.25%",
+     "2"
+    ],
+    [
+     "unknown_ip_protocol",
+     "gap",
+     "1696",
+     "0.01%",
+     "106"
+    ],
+    [
+     "dns_unknown_rr",
+     "opaque",
+     "73",
+     "0.00%",
+     "1"
+    ]
+   ],
+   "evidence": {
+    "gap_bytes": 76750,
+    "total_bytes": 29532696,
+    "percent": 0.26,
+    "reconciliation_delta": 0
+   }
+  }
+ ],
+ "2026-12-01-DRAIN.pcap": [
+  {
+   "id": "F01",
+   "severity": "high",
+   "title": "Mach-O 64-bit transferred over cleartext HTTP",
+   "rows": [
+    [
+     "Mach-O 64-bit",
+     "35209204",
+     "b8d1ec548859f492ae7a65d7c78d22ad173dee89408856b4e02a0c55f70cac17",
+     "4da71d46feab6dcda70d20474ba88c10",
+     "",
+     "200"
+    ]
+   ],
+   "evidence": {
+    "packets": [
+     2982,
+     2983,
+     2984
+    ],
+    "sha256": "b8d1ec548859f492ae7a65d7c78d22ad173dee89408856b4e02a0c55f70cac17",
+    "md5": "4da71d46feab6dcda70d20474ba88c10",
+    "stream": null
+   }
+  },
+  {
+   "id": "F02",
+   "severity": "medium",
+   "title": "Data submitted in cleartext to 83.141.88.113:8133",
+   "rows": [
+    [
+     "10.12.1.234",
+     "83.141.88.113:8133",
+     "82",
+     "210307",
+     "/api/credentials; /api/t"
+    ]
+   ],
+   "evidence": {
+    "packets": [
+     2974,
+     37851,
+     37874,
+     37944,
+     37972,
+     38000,
+     38012,
+     38027,
+     38037,
+     38068,
+     38073,
+     38100,
+     38101,
+     38102,
+     38178,
+     38100,
+     38101,
+     38102,
+     38178,
+     38109,
+     38110,
+     38111,
+     38112,
+     38109,
+     38110
+    ],
+    "count": 82,
+    "body_bytes": 210307,
+    "clients": [
+     "10.12.1.234"
+    ]
+   }
+  },
+  {
+   "id": "F03",
+   "severity": "low",
+   "title": "HTTP straight to a bare IP address: 2.56.127.220",
+   "rows": [
+    [
+     "10.12.1.234",
+     "GET",
+     "/7b5b0547a6391d",
+     "0"
+    ],
+    [
+     "10.12.1.234",
+     "GET",
+     "/4de0614531e839",
+     "0"
+    ]
+   ],
+   "evidence": {
+    "packets": [
+     2920,
+     2976
+    ],
+    "requests": 2
+   }
+  },
+  {
+   "id": "F04",
+   "severity": "low",
+   "title": "HTTP straight to a bare IP address: 83.141.88.113:8133",
+   "rows": [
+    [
+     "10.12.1.234",
+     "POST",
+     "/api/t",
+     "88"
+    ],
+    [
+     "10.12.1.234",
+     "POST",
+     "/api/t",
+     "87"
+    ],
+    [
+     "10.12.1.234",
+     "POST",
+     "/api/t",
+     "86"
+    ],
+    [
+     "10.12.1.234",
+     "POST",
+     "/api/t",
+     "145"
+    ]
+   ],
+   "evidence": {
+    "packets": [
+     2974,
+     37851,
+     37874,
+     37944,
+     37972,
+     38000,
+     38012,
+     38027,
+     38037,
+     38068
+    ],
+    "requests": 83
+   }
+  },
+  {
+   "id": "F05",
+   "severity": "info",
+   "title": "Unread traffic: 0.0% of captured bytes were not inspected",
+   "rows": [
+    [
+     "tls_application_data",
+     "opaque",
+     "2772035",
+     "5.90%",
+     "28"
+    ],
+    [
+     "quic_encrypted",
+     "opaque",
+     "73755",
+     "0.16%",
+     "224"
+    ],
+    [
+     "app_payload_after_parse",
+     "gap",
+     "4668",
+     "0.01%",
+     "9"
+    ],
+    [
+     "ethernet_padding",
+     "opaque",
+     "2046",
+     "0.00%",
+     "341"
+    ]
+   ],
+   "evidence": {
+    "gap_bytes": 4668,
+    "total_bytes": 46983294,
+    "percent": 0.01,
+    "reconciliation_delta": 0
+   }
+  }
+ ],
+ "2026-12-10-DRAIN.pcap": [
+  {
+   "id": "F01",
+   "severity": "high",
+   "title": "Mach-O 64-bit transferred over cleartext HTTP",
+   "rows": [
+    [
+     "Mach-O 64-bit",
+     "35236672",
+     "27fcf6a7d45a6ccb40ad30fb6b90cce3e68d8a204929b0c23ced42b0bff87ce7",
+     "6c388847fed6833efcd02c8a7e7b292a",
+     "",
+     "200"
+    ]
+   ],
+   "evidence": {
+    "packets": [
+     764,
+     765,
+     766
+    ],
+    "sha256": "27fcf6a7d45a6ccb40ad30fb6b90cce3e68d8a204929b0c23ced42b0bff87ce7",
+    "md5": "6c388847fed6833efcd02c8a7e7b292a",
+    "stream": null
+   }
+  },
+  {
+   "id": "F02",
+   "severity": "medium",
+   "title": "Data submitted in cleartext to 83.141.88.113:8133",
+   "rows": [
+    [
+     "10.12.10.232",
+     "83.141.88.113:8133",
+     "107",
+     "235066",
+     "/api/credentials; /api/t"
+    ]
+   ],
+   "evidence": {
+    "packets": [
+     758,
+     35498,
+     35520,
+     35593,
+     35634,
+     35666,
+     35678,
+     35688,
+     35696,
+     35729,
+     35734,
+     35761,
+     35762,
+     35763,
+     35844,
+     35761,
+     35762,
+     35763,
+     35844,
+     35770,
+     35771,
+     35772,
+     35773,
+     35770,
+     35771
+    ],
+    "count": 107,
+    "body_bytes": 235066,
+    "clients": [
+     "10.12.10.232"
+    ]
+   }
+  },
+  {
+   "id": "F03",
+   "severity": "low",
+   "title": "HTTP straight to a bare IP address: 2.56.127.220",
+   "rows": [
+    [
+     "10.12.10.232",
+     "GET",
+     "/7b5b0547a6391d",
+     "0"
+    ],
+    [
+     "10.12.10.232",
+     "GET",
+     "/4de0614531e839",
+     "0"
+    ]
+   ],
+   "evidence": {
+    "packets": [
+     705,
+     757
+    ],
+    "requests": 2
+   }
+  },
+  {
+   "id": "F04",
+   "severity": "low",
+   "title": "HTTP straight to a bare IP address: 83.141.88.113:8133",
+   "rows": [
+    [
+     "10.12.10.232",
+     "POST",
+     "/api/t",
+     "88"
+    ],
+    [
+     "10.12.10.232",
+     "POST",
+     "/api/t",
+     "87"
+    ],
+    [
+     "10.12.10.232",
+     "POST",
+     "/api/t",
+     "86"
+    ],
+    [
+     "10.12.10.232",
+     "POST",
+     "/api/t",
+     "135"
+    ]
+   ],
+   "evidence": {
+    "packets": [
+     758,
+     35498,
+     35520,
+     35593,
+     35634,
+     35666,
+     35678,
+     35688,
+     35696,
+     35729
+    ],
+    "requests": 108
+   }
+  },
+  {
+   "id": "F05",
+   "severity": "low",
+   "title": "TLS to a bare IP address with no SNI",
+   "rows": [
+    [
+     "23.223.242.134",
+     "443",
+     "",
+     "0"
+    ],
+    [
+     "69.57.172.212",
+     "443",
+     "",
+     "0"
+    ],
+    [
+     "17.57.144.93",
+     "5223",
+     "",
+     "0"
+    ],
+    [
+     "142.251.149.6",
+     "443",
+     "",
+     "0"
+    ]
+   ],
+   "evidence": {
+    "count": 10,
+    "packets": [
+     530,
+     603,
+     604,
+     616,
+     37884,
+     44732,
+     44733,
+     618,
+     37885,
+     44793,
+     45389,
+     666,
+     35594,
+     35597,
+     35598,
+     35620,
+     36075,
+     36137
+    ]
+   }
+  },
+  {
+   "id": "F06",
+   "severity": "info",
+   "title": "Unread traffic: 0.1% of captured bytes were not inspected",
+   "rows": [
+    [
+     "tls_application_data",
+     "opaque",
+     "4981978",
+     "10.01%",
+     "99"
+    ],
+    [
+     "quic_encrypted",
+     "opaque",
+     "73787",
+     "0.15%",
+     "224"
+    ],
+    [
+     "app_payload_after_parse",
+     "gap",
+     "73673",
+     "0.15%",
+     "60"
+    ],
+    [
+     "dns_unknown_rr",
+     "opaque",
+     "2290",
+     "0.00%",
+     "40"
+    ]
+   ],
+   "evidence": {
+    "gap_bytes": 73673,
+    "total_bytes": 49760570,
+    "percent": 0.15,
+    "reconciliation_delta": 0
+   }
+  }
+ ],
+ "hao123-benign.pcap": [
+  {
+   "id": "F01",
+   "severity": "info",
+   "title": "Unread traffic: 0.2% of captured bytes were not inspected",
+   "rows": [
+    [
+     "ethernet_padding",
+     "opaque",
+     "492",
+     "0.28%",
+     "82"
+    ],
+    [
+     "app_payload_after_parse",
+     "gap",
+     "361",
+     "0.21%",
+     "1"
+    ]
+   ],
+   "evidence": {
+    "gap_bytes": 361,
+    "total_bytes": 173358,
+    "percent": 0.21,
+    "reconciliation_delta": 0
+   }
+  }
+ ]
+}

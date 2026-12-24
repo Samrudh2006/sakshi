@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 260" width="1200" height="260" role="img" aria-label="sakshi - a packet capture witness">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0b0f14"/>
+      <stop offset="60%" stop-color="#0f1a22"/>
+      <stop offset="100%" stop-color="#0b0f14"/>
+    </linearGradient>
+    <linearGradient id="line" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#5eead4" stop-opacity="0.1"/>
+      <stop offset="50%" stop-color="#5eead4" stop-opacity="0.9"/>
+      <stop offset="100%" stop-color="#5eead4" stop-opacity="0.1"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="260" fill="url(#bg)"/>
+  <g opacity="0.35" stroke="#5eead4" stroke-width="1">
+    <path d="M0 200 L120 200 L120 170 L240 170 L240 210 L360 210 L360 150 L480 150 L480 190 L600 190 L600 140 L720 140 L720 185 L840 185 L840 160 L960 160 L960 195 L1080 195 L1080 165 L1200 165" fill="none" opacity="0.25"/>
+  </g>
+  <rect x="60" y="52" width="6" height="86" rx="3" fill="#5eead4"/>
+  <text x="92" y="112" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="66" font-weight="700" fill="#e6edf3" letter-spacing="1">sakshi</text>
+  <text x="94" y="150" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="21" fill="#8b98a9">a packet capture witness — every finding cites its packets,</text>
+  <text x="94" y="178" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="21" fill="#8b98a9">every byte is accounted for, anything unread is named</text>
+  <g font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="13">
+    <text x="94" y="222" fill="#5eead4">pip install sakshi</text>
+    <text x="94" y="242" fill="#94a3b8">sakshi scan capture.pcap</text>
+    <text x="700" y="222" fill="#334155">header · inspected · encrypted · unread(reason)</text>
+  </g>
+  <rect x="60" y="200" width="560" height="2" fill="url(#line)"/>
+</svg>
