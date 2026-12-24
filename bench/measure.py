@@ -1,0 +1,183 @@
+#!/usr/bin/env python3
+"""Measure sakshi on a real corpus and write the numbers used in the README.
+
+1. Coverage: for every capture, do the byte classes add up to the packet
+   bytes, and how much traffic fell into a blind spot.
+2. Indicator surfacing: the published answer for each malware capture is a
+   list of domains and IPs. We check, independently of the parser, whether
+   each indicator is present in the capture file at all (string or packed-IP
+   search over the raw bytes), then whether the report surfaced it.
+3. Baseline: a plain scapy flow extractor over the same files.
+
+Every capture is real and from a published source; nothing here is a mock.
+"""
+
+import json
+import os
+import socket
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(HERE)
+sys.path.insert(0, ROOT)
+sys.path.insert(0, HERE)
+
+from sakshi.analyzer import Analysis          # noqa: E402
+from sakshi.detect import build_findings      # noqa: E402
+import baseline_scapy                          # noqa: E402
+
+CAPTURES = [
+    ("/workspace/caps/2026-08-10-traffic.pcap", "2026-08-10-notes", "malware"),
+    ("/workspace/caps/2026-09-08-XWorm-post-infection-traffic.pcap", None, "malware"),
+    ("/workspace/caps/2026-11-13-CleaFake-pushes-ACR-Amatera-Stealer-on-Windows.pcap",
+     "2026-11-13-CleaFake-pushes-ACR-Amatera-Stealer-on-Windows-notes", "malware"),
+    ("/workspace/caps/2026-11-16-Unidentified-ClickFix-pushes-NetSupport-RAT.pcap",
+     "2026-11-16-Unidentified-ClickFix-notes", "malware"),
+    ("/workspace/caps/2026-12-01-DowntheDRAIN-infostealer-from-Macfinger-ClickFix-campaign.pcap",
+     "2026-12-01-notes-from-DowntheDRAIN-infostealer-from-Macfinger-ClickFix-campaign", "malware"),
+    ("/workspace/caps/2026-12-10-Macfinger-ClickFix-sends-DowntheDRAIN-infostealer.pcap",
+     "2026-12-10-IOCs-for-Macfinger-ClickFix-pushes-DowntheDRAIN-infostealer", "malware"),
+    ("/workspace/caps/hao123-com_packet-injection.pcap", None, "benign"),
+    ("/workspace/caps/id1-cn_packet-injection.pcap", None, "benign"),
+]
+
+
+def _is_ipish(text):
+    parts = text.split(".")
+    return len(parts) == 4 and all(p.isdigit() for p in parts)
+
+
+def surface(a):
+    """Everything the report names explicitly, plus the findings it raises."""
+    names, ips = set(), set()
+    for msg in a.dns:
+        for q in msg["questions"]:
+            names.add(q["name"].lower().rstrip("."))
+        for ans in msg["answers"]:
+            if ans.get("value"):
+                names.add(str(ans["value"]).lower().rstrip("."))
+    for s in a.tls:
+        if s.get("sni"):
+            names.add(s["sni"].lower().rstrip("."))
+        for cert in s.get("certs") or []:
+            for san in cert.get("san") or []:
+                names.add(str(san).lower().rstrip("."))
+    for h in a.http:
+        if h.get("host"):
+            names.add(h["host"].lower().rstrip("."))
+        target = h.get("target") or ""
+        if "://" in target:
+            names.add(target.split("://", 1)[1].split("/")[0].lower())
+    for f in a.files:
+        url = f.get("url") or ""
+        if url:
+            names.add(url.split("/")[0].lower().rstrip("."))
+    findings = build_findings(a)
+    for f in findings:
+        for row in f.rows:
+            for cell in row:
+                text = str(cell).lower()
+                names.add(text)
+                if _is_ipish(text):
+                    ips.add(text)
+        ev = f.evidence or {}
+        for key in ("dst", "src"):
+            if ev.get(key):
+                ips.add(str(ev[key]))
+    return names, ips, findings
+
+
+def observable(raw, indicator, kind):
+    if kind == "ip":
+        try:
+            return socket.inet_aton(indicator) in raw
+        except OSError:
+            return False
+    return indicator.encode("ascii", "ignore") in raw
+
+
+def main():
+    truth_path = os.path.join(HERE, "ground-truth", "mta-2026.json")
+    truth = json.load(open(truth_path, encoding="utf-8")) if os.path.exists(truth_path) else {}
+    results = {"captures": [], "totals": {}}
+    counters = {"obs": 0, "surf": 0, "dom_obs": 0, "dom_surf": 0, "ip_obs": 0, "ip_surf": 0}
+    for path, notes, label in CAPTURES:
+        if not os.path.exists(path):
+            print("skip missing", path)
+            continue
+        a = Analysis(path).run()
+        names, ips, findings = surface(a)
+        raw = open(path, "rb").read()
+        led = a.ledger.to_dict(a.stats.packet_bytes)
+        entry = {
+            "capture": os.path.basename(path), "label": label,
+            "packets": a.stats.packets, "bytes": a.stats.packet_bytes,
+            "file_bytes": a.stats.file_size, "format": a.stats.format,
+            "parse_seconds": round(a.duration_s, 3),
+            "reconciled_delta": a.stats.reconciliation_delta(),
+            "classes": {k: v["bytes"] for k, v in led["classes"].items()},
+            "gap_bytes": a.ledger.gap_bytes(),
+            "gap_percent": round(100.0 * a.ledger.gap_bytes() / max(1, a.stats.packet_bytes), 3),
+            "encrypted_percent": round(100.0 * a.ledger.counts["encrypted"] / max(1, a.stats.packet_bytes), 3),
+            "stream_gap_bytes": a.stream_gap_bytes,
+            "findings": [{"id": f.id, "severity": f.severity, "title": f.title} for f in findings],
+            "indicators": [],
+        }
+        if notes and notes in truth:
+            for dom in truth[notes]["domains"]:
+                present = observable(raw, dom, "domain")
+                hit = any(dom == n or n.endswith("." + dom) or dom in n for n in names)
+                entry["indicators"].append({"indicator": dom, "kind": "domain",
+                                            "in_capture": present, "surfaced": bool(hit)})
+                if present:
+                    counters["obs"] += 1
+                    counters["dom_obs"] += 1
+                    if hit:
+                        counters["surf"] += 1
+                        counters["dom_surf"] += 1
+            for ip in truth[notes]["ips"]:
+                present = observable(raw, ip, "ip")
+                hit = ip in ips or any(ip in n for n in names)
+                entry["indicators"].append({"indicator": ip, "kind": "ip",
+                                            "in_capture": present, "surfaced": bool(hit)})
+                if present:
+                    counters["obs"] += 1
+                    counters["ip_obs"] += 1
+                    if hit:
+                        counters["surf"] += 1
+                        counters["ip_surf"] += 1
+            published = set(truth[notes]["sha256"])
+            carved = {f["sha256"] for f in a.files}
+            entry["published_hashes"] = len(published)
+            entry["carved_hashes_matched"] = len(published & carved)
+        try:
+            flows, packets, unknown = baseline_scapy.main(path)
+            entry["baseline"] = {"conversations": len(flows), "packets": packets,
+                                 "unparsed_packets": unknown}
+        except Exception as exc:
+            entry["baseline"] = {"error": str(exc)}
+        results["captures"].append(entry)
+        print("%-52s %6d pkts gap %6.2f%% enc %6.2f%% delta %d finds %2d base-conv %s"
+              % (os.path.basename(path)[:52], a.stats.packets, entry["gap_percent"],
+                 entry["encrypted_percent"], entry["reconciled_delta"], len(findings),
+                 entry.get("baseline", {}).get("conversations")))
+    results["totals"] = {
+        "captures": len(results["captures"]),
+        "packets": sum(c["packets"] for c in results["captures"]),
+        "bytes": sum(c["bytes"] for c in results["captures"]),
+        "reconciled_all": all(c["reconciled_delta"] == 0 for c in results["captures"]),
+        "indicators_observable": counters["obs"],
+        "indicators_surfaced": counters["surf"],
+        "domains_observable": counters["dom_obs"],
+        "domains_surfaced": counters["dom_surf"],
+        "ips_observable": counters["ip_obs"],
+        "ips_surfaced": counters["ip_surf"],
+    }
+    out = os.path.join(HERE, "results.json")
+    json.dump(results, open(out, "w", encoding="utf-8"), indent=2)
+    print(json.dumps(results["totals"], indent=2))
+    print("wrote", out)
+
+
+if __name__ == "__main__":
+    main()

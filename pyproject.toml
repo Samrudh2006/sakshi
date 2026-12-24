@@ -1,0 +1,36 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sakshi"
+version = "0.1.0"
+description = "A packet capture witness: findings that cite their packets, and an honest account of every byte it could not read"
+readme = "README.md"
+requires-python = ">=3.8"
+license = {text = "MIT"}
+authors = [{name = "Samrudh Dwivedula", email = "samrudhdwivedula12@gmail.com"}]
+keywords = ["pcap", "pcapng", "network forensics", "dfir", "threat hunting", "packet analysis", "cli"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "License :: OSI Approved :: MIT License",
+    "Environment :: Console",
+    "Intended Audience :: Information Technology",
+    "Operating System :: OS Independent",
+    "Topic :: Security",
+]
+dependencies = []
+
+[project.urls]
+Homepage = "https://github.com/Samrudh2006/sakshi"
+Issues = "https://github.com/Samrudh2006/sakshi/issues"
+Changelog = "https://github.com/Samrudh2006/sakshi/blob/main/CHANGELOG.md"
+
+[project.scripts]
+sakshi = "sakshi.cli:main"
+
+[tool.setuptools]
+packages = ["sakshi"]
+
+[tool.setuptools.package-data]
+sakshi = ["py.typed"]

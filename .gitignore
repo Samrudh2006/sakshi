@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+*.egg-info/
+build/
+dist/
+sakshi-report.html
+report.html
+report.json
+bench/results.json
+.pytest_cache/

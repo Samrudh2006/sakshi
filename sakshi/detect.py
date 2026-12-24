@@ -1,0 +1,593 @@
+"""Detection: turn parsed traffic into ranked findings, each with evidence."""
+
+import math
+import statistics
+
+SEVERITY_ORDER = {"high": 3, "medium": 2, "low": 1, "info": 0}
+
+
+class Finding(object):
+    __slots__ = ("id", "title", "severity", "score", "summary", "why", "evidence",
+                 "rows", "columns", "kind")
+
+    def __init__(self, fid, title, severity, summary, why, evidence=None, rows=None,
+                 columns=None, kind="detection", score=0.0):
+        self.id = fid
+        self.title = title
+        self.severity = severity
+        self.summary = summary
+        self.why = why
+        self.evidence = evidence or {}
+        self.rows = rows or []
+        self.columns = columns or []
+        self.kind = kind
+        self.score = score + SEVERITY_ORDER[severity]
+
+    def as_dict(self):
+        return {
+            "id": self.id, "title": self.title, "severity": self.severity,
+            "score": round(self.score, 3), "summary": self.summary, "why": self.why,
+            "evidence": self.evidence, "columns": self.columns, "rows": self.rows,
+            "kind": self.kind,
+        }
+
+
+def dga_features(label):
+    label = label.lower()
+    n = len(label)
+    if n == 0:
+        return {}
+    counts = {}
+    for ch in label:
+        counts[ch] = counts.get(ch, 0) + 1
+    entropy = -sum((c / n) * math.log2(c / n) for c in counts.values())
+    vowels = sum(1 for ch in label if ch in "aeiou")
+    digits = sum(1 for ch in label if ch.isdigit())
+    longest_consonant = 0
+    run = 0
+    for ch in label:
+        if ch.isalpha() and ch not in "aeiou":
+            run += 1
+            longest_consonant = max(longest_consonant, run)
+        else:
+            run = 0
+    hexlike = all(ch in "0123456789abcdef" for ch in label)
+    return {
+        "length": n,
+        "entropy": round(entropy, 3),
+        "vowel_ratio": round(vowels / n, 3),
+        "digit_ratio": round(digits / n, 3),
+        "consonant_run": longest_consonant,
+        "hex_like": hexlike,
+        "hyphens": label.count("-"),
+    }
+
+
+def dga_score(features):
+    """Weighted heuristic; weights are published in docs/METHOD.md."""
+    score = 0.0
+    fired = []
+    if features["length"] >= 12:
+        score += 0.18
+        fired.append("label length %d" % features["length"])
+    if features["length"] >= 20:
+        score += 0.10
+        fired.append("very long label")
+    if features["entropy"] >= 3.6:
+        score += 0.22
+        fired.append("entropy %.2f bits" % features["entropy"])
+    if features["digit_ratio"] >= 0.15:
+        score += 0.16
+        fired.append("%.0f%% digits" % (features["digit_ratio"] * 100))
+    if features["consonant_run"] >= 4:
+        score += 0.18
+        fired.append("consonant run %d" % features["consonant_run"])
+    if features["vowel_ratio"] <= 0.2:
+        score += 0.14
+        fired.append("vowel ratio %.2f" % features["vowel_ratio"])
+    if features["vowel_ratio"] == 0:
+        score += 0.08
+        fired.append("no vowels at all")
+    if features["digit_ratio"] >= 0.15 and features["vowel_ratio"] <= 0.1:
+        # Letters and digits mixed with almost no vowels is the shape of a
+        # generated label, so the two signals reinforce each other.
+        score += 0.25
+        fired.append("digits with almost no vowels")
+    if features["hex_like"] and features["length"] >= 10:
+        score += 0.12
+        fired.append("hex-looking label")
+    if features["hyphens"] >= 1:
+        # People put hyphens in names; generators rarely do. Deliberate penalty
+        # so "some-cdn-prod" style hostnames do not score.
+        score -= 0.10 * features["hyphens"]
+        fired.append("hyphenated (penalty)")
+    return min(1.0, round(score, 3)), fired
+
+
+def _entropy(text):
+    if not text:
+        return 0.0
+    counts = {}
+    for ch in text:
+        counts[ch] = counts.get(ch, 0) + 1
+    n = len(text)
+    return -sum((c / n) * math.log2(c / n) for c in counts.values())
+
+
+def _base_domain(name):
+    parts = [p for p in name.lower().strip(".").split(".") if p]
+    if len(parts) >= 2:
+        return ".".join(parts[-2:])
+    return name
+
+
+def _is_ip(text):
+    if not text:
+        return False
+    if text.count(":") >= 2:
+        return True
+    parts = text.split(".")
+    if len(parts) != 4:
+        return False
+    try:
+        return all(0 <= int(p) <= 255 for p in parts)
+    except ValueError:
+        return False
+
+
+def _is_public_ip(text):
+    """Private, loopback, link-local and multicast addresses are not indicators."""
+    if not text or not _is_ip(text):
+        return False
+    if ":" in text:
+        low = text.lower()
+        return not (low.startswith("fe80") or low.startswith("fc") or low.startswith("fd")
+                    or low == "::1" or low.startswith("ff"))
+    try:
+        parts = [int(p) for p in text.split(".")]
+    except ValueError:
+        return False
+    a, b = parts[0], parts[1]
+    if a in (10, 127, 0):
+        return False
+    if a == 172 and 16 <= b <= 31:
+        return False
+    if a == 192 and b == 168:
+        return False
+    if a == 169 and b == 254:
+        return False
+    if a >= 224:
+        return False
+    return True
+
+
+def detect_credentials(analysis):
+    findings = []
+    if not analysis.creds:
+        return findings
+    by_proto = {}
+    for cred in analysis.creds:
+        by_proto.setdefault(cred["protocol"], []).append(cred)
+    for proto, items in by_proto.items():
+        rows = []
+        for c in items[:40]:
+            rows.append([c.get("src", ""), c.get("dst", ""), proto,
+                         c.get("username") or "", c.get("password") or "",
+                         str(c.get("packet") if c.get("packet") is not None else ""),
+                         c.get("detail", "")])
+        packets = [c.get("packet") for c in items if c.get("packet") is not None]
+        findings.append(Finding(
+            "cleartext-creds-%s" % proto.lower().replace(" ", "-"),
+            "Cleartext credentials: %s" % proto,
+            "high",
+            "%d credential%s recovered from unencrypted %s traffic." % (
+                len(items), "" if len(items) == 1 else "s", proto),
+            "The username and password appear in plaintext in the captured bytes. "
+            "Anyone who can see this traffic can replay them.",
+            evidence={"packets": packets[:40], "count": len(items)},
+            rows=rows,
+            columns=["client", "server", "protocol", "username", "password", "packet", "detail"],
+            score=1.5))
+    return findings
+
+
+def detect_snmp(analysis):
+    findings = []
+    default_communities = {"public", "private", "cisco", "admin", "default", "read", "write"}
+    for entry in analysis.snmp[:20]:
+        weak = entry["community"].lower() in default_communities
+        findings.append(Finding(
+            "snmp-community-%s" % entry["packet"],
+            "SNMP community string in cleartext: %s" % entry["community"],
+            "medium" if weak else "low",
+            "Community string '%s' sent to %s." % (entry["community"], entry["dst"]),
+            "SNMP v1/v2c authenticates with a shared community string sent in cleartext."
+            + (" This one is a well-known default." if weak else ""),
+            evidence={"packets": [entry["packet"]], "src": entry["src"], "dst": entry["dst"]},
+            rows=[[entry["src"], entry["dst"], entry["community"], str(entry["version"]),
+                   str(entry["packet"])]],
+            columns=["client", "server", "community", "version", "packet"]))
+    return findings
+
+
+EXECUTABLE_KINDS = {"PE/Windows executable", "ELF executable", "Mach-O 64-bit",
+                    "Mach-O 32-bit", "Mach-O universal binary"}
+
+
+def detect_files(analysis):
+    findings = []
+    for f in analysis.files:
+        kind = f["kind"]
+        executable = kind in EXECUTABLE_KINDS
+        if not executable and kind not in ("ZIP archive", "RAR archive", "7-Zip archive"):
+            continue
+        severity = "high" if executable and f["direction"] == "download" else "medium"
+        findings.append(Finding(
+            "file-%s" % f["sha256"][:12],
+            "%s transferred over cleartext HTTP" % kind,
+            severity,
+            "%s (%d bytes) sent from %s to %s." % (kind, f["size"], f["src"], f["dst"]),
+            "The file body was carried in cleartext, so it could be read and modified in transit. "
+            "The hash below is of the bytes as they appeared in the capture.",
+            evidence={"packets": f.get("packets", []), "sha256": f["sha256"],
+                      "md5": f["md5"], "stream": f.get("url")},
+            rows=[[kind, str(f["size"]), f["sha256"], f["md5"],
+                   f.get("url") or "", str(f.get("status") or "")]],
+            columns=["type", "bytes", "sha256", "md5", "url", "status"],
+            score=0.8))
+    return findings
+
+
+def detect_dga(analysis):
+    findings = []
+    seen = set()
+    scored = []
+    for msg in analysis.dns:
+        if msg["is_response"]:
+            continue
+        for question in msg["questions"]:
+            name = question["name"].rstrip(".").lower()
+            if not name or name in seen:
+                continue
+            seen.add(name)
+            labels = name.split(".")
+            if len(labels) < 2:
+                continue
+            # Score the registrable label, not a subdomain: DGA families
+            # generate the domain itself, and random-looking subdomains under a
+            # real domain (CDN tokens, sharding) are a different signal.
+            features = dga_features(labels[-2])
+            score, fired = dga_score(features)
+            # Precision gate: a long name alone is not evidence. At least one
+            # strong indicator must be present, which keeps real words like
+            # "cloudflareinsights" out at the cost of missing word-like DGAs.
+            strong = (features["digit_ratio"] >= 0.2 or features["vowel_ratio"] <= 0.18
+                      or features["consonant_run"] >= 5 or features["entropy"] >= 3.95)
+            if score >= 0.6 and strong and len(labels[-2]) >= 10:
+                scored.append((score, name, features, fired, msg))
+    scored.sort(key=lambda x: -x[0])
+    for score, name, features, fired, msg in scored[:25]:
+        findings.append(Finding(
+            "dga-%s" % name,
+            "DGA-like domain: %s" % name,
+            "medium" if score < 0.8 else "high",
+            "Query for %s scored %.2f on the DGA heuristic." % (name, score),
+            "Features that fired: " + ", ".join(fired) + ". "
+            "This is a heuristic, not proof: a random-looking label can be legitimate "
+            "(CDN tokens, tracking IDs). The features are shown so the call is checkable.",
+            evidence={"packets": [msg["packet"]], "dns_id": msg["id"], "features": features,
+                      "score": score},
+            rows=[[name, "%.2f" % score, str(features["length"]),
+                   "%.2f" % features["entropy"], "%.2f" % features["vowel_ratio"],
+                   "%.2f" % features["digit_ratio"], str(features["consonant_run"])]],
+            columns=["domain", "score", "label len", "entropy", "vowel ratio",
+                     "digit ratio", "consonant run"],
+            score=score))
+    return findings
+
+
+def detect_dns_tunneling(analysis):
+    findings = []
+    groups = {}
+    for msg in analysis.dns:
+        if msg["is_response"]:
+            continue
+        for question in msg["questions"]:
+            name = question["name"].rstrip(".").lower()
+            labels = name.split(".")
+            if len(labels) < 3:
+                continue
+            parent = _base_domain(name)
+            groups.setdefault(parent, []).append((name, question["type"], labels[0], msg))
+    for parent, items in groups.items():
+        unique = {i[0] for i in items}
+        if len(unique) < 12:
+            continue
+        long_labels = sum(1 for i in items if len(i[2]) >= 25)
+        txt = sum(1 for i in items if i[1] in ("TXT", "NULL", "ANY"))
+        avg_entropy = statistics.mean(_entropy(i[2]) for i in items)
+        if long_labels < 6 and txt < 6:
+            continue
+        severity = "high" if (len(unique) >= 30 and (txt >= 10 or long_labels >= 20)) else "medium"
+        findings.append(Finding(
+            "dns-tunnel-%s" % parent,
+            "Possible DNS tunnelling under %s" % parent,
+            severity,
+            "%d unique names under %s, %d with labels of 25+ characters, %d TXT/NULL/ANY queries."
+            % (len(unique), parent, long_labels, txt),
+            "Many unique, long, high-entropy names under one parent domain is the shape of "
+            "DNS tunnelling or a high-volume beacon that hides in DNS. It can also be a CDN or "
+            "telemetry pattern, so the counts are shown rather than a verdict.",
+            evidence={"packets": [i[3]["packet"] for i in items[:20]], "parent": parent,
+                      "unique_names": len(unique)},
+            rows=[[parent, str(len(unique)), str(long_labels), str(txt), "%.2f" % avg_entropy]],
+            columns=["parent", "unique names", "long labels", "txt/null", "mean entropy"],
+            score=1.0 if severity == "high" else 0.5))
+    return findings
+
+
+def detect_beacons(analysis):
+    findings = []
+    groups = {}
+    for key, flow in analysis.flows.flows.items():
+        src, sport, dst, dport, proto = key
+        if not flow.starts:
+            continue
+        groups.setdefault((src, dst, dport, proto), []).extend(flow.starts)
+    candidates = []
+    for (src, dst, dport, proto), times in groups.items():
+        times = sorted(times)
+        if len(times) < 6:
+            continue
+        deltas = [b - a for a, b in zip(times, times[1:]) if b - a > 0.001]
+        if len(deltas) < 5:
+            continue
+        mean = statistics.mean(deltas)
+        if mean < 2:
+            continue
+        stdev = statistics.pstdev(deltas)
+        cv = stdev / mean if mean else 99
+        if cv > 0.35:
+            continue
+        candidates.append((cv, mean, stdev, len(times), src, dst, dport, proto, times))
+    candidates.sort(key=lambda c: c[0])
+    for cv, mean, stdev, n, src, dst, dport, proto, times in candidates[:20]:
+        severity = "high" if cv <= 0.15 and n >= 10 else "medium"
+        findings.append(Finding(
+            "beacon-%s-%s-%s" % (src, dst, dport),
+            "Beaconing: %s -> %s:%s every %.1fs" % (src, dst, dport, mean),
+            severity,
+            "%d connections with a mean interval of %.1fs and a coefficient of variation of %.2f."
+            % (n, mean, cv),
+            "Regular timing to one destination is what command-and-control check-ins look like. "
+            "The interval, its spread and the connection times are listed so a human can judge "
+            "whether this is a heartbeat or a scheduled job.",
+            evidence={"src": src, "dst": dst, "dport": dport, "proto": proto,
+                      "count": n, "mean_interval": round(mean, 3),
+                      "stdev": round(stdev, 3), "cv": round(cv, 3),
+                      "connection_times": [round(t, 3) for t in times[:40]]},
+            rows=[[src, dst, str(dport), proto, str(n), "%.2f" % mean, "%.2f" % stdev, "%.3f" % cv]],
+            columns=["source", "destination", "port", "proto", "connections",
+                     "mean interval (s)", "stdev (s)", "CV"],
+            score=1.2 if severity == "high" else 0.6))
+    return findings
+
+
+def detect_scans(analysis, window=60.0, port_threshold=20, host_threshold=20):
+    findings = []
+    per_source = {}
+    for key, flow in analysis.flows.flows.items():
+        src, sport, dst, dport, proto = key
+        if proto != "TCP":
+            continue
+        if not flow.syn or flow.payload_bytes > 0:
+            continue
+        per_source.setdefault(src, []).append((flow.first_ts, dst, dport, key))
+    for src, events in per_source.items():
+        events.sort()
+        best = None
+        for i in range(len(events)):
+            window_end = events[i][0] + window
+            ports, hosts, keys = set(), set(), []
+            j = i
+            while j < len(events) and events[j][0] <= window_end:
+                ports.add(events[j][2])
+                hosts.add(events[j][1])
+                keys.append(events[j][3])
+                j += 1
+            if best is None or len(ports) > len(best[0]):
+                best = (ports, hosts, keys)
+        if not best:
+            continue
+        ports, hosts, keys = best
+        if len(ports) < port_threshold and len(hosts) < host_threshold:
+            continue
+        kind = "port scan" if len(ports) >= len(hosts) else "host sweep"
+        sample = []
+        for key in keys[:30]:
+            flow = analysis.flows.flows.get(key)
+            if flow:
+                sample.append([key[2], str(key[3]), "%.3f" % flow.first_ts])
+        findings.append(Finding(
+            "scan-%s" % src,
+            "%s from %s" % (kind.capitalize(), src),
+            "medium",
+            "%d distinct ports across %d hosts in a %ds window, all SYN without payload."
+            % (len(ports), len(hosts), int(window)),
+            "Connection attempts that never carry data, spread across many ports or hosts, are "
+            "the signature of reconnaissance. This can also be a scanner you run yourself or a "
+            "load balancer health check, so the destination list is included.",
+            evidence={"src": src, "distinct_ports": len(ports), "distinct_hosts": len(hosts),
+                      "window_seconds": int(window), "ports": sorted(ports)[:60]},
+            rows=sample,
+            columns=["destination", "port", "first seen"],
+            score=0.7))
+    return findings
+
+
+def detect_tls_gaps(analysis):
+    findings = []
+    bare = []
+    for session in analysis.tls:
+        if session.get("kind") == "quic":
+            continue
+        sni = session.get("sni")
+        if not sni and session.get("dst") and _is_public_ip(session["dst"]):
+            bare.append(session)
+    if bare:
+        rows = [[s.get("dst", ""), str(s.get("dport", "")), s.get("ja3") or "",
+                 str(len(s.get("certs") or []))] for s in bare[:30]]
+        findings.append(Finding(
+            "tls-no-sni-ip",
+            "TLS to a bare IP address with no SNI",
+            "low",
+            "%d TLS sessions went to an IP address without a server name." % len(bare),
+            "Normal clients send SNI. A session with no SNI to a raw address is worth a look: "
+            "it is how some implants and some legitimate appliances both behave.",
+            evidence={"count": len(bare),
+                      "packets": [p for s in bare[:10] for p in (s.get("packets") or [])][:40]},
+            rows=rows,
+            columns=["destination", "port", "ja3", "certs"]))
+    return findings
+
+
+def detect_http_cleartext(analysis):
+    """Bulk or repeated plaintext submission, and plaintext to a bare IP."""
+    findings = []
+    posts = {}
+    for h in analysis.http:
+        if h["method"] not in ("POST", "PUT") or not h.get("body_length"):
+            continue
+        key = h.get("host") or h.get("dst") or "?"
+        entry = posts.setdefault(key, {"count": 0, "bytes": 0, "targets": set(),
+                                       "clients": set(), "packets": []})
+        entry["count"] += 1
+        entry["bytes"] += h["body_length"]
+        entry["targets"].add(h.get("target") or "")
+        entry["clients"].add(h.get("src") or "")
+        entry["packets"].extend(h.get("packets") or [])
+    for host, entry in sorted(posts.items(), key=lambda kv: -kv[1]["bytes"]):
+        if entry["count"] < 3 and entry["bytes"] < 256:
+            continue
+        findings.append(Finding(
+            "http-post-%s" % host,
+            "Data submitted in cleartext to %s" % host,
+            "medium",
+            "%d request%s carrying %d bytes of body sent to %s, unencrypted."
+            % (entry["count"], "" if entry["count"] == 1 else "s", entry["bytes"], host),
+            "The request bodies are readable in the capture. Submissions like this are how "
+            "credentials, host details and stolen files leave a network when TLS is not used. "
+            "Whether this destination is expected is a judgement for the analyst; the counts "
+            "and packets are here to make it.",
+            evidence={"packets": entry["packets"][:25], "count": entry["count"],
+                      "body_bytes": entry["bytes"], "clients": sorted(entry["clients"])[:10]},
+            rows=[[sorted(entry["clients"])[0] if entry["clients"] else "", host,
+                   str(entry["count"]), str(entry["bytes"]),
+                   "; ".join(sorted(t for t in entry["targets"] if t)[:3])]],
+            columns=["client", "host", "requests", "body bytes", "targets"],
+            score=0.9))
+    raw_ip = {}
+    for h in analysis.http:
+        host = h.get("host") or h.get("dst") or ""
+        if _is_public_ip(host.split(":")[0]):
+            raw_ip.setdefault(host, []).append(h)
+    for host, items in raw_ip.items():
+        findings.append(Finding(
+            "http-raw-ip-%s" % host,
+            "HTTP straight to a bare IP address: %s" % host,
+            "low",
+            "%d request%s went to %s with no hostname." % (
+                len(items), "" if len(items) == 1 else "s", host),
+            "Clients normally address servers by name. A bare address is not proof of anything, "
+            "but it is how a lot of payload delivery and staging traffic looks, because there is "
+            "no domain to take down.",
+            evidence={"packets": [p for i in items[:10] for p in (i.get("packets") or [])][:30],
+                      "requests": len(items)},
+            rows=[[i.get("src", ""), i.get("method", ""), (i.get("target") or "")[:80],
+                   str(i.get("body_length", 0))] for i in items[:15]],
+            columns=["client", "method", "target", "body bytes"],
+            score=0.2))
+    return findings
+
+
+def detect_dns_failures(analysis):
+    """A burst of NXDOMAIN answers is what a DGA looks like from the resolver."""
+    failures = {}
+    for msg in analysis.dns:
+        if not msg["is_response"] or msg["rcode"] != 3:
+            continue
+        for q in msg["questions"]:
+            name = q["name"].lower().rstrip(".")
+            if name:
+                failures.setdefault(name, msg)
+    if len(failures) < 15:
+        return []
+    rows = [[name, str(msg.get("packet", ""))] for name, msg in list(failures.items())[:30]]
+    return [Finding(
+        "dns-nxdomain-burst",
+        "DNS failure burst: %d names did not resolve" % len(failures),
+        "medium",
+        "%d distinct queries returned NXDOMAIN in this capture." % len(failures),
+        "Malware that generates domain names leaves a trail of failed lookups. Some of this is "
+        "normal (typos, retired hosts), so the names are listed rather than a verdict.",
+        evidence={"count": len(failures),
+                  "packets": [m.get("packet") for m in list(failures.values())[:20]]},
+        rows=rows,
+        columns=["name", "packet"],
+        score=0.4)]
+
+
+def coverage_finding(analysis):
+    led = analysis.ledger
+    stats = analysis.stats
+    total = stats.packet_bytes
+    if not total:
+        return None
+    gap = led.gap_bytes()
+    pct = 100.0 * gap / total
+    reasons = []
+    for reason in sorted(led.reasons, key=lambda r: -led.reasons[r])[:6]:
+        if led.reasons[reason] > 0:
+            reasons.append("%s %d B" % (reason, led.reasons[reason]))
+    severity = "info"
+    if pct >= 10:
+        severity = "medium"
+    elif pct >= 2:
+        severity = "low"
+    return Finding(
+        "coverage",
+        "Unread traffic: %.1f%% of captured bytes were not inspected" % pct,
+        severity,
+        "%d of %d packet bytes (%d B) fell into a blind spot; %d B were encrypted by design "
+        "and named as such." % (gap, total, gap, led.counts.get("encrypted", 0)),
+        "Every byte is accounted for. Bytes below are ones no parser read: the reasons are "
+        "listed with counts so you can decide whether the blind spot matters."
+        + (" Top reasons: " + ", ".join(reasons) + "." if reasons else ""),
+        evidence={"gap_bytes": gap, "total_bytes": total, "percent": round(pct, 2),
+                  "reconciliation_delta": stats.reconciliation_delta()},
+        rows=[[r["reason"], r["group"], str(r["bytes"]), "%.2f%%" % r["percent"],
+               str(r["occurrences"])] for r in led.to_dict(total)["reasons"][:15]],
+        columns=["reason", "group", "bytes", "share", "occurrences"],
+        kind="coverage",
+        score=0.0)
+
+
+def build_findings(analysis):
+    findings = []
+    findings.extend(detect_credentials(analysis))
+    findings.extend(detect_snmp(analysis))
+    findings.extend(detect_files(analysis))
+    findings.extend(detect_dga(analysis))
+    findings.extend(detect_dns_tunneling(analysis))
+    findings.extend(detect_beacons(analysis))
+    findings.extend(detect_scans(analysis))
+    findings.extend(detect_tls_gaps(analysis))
+    findings.extend(detect_http_cleartext(analysis))
+    findings.extend(detect_dns_failures(analysis))
+    coverage = coverage_finding(analysis)
+    if coverage:
+        findings.append(coverage)
+    findings.sort(key=lambda f: (-f.score, f.title))
+    for i, f in enumerate(findings, 1):
+        f.id = "F%02d" % i
+    return findings

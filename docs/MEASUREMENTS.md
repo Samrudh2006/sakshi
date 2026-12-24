@@ -1,0 +1,178 @@
+# Measurements
+
+Every number here comes from `bench/measure.py` over the captures listed below. Re-run it on the same files and you get the same numbers; the script prints what it did and writes `bench/results.json`.
+
+## Corpus
+
+| capture | label | packets | captured bytes | format |
+| --- | --- | ---: | ---: | --- |
+| `2026-08-10-traffic.pcap` | malware | 10,172 | 8,433,411 | pcap (microsecond) |
+| `2026-09-08-XWorm-post-infection-traffic.pcap` | malware | 146 | 10,919 | pcap (microsecond) |
+| `2026-11-13-CleaFake-pushes-ACR-Amatera-Stealer-on-Windows.pcap` | malware | 51,294 | 41,012,899 | pcap (microsecond) |
+| `2026-11-16-Unidentified-ClickFix-pushes-NetSupport-RAT.pcap` | malware | 30,269 | 29,532,696 | pcap (microsecond) |
+| `2026-12-01-DowntheDRAIN-infostealer-from-Macfinger-ClickFix-campaign.pcap` | malware | 39,565 | 46,983,294 | pcap (microsecond) |
+| `2026-12-10-Macfinger-ClickFix-sends-DowntheDRAIN-infostealer.pcap` | malware | 45,934 | 49,760,570 | pcap (microsecond) |
+| `hao123-com_packet-injection.pcap` | benign | 202 | 173,358 | pcap (microsecond) |
+| `id1-cn_packet-injection.pcap` | benign | 155 | 71,668 | pcap (microsecond) |
+
+The malware captures are real exercises from malware-traffic-analysis.net (2026), each with a published answer file. The two non-malware captures are real traffic published by Netresec as packet-injection examples. No capture was generated for this test.
+
+## 1. Byte accounting
+
+| capture | inspected | encrypted | unread (blind spot) | file reconciled |
+| --- | ---: | ---: | ---: | :---: |
+| `2026-08-10-traffic.pcap` | 11.30% | 82.19% | 0.00% | yes (delta 0) |
+| `2026-09-08-XWorm-post-infection-traffic.pcap` | 0.00% | 0.00% | 27.65% | yes (delta 0) |
+| `2026-11-13-CleaFake-pushes-ACR-Amatera-Stealer-on-Windows.pcap` | 0.47% | 92.77% | 0.00% | yes (delta 0) |
+| `2026-11-16-Unidentified-ClickFix-pushes-NetSupport-RAT.pcap` | 21.91% | 72.31% | 0.26% | yes (delta 0) |
+| `2026-12-01-DowntheDRAIN-infostealer-from-Macfinger-ClickFix-campaign.pcap` | 88.37% | 6.06% | 0.01% | yes (delta 0) |
+| `2026-12-10-Macfinger-ClickFix-sends-DowntheDRAIN-infostealer.pcap` | 83.50% | 10.16% | 0.15% | yes (delta 0) |
+| `hao123-com_packet-injection.pcap` | 94.81% | 0.00% | 0.21% | yes (delta 0) |
+| `id1-cn_packet-injection.pcap` | 46.46% | 0.00% | 43.48% | yes (delta 0) |
+
+Across **8 captures, 177,737 packets and 175,978,815 bytes**, every file reconciles: the packet classes add up to the packet bytes, and the file layout adds up to the file size, with a difference of zero. Nothing is dropped without a reason.
+
+Two captures carry a large blind spot, and both are explained rather than hidden:
+
+- `2026-09-08-XWorm-post-infection-traffic.pcap`: 27.65% of bytes are a binary protocol on a non-standard port with no parser. They are reported as `no_parser_for_tcp_stream`.
+
+- `id1-cn_packet-injection.pcap`: 43.48% of bytes could not be framed because the capture is missing 6,400 bytes that held the HTTP response head. The missing bytes are counted separately as bytes the capture never held, and the unread bytes are labelled `stream_head_missing` rather than a generic "unparsed".
+
+## 2. Indicator surfacing against published answers
+
+For each published indicator we first check, independently of the parser, whether it is present in the capture file at all (string search for domains, packed-byte search for IPs). An indicator that never appears in the capture cannot be found by any tool, so it is excluded from the denominator.
+
+| measure | result |
+| --- | --- |
+| published indicators observable in the captures | 38 |
+| of those, surfaced in the report | **38** |
+| domains | 33 of 33 |
+| IP addresses | 5 of 5 |
+
+"Surfaced" means the indicator is named in the report with its evidence: a DNS question, a TLS server name or certificate, an HTTP host or target, a carved file URL, or a finding row. It does not mean the tool called it malicious, and it says nothing about indicators that are not in the capture.
+
+| capture | indicator | kind | in capture | surfaced |
+| --- | --- | --- | :---: | :---: |
+| `2026-08-10-traffic.pcap` | `applicationsformacos.co` | domain | yes | yes |
+| `2026-08-10-traffic.pcap` | `freeprosoftzs.info` | domain | yes | yes |
+| `2026-08-10-traffic.pcap` | `futupath.cyou` | domain | yes | yes |
+| `2026-08-10-traffic.pcap` | `newlycrack.com` | domain | yes | yes |
+| `2026-08-10-traffic.pcap` | `pc4soft.com` | domain | yes | yes |
+| `2026-08-10-traffic.pcap` | `pcvision.org` | domain | yes | yes |
+| `2026-08-10-traffic.pcap` | `rupatch.com` | domain | yes | yes |
+| `2026-11-13-CleaFake-pushes-ACR-Amatera-Stealer-on-Windows.pcap` | `bnb-testnet.api.onfinality.io` | domain | yes | yes |
+| `2026-11-13-CleaFake-pushes-ACR-Amatera-Stealer-on-Windows.pcap` | `bsc-testnet-dataseed.bnbchain.org` | domain | yes | yes |
+| `2026-11-13-CleaFake-pushes-ACR-Amatera-Stealer-on-Windows.pcap` | `bsc-testnet-rpc.publicnode.com` | domain | yes | yes |
+| `2026-11-13-CleaFake-pushes-ACR-Amatera-Stealer-on-Windows.pcap` | `bsc-testnet.drpc.org` | domain | yes | yes |
+| `2026-11-13-CleaFake-pushes-ACR-Amatera-Stealer-on-Windows.pcap` | `d8815f-0edc4e94-b0180ec9a046a1e0b.palegrove.cc` | domain | yes | yes |
+| `2026-11-13-CleaFake-pushes-ACR-Amatera-Stealer-on-Windows.pcap` | `data-seed-prebsc-1-s1.binance.org` | domain | yes | yes |
+| `2026-11-13-CleaFake-pushes-ACR-Amatera-Stealer-on-Windows.pcap` | `data-seed-prebsc-1-s1.bnbchain.org` | domain | yes | yes |
+| `2026-11-13-CleaFake-pushes-ACR-Amatera-Stealer-on-Windows.pcap` | `data-seed-prebsc-2-s1.binance.org` | domain | yes | yes |
+| `2026-11-13-CleaFake-pushes-ACR-Amatera-Stealer-on-Windows.pcap` | `data-seed-prebsc-2-s2.binance.org` | domain | yes | yes |
+| `2026-11-13-CleaFake-pushes-ACR-Amatera-Stealer-on-Windows.pcap` | `edge.wickenfell.cc` | domain | yes | yes |
+| `2026-11-13-CleaFake-pushes-ACR-Amatera-Stealer-on-Windows.pcap` | `essentialmbandc.com` | domain | yes | yes |
+| `2026-11-13-CleaFake-pushes-ACR-Amatera-Stealer-on-Windows.pcap` | `gitlab.com` | domain | yes | yes |
+| `2026-11-13-CleaFake-pushes-ACR-Amatera-Stealer-on-Windows.pcap` | `ip-info.ff.avast.com` | domain | yes | yes |
+| `2026-11-13-CleaFake-pushes-ACR-Amatera-Stealer-on-Windows.pcap` | `reg.datanode.in.net` | domain | yes | yes |
+| `2026-11-13-CleaFake-pushes-ACR-Amatera-Stealer-on-Windows.pcap` | `socket.hollowick.cc` | domain | yes | yes |
+| `2026-11-13-CleaFake-pushes-ACR-Amatera-Stealer-on-Windows.pcap` | `we.datanode.in.net` | domain | yes | yes |
+| `2026-11-16-Unidentified-ClickFix-pushes-NetSupport-RAT.pcap` | `adsmanagerast.pro` | domain | yes | yes |
+| `2026-11-16-Unidentified-ClickFix-pushes-NetSupport-RAT.pcap` | `adsmanagertgo.click` | domain | yes | yes |
+| `2026-11-16-Unidentified-ClickFix-pushes-NetSupport-RAT.pcap` | `anycheckgocap.com` | domain | yes | yes |
+| `2026-11-16-Unidentified-ClickFix-pushes-NetSupport-RAT.pcap` | `crownherliving.com` | domain | yes | yes |
+| `2026-11-16-Unidentified-ClickFix-pushes-NetSupport-RAT.pcap` | `wuntred.com` | domain | yes | yes |
+| `2026-11-16-Unidentified-ClickFix-pushes-NetSupport-RAT.pcap` | `93.152.209.36` | ip | yes | yes |
+| `2026-11-16-Unidentified-ClickFix-pushes-NetSupport-RAT.pcap` | `94.26.0.162` | ip | yes | yes |
+| `2026-12-01-DowntheDRAIN-infostealer-from-Macfinger-ClickFix-campaign.pcap` | `sable-thistle-plaixvio.pro` | domain | yes | yes |
+| `2026-12-01-DowntheDRAIN-infostealer-from-Macfinger-ClickFix-campaign.pcap` | `windycitysmokedmeats.com` | domain | yes | yes |
+| `2026-12-01-DowntheDRAIN-infostealer-from-Macfinger-ClickFix-campaign.pcap` | `2.56.127.220` | ip | yes | yes |
+| `2026-12-10-Macfinger-ClickFix-sends-DowntheDRAIN-infostealer.pcap` | `fern-moss-fiofkayn.pro` | domain | yes | yes |
+| `2026-12-10-Macfinger-ClickFix-sends-DowntheDRAIN-infostealer.pcap` | `ip-api.com` | domain | yes | yes |
+| `2026-12-10-Macfinger-ClickFix-sends-DowntheDRAIN-infostealer.pcap` | `sfwaretech.com` | domain | yes | yes |
+| `2026-12-10-Macfinger-ClickFix-sends-DowntheDRAIN-infostealer.pcap` | `2.56.127.220` | ip | yes | yes |
+| `2026-12-10-Macfinger-ClickFix-sends-DowntheDRAIN-infostealer.pcap` | `83.141.88.113` | ip | yes | yes |
+
+### Carved file hashes
+
+| capture | published hashes | matched to a carved object |
+| --- | ---: | ---: |
+| `2026-08-10-traffic.pcap` | 5 | 0 |
+| `2026-12-01-DowntheDRAIN-infostealer-from-Macfinger-ClickFix-campaign.pcap` | 2 | 0 |
+| `2026-12-10-Macfinger-ClickFix-sends-DowntheDRAIN-infostealer.pcap` | 8 | 1 |
+
+Only files carried over cleartext HTTP can be carved. Payloads delivered inside TLS are counted as encrypted bytes and are not hashed, which is why most published hashes do not appear here.
+
+## 3. Findings, and whether they were right
+
+Every detection finding on the corpus was checked against that exercise's published answer. `undetermined` means a low-severity observation the published answer neither confirms nor denies.
+
+**`2026-08-10-traffic.pcap`**
+
+| finding | verdict | basis |
+| --- | --- | --- |
+| Data submitted in cleartext to futupath.cyou | true positive | the exercise notes name futupath.cyou as the C2, POST / repeating |
+| TLS to a bare IP address with no SNI | undetermined | the notes list no bare-IP TLS endpoint |
+
+**`2026-11-13-CleaFake-pushes-ACR-Amatera-Stealer-on-Windows.pcap`**
+
+| finding | verdict | basis |
+| --- | --- | --- |
+| TLS to a bare IP address with no SNI | undetermined | 32.193.249.35:443 is not named in the notes; the named hosts appear over TLS with SNI |
+
+**`2026-11-16-Unidentified-ClickFix-pushes-NetSupport-RAT.pcap`**
+
+| finding | verdict | basis |
+| --- | --- | --- |
+| HTTP straight to a bare IP address: 94.26.0.162 | true positive | the notes list http://94.26.0.162/0909.mp4 as the payload fetch |
+
+**`2026-12-01-DowntheDRAIN-infostealer-from-Macfinger-ClickFix-campaign.pcap`**
+
+| finding | verdict | basis |
+| --- | --- | --- |
+| Mach-O 64-bit transferred over cleartext HTTP | true positive | the notes describe the arm64/x86_64 Mach-O payloads fetched from 2.56.127.220 |
+| Data submitted in cleartext to 83.141.88.113:8133 | true positive | the notes name 83.141.88.113:8133 /api/t and /api/credentials as the infostealer's posts |
+| HTTP straight to a bare IP address: 2.56.127.220 | true positive | the notes list http://2.56.127.220/<id> as the payload host |
+| HTTP straight to a bare IP address: 83.141.88.113:8133 | true positive | same C2, named in the notes |
+
+**`2026-12-10-Macfinger-ClickFix-sends-DowntheDRAIN-infostealer.pcap`**
+
+| finding | verdict | basis |
+| --- | --- | --- |
+| Mach-O 64-bit transferred over cleartext HTTP | true positive | same campaign; the carved SHA-256 matches a published hash |
+| Data submitted in cleartext to 83.141.88.113:8133 | true positive | the published IOC list names this C2 and its /api paths |
+| HTTP straight to a bare IP address: 2.56.127.220 | true positive | the published IOC list names this payload host |
+| HTTP straight to a bare IP address: 83.141.88.113:8133 | true positive | same C2 |
+| TLS to a bare IP address with no SNI | undetermined | 23.223.242.134:443 is not in the published list |
+
+Totals: **10 true positive, 0 false positive, 3 undetermined** across six malware captures. No detection finding was raised on either non-malware capture; the only finding there is the informational coverage line. That is two captures, not a false-positive rate.
+
+## 4. What a baseline reports on the same files
+
+`bench/baseline_scapy.py` is a plain scapy pass that prints conversations, the shape of the script most people write first. It has no notion of bytes it did not read.
+
+| capture | baseline conversations | packets with no IP/TCP/UDP layer | sakshi flows | sakshi unread bytes, each with a reason |
+| --- | ---: | ---: | ---: | ---: |
+| `2026-08-10-traffic.pcap` | 367 | 0 | 367 | 4 |
+| `2026-09-08-XWorm-post-infection-traffic.pcap` | 2 | 0 | 2 | 3,019 |
+| `2026-11-13-CleaFake-pushes-ACR-Amatera-Stealer-on-Windows.pcap` | 187 | 22 | 190 | 0 |
+| `2026-11-16-Unidentified-ClickFix-pushes-NetSupport-RAT.pcap` | 542 | 106 | 543 | 76,750 |
+| `2026-12-01-DowntheDRAIN-infostealer-from-Macfinger-ClickFix-campaign.pcap` | 240 | 20 | 242 | 4,668 |
+| `2026-12-10-Macfinger-ClickFix-sends-DowntheDRAIN-infostealer.pcap` | 488 | 132 | 492 | 73,673 |
+| `hao123-com_packet-injection.pcap` | 4 | 0 | 4 | 361 |
+| `id1-cn_packet-injection.pcap` | 18 | 0 | 18 | 31,162 |
+
+## 5. Speed
+
+| capture | captured bytes | parse time | throughput |
+| --- | ---: | ---: | ---: |
+| `2026-08-10-traffic.pcap` | 8,433,411 | 0.25s | 33.3 MB/s |
+| `2026-09-08-XWorm-post-infection-traffic.pcap` | 10,919 | 0.00s | 3.6 MB/s |
+| `2026-11-13-CleaFake-pushes-ACR-Amatera-Stealer-on-Windows.pcap` | 41,012,899 | 0.99s | 41.3 MB/s |
+| `2026-11-16-Unidentified-ClickFix-pushes-NetSupport-RAT.pcap` | 29,532,696 | 0.64s | 46.2 MB/s |
+| `2026-12-01-DowntheDRAIN-infostealer-from-Macfinger-ClickFix-campaign.pcap` | 46,983,294 | 0.98s | 48.0 MB/s |
+| `2026-12-10-Macfinger-ClickFix-sends-DowntheDRAIN-infostealer.pcap` | 49,760,570 | 1.07s | 46.3 MB/s |
+| `hao123-com_packet-injection.pcap` | 173,358 | 0.01s | 34.7 MB/s |
+| `id1-cn_packet-injection.pcap` | 71,668 | 0.00s | 17.9 MB/s |
+
+Measured on one core of the machine that ran the benchmark. The rate follows the protocol mix, not the file size alone.
+
