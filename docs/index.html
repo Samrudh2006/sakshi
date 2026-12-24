@@ -149,11 +149,30 @@ html[data-theme="dark"] .panel{box-shadow:none}
 html[data-theme="dark"] pre{background:#0f0e0a;color:var(--soft)}
 html[data-theme="dark"] .btn.alt{background:transparent;color:var(--ink);border-color:var(--line2)}
 @media (max-width:720px){.sys-theme,.searchbtn{width:30px;height:30px;margin-left:6px}.syssearch{padding-top:9vh}}
+
+/* --- sakshi's own layout language: a report sheet, clauses with margin citations --- */
+.hero{display:block;padding:44px 0 26px}
+.hero .panel{margin-top:24px}
+section{position:relative;padding:30px 0 32px;border-top:1px solid var(--line)}
+.shead{display:block;margin-bottom:16px}
+.shead h2{max-width:30ch;font-size:27px}
+.shead>div>p{max-width:70ch}
+.src{position:absolute;top:34px;right:0;width:200px;font:11px/1.55 var(--mono);color:var(--muted);letter-spacing:.02em;border-top:1px solid var(--line2);padding-top:6px}
+.src b{display:block;color:var(--accent);font-weight:500;letter-spacing:.14em;text-transform:uppercase;font-size:10px;margin-bottom:3px}
+@media (min-width:981px){section{padding-right:236px}}
+@media (max-width:980px){.src{position:static;width:auto;margin-top:14px}}
+
+.stats{background:transparent;border-top:1px solid var(--line2);border-bottom:1px solid var(--line2)}
+.stat{border-right:1px solid var(--line)}
+.stat:last-child{border-right:none}
+.stat b{font-size:26px}
 </style>
 <style>/* shared motion */
 @media (prefers-reduced-motion: no-preference){
   .mo{opacity:0;transform:translateY(10px);transition:opacity .3s ease-out,transform .3s ease-out}
   .mo.in{opacity:1;transform:none}
+  html.mo-done .mo,html.mo-done .mo-w{opacity:1 !important;transform:none !important;transition:none !important}
+
   .mo-w{display:inline-block;opacity:0;transform:translateY(6px);transition:opacity .28s ease-out,transform .28s ease-out}
   .mo-w.in{opacity:1;transform:none}
 }
@@ -231,6 +250,7 @@ html[data-theme="dark"] .btn.alt{background:transparent;color:var(--ink);border-
         <p style="margin-top:10px">The capture is missing 6,400 bytes and they carried the HTTP response head, so the body behind them could not be framed. The missing bytes are counted separately as bytes the capture never held.</p>
       </div>
     </div>
+      <p class="src"><b>measured</b>bench/measure.py, eight captures; the 43.83% is the coverage command's own output on id1-cn_packet-injection.pcap</p>
   </section>
 
   <section id="accounting">
@@ -252,6 +272,7 @@ html[data-theme="dark"] .btn.alt{background:transparent;color:var(--ink);border-
       </table>
     </div>
     <p class="note">Unread reasons are specific: <span class="mono">stream_head_missing</span>, <span class="mono">app_payload_after_parse</span>, <span class="mono">ethernet_padding</span>, <span class="mono">no_parser_for_tcp_stream</span>. A generic "unparsed" bucket would hide the difference between a gap in the capture and a gap in the tool.</p>
+      <p class="src"><b>reconcile</b>docs/MEASUREMENTS.md: five classes summed against packet bytes, file layout against file size</p>
   </section>
 
   <section id="coverage">
@@ -273,6 +294,7 @@ html[data-theme="dark"] .btn.alt{background:transparent;color:var(--ink);border-
       <div><h3>Files</h3><p>Executables and archives identified by magic bytes, hashed, tied to the stream they came from.</p></div>
       <div><h3>Evidence</h3><p>Every finding carries packet numbers, stream keys, hashes or byte offsets.</p></div>
     </div>
+      <p class="src"><b>method</b>docs/METHOD.md, and the parser's own format table</p>
   </section>
 
   <section id="measured">
@@ -295,6 +317,7 @@ html[data-theme="dark"] .btn.alt{background:transparent;color:var(--ink);border-
       </table>
     </div>
     <p class="note"><b>What those numbers do not say.</b> 38 of 38 measures surfacing, meaning the report named the indicator with its evidence, not that it flagged anything as malicious. The corpus is eight captures, not a benchmark suite. The two non-malware captures are not a false-positive rate. An indicator that exists only inside encrypted payload is excluded from the denominator, because no passive tool can see it. The block at the top is the <span class="mono">coverage</span> command's own output on this capture, reproducible by downloading the file from Netresec. The accounting table above comes from <span class="mono">bench/measure.py</span> and records 43.48% for the same capture: the two are computed in different places and differ by 0.35 points, and both are in the repo rather than one being edited to match the other.</p>
+      <p class="src"><b>corpus</b>docs/MEASUREMENTS.md, bench/measure.py, eight public captures</p>
   </section>
 
   <section id="install">
@@ -317,6 +340,7 @@ html[data-theme="dark"] .btn.alt{background:transparent;color:var(--ink);border-
         <p style="margin-top:10px">Exit codes: 0 success, 1 a finding at or above <span class="mono">--fail-on</span>, 2 bad input. You get one self-contained HTML page and the same result as JSON.</p>
       </div>
     </div>
+      <p class="src"><b>build</b>pyproject.toml, and CI on ubuntu, windows, macos and Termux</p>
   </section>
 
   <section id="limits">
@@ -336,6 +360,7 @@ html[data-theme="dark"] .btn.alt{background:transparent;color:var(--ink);border-
         <li><b>No capture diff.</b> Two captures cannot be compared in one run.</li>
       </ul>
     </div>
+      <p class="src"><b>scope</b>docs/METHOD.md: every threshold and weight is written down there</p>
   </section>
 </div></main>
 
@@ -362,6 +387,12 @@ html[data-theme="dark"] .btn.alt{background:transparent;color:var(--ink);border-
       for (var j = 0; j < ws.length; j++) ws[j].classList.add('in');
     });
   }
+  /* the safety net: a capture, a print or a stalled frame must never show an
+     unrevealed section. After 600 ms everything is visible whether or not the
+     observer ever fired, and again on load. */
+  function finish(){ document.documentElement.classList.add('mo-done'); }
+  setTimeout(finish, 600);
+  window.addEventListener('load', function(){ setTimeout(finish, 600); });
   var secs = document.querySelectorAll('section');
   var io = new IntersectionObserver(function(entries){
     entries.forEach(function(e){
