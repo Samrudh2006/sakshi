@@ -122,6 +122,14 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
 }
 .shead p a,footer p a{text-decoration:underline;text-underline-offset:2px}
 </style>
+<style>/* shared motion */
+@media (prefers-reduced-motion: no-preference){
+  .mo{opacity:0;transform:translateY(10px);transition:opacity .3s ease-out,transform .3s ease-out}
+  .mo.in{opacity:1;transform:none}
+  .mo-w{display:inline-block;opacity:0;transform:translateY(6px);transition:opacity .28s ease-out,transform .28s ease-out}
+  .mo-w.in{opacity:1;transform:none}
+}
+</style>
 </head>
 <body>
 
@@ -306,5 +314,39 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
   <p>sakshi 0.1.0 &middot; MIT &middot; Python 3.8+ &middot; standard library only</p>
   <p><a href="https://github.com/Samrudh2006/sakshi">github.com/Samrudh2006/sakshi</a> &middot; corpus credit: malware-traffic-analysis.net and Netresec</p>
 </div></footer>
+<script>
+(function(){
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (reduce || !('IntersectionObserver' in window)) return;
+  var h1 = document.querySelector('h1');
+  if (h1 && h1.innerHTML.indexOf('<') < 0) {
+    var words = h1.textContent.split(/(\s+)/), out = '', n = 0;
+    for (var i = 0; i < words.length; i++) {
+      if (/^\s+$/.test(words[i]) || !words[i]) { out += words[i]; continue; }
+      out += '<span class="mo-w" style="transition-delay:' + Math.min(n * 24, 260) + 'ms">' + words[i] + '</span>';
+      n++;
+    }
+    h1.innerHTML = out;
+    requestAnimationFrame(function(){
+      var ws = h1.querySelectorAll('.mo-w');
+      for (var j = 0; j < ws.length; j++) ws[j].classList.add('in');
+    });
+  }
+  var secs = document.querySelectorAll('section');
+  var io = new IntersectionObserver(function(entries){
+    entries.forEach(function(e){
+      if (!e.isIntersecting) return;
+      e.target.classList.add('in');
+      io.unobserve(e.target);
+    });
+  }, {rootMargin: '0px 0px -8% 0px', threshold: 0.06});
+  for (var k = 0; k < secs.length; k++) {
+    var s = secs[k];
+    if (s.classList.contains('hero') || s.classList.contains('mo')) continue;
+    s.classList.add('mo');
+    io.observe(s);
+  }
+})();
+</script>
 </body>
 </html>
