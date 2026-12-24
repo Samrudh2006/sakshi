@@ -4,6 +4,23 @@ Every number here comes from `bench/measure.py` over the captures listed below. 
 
 ## Corpus
 
+Every capture is fetched from its publisher by `bench/fetch_captures.py` from the
+list in `bench/captures.json`, which records the download URL and the sha256 this
+project measured with. The fetch is polite - one request a second, a descriptive
+User-Agent, and a file already on disk is not downloaded again - because the
+corpus depends on two small publishers staying up. Re-deriving every number below
+is two commands:
+
+```
+python bench/fetch_captures.py --dest captures
+python bench/measure.py --captures captures
+```
+
+`bench/results.json` is the committed output, and `.github/workflows/nightly.yml`
+re-fetches, re-measures and fails when the result drifts from it. If the two
+disagree, one of the capture or the tool changed, and neither is worth publishing
+a stale number about.
+
 | capture | label | packets | captured bytes | format |
 | --- | --- | ---: | ---: | --- |
 | `2026-08-10-traffic.pcap` | malware | 10,172 | 8,433,411 | pcap (microsecond) |

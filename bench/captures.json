@@ -1,0 +1,69 @@
+{
+ "_comment": "Every capture this project is measured on, with the publisher's download URL and the sha256 this project measured with. bench/fetch_captures.py fetches and verifies; a file that no longer matches its sha256 is reported rather than silently used.",
+ "captures": [
+  {
+   "file": "2026-08-10-traffic.pcap",
+   "ground_truth": "2026-08-10-notes",
+   "label": "malware",
+   "download": "https://www.malware-traffic-analysis.net/2026/08/10/2026-08-10-traffic.pcap.zip",
+   "zip_password": "infected_20260810",
+   "sha256": "8c4c4fbe2eb489de42ce533fb2767aa2aade283c1e7165fb0d9d6cfebe6dfa63"
+  },
+  {
+   "file": "2026-09-08-XWorm-post-infection-traffic.pcap",
+   "ground_truth": null,
+   "label": "malware",
+   "download": "https://www.malware-traffic-analysis.net/2026/09/08/2026-09-08-XWorm-post-infection-traffic.pcap.zip",
+   "zip_password": "infected_20260908",
+   "sha256": "b3980aba704350696af90410ca597189a959d2772570721c39866e970cbb45fb"
+  },
+  {
+   "file": "2026-11-13-CleaFake-pushes-ACR-Amatera-Stealer-on-Windows.pcap",
+   "ground_truth": "2026-11-13-CleaFake-pushes-ACR-Amatera-Stealer-on-Windows-notes",
+   "label": "malware",
+   "download": "https://www.malware-traffic-analysis.net/2026/11/13/2026-11-13-CleaFake-pushes-ACR-Amatera-Stealer-on-Windows.pcap.zip",
+   "zip_password": "infected_20261113",
+   "sha256": "0afce482ca8fbea1d2862541aeceeec53f0bfb0b8ceaecb0ed51c14d16f9ecba"
+  },
+  {
+   "file": "2026-11-16-Unidentified-ClickFix-pushes-NetSupport-RAT.pcap",
+   "ground_truth": "2026-11-16-Unidentified-ClickFix-notes",
+   "label": "malware",
+   "download": "https://www.malware-traffic-analysis.net/2026/11/16/2026-11-16-Unidentified-ClickFix-pushes-NetSupport-RAT.pcap.zip",
+   "zip_password": "infected_20261116",
+   "sha256": "30ab1b26b358314ad7e37f084765dd14aabcea85ef65dc716c41cb635ad90498"
+  },
+  {
+   "file": "2026-12-01-DowntheDRAIN-infostealer-from-Macfinger-ClickFix-campaign.pcap",
+   "ground_truth": "2026-12-01-notes-from-DowntheDRAIN-infostealer-from-Macfinger-ClickFix-campaign",
+   "label": "malware",
+   "download": "https://www.malware-traffic-analysis.net/2026/12/01/2026-12-01-DowntheDRAIN-infostealer-from-Macfinger-ClickFix-campaign.pcap.zip",
+   "zip_password": "infected_20261201",
+   "sha256": "d6d892b8901d1148a023256bc86ad52be02deb5ad59296dadada3b5a80ab55fe"
+  },
+  {
+   "file": "2026-12-10-Macfinger-ClickFix-sends-DowntheDRAIN-infostealer.pcap",
+   "ground_truth": "2026-12-10-IOCs-for-Macfinger-ClickFix-pushes-DowntheDRAIN-infostealer",
+   "label": "malware",
+   "download": "https://www.malware-traffic-analysis.net/2026/12/10/2026-12-10-Macfinger-ClickFix-sends-DowntheDRAIN-infostealer.pcap.zip",
+   "zip_password": "infected_20261210",
+   "sha256": "abce979c7cbb3db71287a612957c767d2e8fb2edc75277db121278951f4d6db0"
+  },
+  {
+   "file": "hao123-com_packet-injection.pcap",
+   "ground_truth": null,
+   "label": "benign",
+   "download": "https://media.netresec.com/pcap/hao123-com_packet-injection.pcap",
+   "zip_password": "",
+   "sha256": "47714f8a876e2d24cf578875b18b870ba32785606b5c028f50c759f5e195df50"
+  },
+  {
+   "file": "id1-cn_packet-injection.pcap",
+   "ground_truth": null,
+   "label": "benign",
+   "download": "https://media.netresec.com/pcap/id1-cn_packet-injection.pcap",
+   "zip_password": "",
+   "sha256": "8d23820714f17246adff959decaed406e243a1ea8a28250439d0337ad6050288"
+  }
+ ]
+}

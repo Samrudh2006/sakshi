@@ -1,0 +1,35 @@
+name: nightly corpus regression
+
+# The numbers in docs/MEASUREMENTS.md are re-derived from the publisher's own
+# captures every night. A drift here is the only thing that can make a published
+# number wrong without anyone touching the repository.
+
+on:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install the package and the baseline dependency
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install . scapy
+      - name: Fetch the captures from their publishers
+        run: python bench/fetch_captures.py --dest captures
+      - name: Re-measure
+        run: python bench/measure.py --captures captures --out /tmp/results.json
+      - name: Compare against the committed result
+        run: python bench/check_results.py --fresh /tmp/results.json
+      - name: Upload the fresh measurement
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fresh-measurement
+          path: /tmp/results.json

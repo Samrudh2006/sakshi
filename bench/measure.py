@@ -12,6 +12,7 @@
 Every capture is real and from a published source; nothing here is a mock.
 """
 
+import argparse
 import json
 import os
 import socket
@@ -27,19 +28,38 @@ from sakshi.detect import build_findings      # noqa: E402
 import baseline_scapy                          # noqa: E402
 
 CAPTURES = [
-    ("/workspace/caps/2026-08-10-traffic.pcap", "2026-08-10-notes", "malware"),
-    ("/workspace/caps/2026-09-08-XWorm-post-infection-traffic.pcap", None, "malware"),
-    ("/workspace/caps/2026-11-13-CleaFake-pushes-ACR-Amatera-Stealer-on-Windows.pcap",
+    ("2026-08-10-traffic.pcap", "2026-08-10-notes", "malware"),
+    ("2026-09-08-XWorm-post-infection-traffic.pcap", None, "malware"),
+    ("2026-11-13-CleaFake-pushes-ACR-Amatera-Stealer-on-Windows.pcap",
      "2026-11-13-CleaFake-pushes-ACR-Amatera-Stealer-on-Windows-notes", "malware"),
-    ("/workspace/caps/2026-11-16-Unidentified-ClickFix-pushes-NetSupport-RAT.pcap",
+    ("2026-11-16-Unidentified-ClickFix-pushes-NetSupport-RAT.pcap",
      "2026-11-16-Unidentified-ClickFix-notes", "malware"),
-    ("/workspace/caps/2026-12-01-DowntheDRAIN-infostealer-from-Macfinger-ClickFix-campaign.pcap",
+    ("2026-12-01-DowntheDRAIN-infostealer-from-Macfinger-ClickFix-campaign.pcap",
      "2026-12-01-notes-from-DowntheDRAIN-infostealer-from-Macfinger-ClickFix-campaign", "malware"),
-    ("/workspace/caps/2026-12-10-Macfinger-ClickFix-sends-DowntheDRAIN-infostealer.pcap",
+    ("2026-12-10-Macfinger-ClickFix-sends-DowntheDRAIN-infostealer.pcap",
      "2026-12-10-IOCs-for-Macfinger-ClickFix-pushes-DowntheDRAIN-infostealer", "malware"),
-    ("/workspace/caps/hao123-com_packet-injection.pcap", None, "benign"),
-    ("/workspace/caps/id1-cn_packet-injection.pcap", None, "benign"),
+    ("hao123-com_packet-injection.pcap", None, "benign"),
+    ("id1-cn_packet-injection.pcap", None, "benign"),
 ]
+
+
+def capture_dir() -> str:
+    """Where the captures live.
+
+    The path used to be hardcoded to /workspace/caps, which meant nobody but the
+    machine that produced the numbers could re-run them. It now comes from
+    --captures, then $SAKSHI_CAPTURES, then ./captures - the directory
+    bench/fetch_captures.py fills - and a missing directory is a stated error
+    rather than eight "skip missing" lines and an empty result.
+    """
+    for candidate in (os.environ.get("SAKSHI_CAPTURES"), os.path.join(ROOT, "captures")):
+        if candidate and os.path.isdir(candidate):
+            return candidate
+    return ""
+
+
+def capture_path(name: str, directory: str) -> str:
+    return os.path.join(directory, name) if directory else name
 
 
 def _is_ipish(text):
@@ -97,13 +117,30 @@ def observable(raw, indicator, kind):
 
 
 def main():
+    ap = argparse.ArgumentParser(description="Measure sakshi on the published corpus")
+    ap.add_argument("--captures", default=None,
+                    help="directory holding the captures (default: $SAKSHI_CAPTURES, then ./captures)")
+    ap.add_argument("--out", default=os.path.join(HERE, "results.json"))
+    args = ap.parse_args()
+    if args.captures:
+        os.environ["SAKSHI_CAPTURES"] = args.captures
+    directory = capture_dir()
+    if not directory:
+        raise SystemExit(
+            "measure: no capture directory. Run\n"
+            "  python bench/fetch_captures.py --dest captures\n"
+            "or pass --captures /path/to/captures. The numbers in docs/MEASUREMENTS.md\n"
+            "come from the files listed in bench/captures.json, not from anything generated.")
+    print("captures: %s" % directory)
     truth_path = os.path.join(HERE, "ground-truth", "mta-2026.json")
     truth = json.load(open(truth_path, encoding="utf-8")) if os.path.exists(truth_path) else {}
     results = {"captures": [], "totals": {}}
     counters = {"obs": 0, "surf": 0, "dom_obs": 0, "dom_surf": 0, "ip_obs": 0, "ip_surf": 0}
-    for path, notes, label in CAPTURES:
+    missing = []
+    for name, notes, label in CAPTURES:
+        path = capture_path(name, directory)
         if not os.path.exists(path):
-            print("skip missing", path)
+            missing.append(name)
             continue
         a = Analysis(path).run()
         names, ips, findings = surface(a)
@@ -161,6 +198,11 @@ def main():
               % (os.path.basename(path)[:52], a.stats.packets, entry["gap_percent"],
                  entry["encrypted_percent"], entry["reconciled_delta"], len(findings),
                  entry.get("baseline", {}).get("conversations")))
+    if missing:
+        print("\n%d capture(s) the manifest lists are not on disk: %s"
+              % (len(missing), ", ".join(missing)))
+    results["captures_dir"] = directory
+    results["missing"] = missing
     results["totals"] = {
         "captures": len(results["captures"]),
         "packets": sum(c["packets"] for c in results["captures"]),
@@ -173,7 +215,7 @@ def main():
         "ips_observable": counters["ip_obs"],
         "ips_surfaced": counters["ip_surf"],
     }
-    out = os.path.join(HERE, "results.json")
+    out = args.out
     json.dump(results, open(out, "w", encoding="utf-8"), indent=2)
     print(json.dumps(results["totals"], indent=2))
     print("wrote", out)
