@@ -1,0 +1,55 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    name: ${{ matrix.os }} / python ${{ matrix.python }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        python: ["3.8", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Install the package the way a user would
+        run: python -m pip install .
+      - name: Unit tests
+        run: python -m unittest discover -s tests -v
+      - name: Run the CLI on a real capture
+        shell: bash
+        run: |
+          sakshi --version
+          sakshi scan tests/fixtures/mixed-http-tls-dns.pcap -o report.html --json report.json
+          sakshi coverage tests/fixtures/unknown-c2.pcap
+      - name: Upload the report
+        uses: actions/upload-artifact@v4
+        with:
+          name: report-${{ matrix.os }}-py${{ matrix.python }}
+          path: |
+            report.html
+            report.json
+
+  termux:
+    name: termux (aarch64 userland via docker)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run inside a Termux userland
+        run: |
+          docker run --rm -v "$PWD:/src" -w /src termux/termux-docker:x86_64 bash -lc '
+            pkg update -y >/dev/null 2>&1 || true
+            pkg install -y python >/dev/null 2>&1
+            python -m pip install --no-cache-dir .
+            sakshi --version
+            sakshi scan tests/fixtures/mixed-http-tls-dns.pcap -o /tmp/termux-report.html
+            ls -la /tmp/termux-report.html
+          '
