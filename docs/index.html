@@ -83,7 +83,7 @@ td b{font-weight:600}
 .area{display:grid;grid-template-columns:repeat(3,1fr);gap:0;border:1px solid var(--line);background:var(--card)}
 .area div{padding:14px 16px;border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
 .area div:nth-child(3n){border-right:none}
-.area h4{margin:0 0 4px;font:600 12px/1.2 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--accent)}
+.area h3,.area h4{margin:0 0 4px;font:600 12px/1.2 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--accent)}
 .area p{margin:0;font-size:13px;color:var(--soft)}
 footer{padding:34px 0 54px;color:var(--muted);font-size:12.5px}
 footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
@@ -120,6 +120,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
   .pbar span:nth-child(2){flex-basis:100%;order:3;letter-spacing:0}
   .pbar span{white-space:nowrap}
 }
+.shead p a,footer p a{text-decoration:underline;text-underline-offset:2px}
 </style>
 </head>
 <body>
@@ -225,15 +226,15 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
       </div>
     </div>
     <div class="area">
-      <div><h4>Accounting</h4><p>Every byte classified and reconciled, with the delta printed.</p></div>
-      <div><h4>Flows</h4><p>Conversations, top talkers by bytes, protocol mix, durations.</p></div>
-      <div><h4>DNS</h4><p>Questions, answers, rcodes, DGA-like scoring with the features that fired, tunnelling shape, NXDOMAIN bursts.</p></div>
-      <div><h4>TLS</h4><p>SNI, ALPN, negotiated versions, JA3, certificate subject, issuer, SAN and validity, encrypted byte counts.</p></div>
-      <div><h4>HTTP</h4><p>Requests, hosts, user agents, status codes, Basic auth, form posts, bodies carved with SHA-256 and MD5.</p></div>
-      <div><h4>Cleartext logins</h4><p>FTP, SMTP AUTH LOGIN and PLAIN, POP3, IMAP, Telnet, SNMP community strings.</p></div>
-      <div><h4>Behaviour</h4><p>Beaconing with interval mean, stdev and coefficient of variation, port scans, host sweeps.</p></div>
-      <div><h4>Files</h4><p>Executables and archives identified by magic bytes, hashed, tied to the stream they came from.</p></div>
-      <div><h4>Evidence</h4><p>Every finding carries packet numbers, stream keys, hashes or byte offsets.</p></div>
+      <div><h3>Accounting</h3><p>Every byte classified and reconciled, with the delta printed.</p></div>
+      <div><h3>Flows</h3><p>Conversations, top talkers by bytes, protocol mix, durations.</p></div>
+      <div><h3>DNS</h3><p>Questions, answers, rcodes, DGA-like scoring with the features that fired, tunnelling shape, NXDOMAIN bursts.</p></div>
+      <div><h3>TLS</h3><p>SNI, ALPN, negotiated versions, JA3, certificate subject, issuer, SAN and validity, encrypted byte counts.</p></div>
+      <div><h3>HTTP</h3><p>Requests, hosts, user agents, status codes, Basic auth, form posts, bodies carved with SHA-256 and MD5.</p></div>
+      <div><h3>Cleartext logins</h3><p>FTP, SMTP AUTH LOGIN and PLAIN, POP3, IMAP, Telnet, SNMP community strings.</p></div>
+      <div><h3>Behaviour</h3><p>Beaconing with interval mean, stdev and coefficient of variation, port scans, host sweeps.</p></div>
+      <div><h3>Files</h3><p>Executables and archives identified by magic bytes, hashed, tied to the stream they came from.</p></div>
+      <div><h3>Evidence</h3><p>Every finding carries packet numbers, stream keys, hashes or byte offsets.</p></div>
     </div>
   </section>
 
