@@ -22,11 +22,15 @@ PAGE = os.path.join(ROOT, "docs", "index.html")
 RESULTS = os.path.join(ROOT, "bench", "results.json")
 
 # Page figures with no committed source yet. Printed, never silently accepted.
-# Page figures with no committed source yet: printed on every run, and their tokens
-# checked for presence, because deleting one changes what the page claims.
+# The top block is the coverage command's own output on one pinned capture. The
+# committed fixture is that output, written by bench/make_coverage_fixture.py after
+# checking the capture's sha256, so the block has a source rather than a screenshot.
+COVERAGE = os.path.join(ROOT, "bench", "coverage-id1-cn_packet-injection.pcap.txt")
+
+# The one figure still without a committed source: the true/false/undetermined split
+# is a hand judgement over findings, not a field any run writes.
 UNGUARDED = [
     ("true positive, false positive, undetermined split", ["10 &middot; 0 &middot; 3"]),
-    ("unread reasons", ["42.86%", "0.62%", "0.35%"]),
 ]
 
 
@@ -94,6 +98,22 @@ def main() -> int:
     # The two figures with no committed source are still published claims. They are
     # printed as unguarded, and they are also checked for presence: if one disappears
     # from the page, that is a change to what the page claims, not a gap closing.
+    # Every number in the coverage fixture must be on the page, in the block.
+    if not os.path.exists(COVERAGE):
+        failures.append("the coverage fixture is missing: run bench/make_coverage_fixture.py")
+    else:
+        fixture = open(COVERAGE, encoding="utf-8").read()
+        for token in ("9.71%", "46.46%", "0.00%", "43.83%", "42.86%", "0.62%", "0.35%",
+                      "6.8 KB", "32.5 KB", "30.7 KB", "30.0 KB", "442 B", "252 B"):
+            checks += 1
+            if token not in fixture:
+                failures.append(f"coverage fixture does not contain {token!r}")
+            elif token not in page:
+                failures.append(f"page does not carry {token!r} from the coverage fixture")
+        checks += 1
+        if "reconciled  yes" not in fixture:
+            failures.append("coverage fixture does not report a reconciled capture")
+
     for what, tokens in UNGUARDED:
         for token in tokens:
             checks += 1

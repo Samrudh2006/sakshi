@@ -1,0 +1,13 @@
+file        id1-cn_packet-injection.pcap (pcap (microsecond), 72.4 KB)
+packets     155
+  header           6.8 KB    9.71%
+  inspected       32.5 KB   46.46%
+  encrypted           0 B    0.00%
+  unread          30.7 KB   43.83%
+  pending             0 B    0.00%
+reconciled  yes
+
+unread reasons
+  stream_head_missing                gap            30.0 KB   42.86%  x1
+  app_payload_after_parse            gap              442 B    0.62%  x1
+  ethernet_padding                   opaque           252 B    0.35%  x42
