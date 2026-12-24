@@ -1,0 +1,104 @@
+#!/usr/bin/env python3
+"""The page's figures must be the ones the committed bench produces.
+
+docs/index.html is hand-written and bench/results.json is machine-written, so the
+two drift the moment either moves. This re-derives every figure the page states
+from bench/results.json and fails on any disagreement.
+
+    python scripts/check_page.py
+
+Figures the page carries that no committed file records are listed in UNGUARDED
+and printed on every run: they are a known hole, not a pass.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+PAGE = os.path.join(ROOT, "docs", "index.html")
+RESULTS = os.path.join(ROOT, "bench", "results.json")
+
+# Page figures with no committed source yet. Printed, never silently accepted.
+UNGUARDED = [
+    "10 . 0 . 3  (true positive, false positive, undetermined)",
+    "unread reasons: 30.0 KB 42.86% / 442 B 0.62% / 252 B 0.35%",
+]
+
+
+def pct(part: float, whole: float) -> str:
+    return f"{100.0 * part / whole:.2f}%"
+
+
+def main() -> int:
+    page = open(PAGE, encoding="utf-8").read()
+    data = json.load(open(RESULTS, encoding="utf-8"))
+    totals = data["totals"]
+    caps = data["captures"]
+    failures: list[str] = []
+    checks = 0
+
+    def want(text: str, why: str) -> None:
+        nonlocal checks
+        checks += 1
+        if text not in page:
+            failures.append(f"page is missing {text!r} ({why})")
+
+    # Corpus totals.
+    want(f"<b>{totals['captures']} of {totals['captures']}</b>", "captures reconcile")
+    want(f"<b>{totals['indicators_surfaced']} of {totals['indicators_observable']}</b>",
+         "indicators surfaced")
+    want(f"{totals['domains_surfaced']} domains and {totals['ips_surfaced']} IPs",
+         "indicator split")
+    want(f"<b>{totals['packets']:,}</b>", "packets in the measured corpus")
+
+    # Every capture reconciles, with no unexplained bytes.
+    for cap in caps:
+        checks += 1
+        if cap["reconciled_delta"] != 0:
+            failures.append(f"{cap['capture']}: reconciled_delta is {cap['reconciled_delta']}")
+
+    # The coverage block: one real run, every class as a share of captured bytes.
+    shown = [c for c in caps if c["capture"] in page]
+    if not shown:
+        failures.append("no capture named on the page matches a measured capture")
+    for cap in shown:
+        classes = cap["classes"]
+        whole = sum(classes.values())
+        checks += 1
+        if whole != cap["bytes"]:
+            failures.append(f"{cap['capture']}: classes sum to {whole}, bytes are {cap['bytes']}")
+        checks += 1
+        if cap["reconciled_delta"] != 0:
+            failures.append(f"{cap['capture']}: byte accounting does not reconcile")
+        want(f"{cap['packets']}", f"{cap['capture']}: packets")
+        want(f"{cap['file_bytes'] / 1024:.1f} KB", f"{cap['capture']}: file size")
+        for name in ("header", "inspected", "encrypted", "unread", "pending"):
+            want(pct(classes[name], whole), f"{cap['capture']}: {name} share")
+
+        # The page states two unread figures computed in different places, and says
+        # so: the coverage block's own share and measure.py's gap_percent. Both are
+        # checked, and so is the distance the page claims between them.
+        want(f"{cap['gap_percent']:.2f}%", f"{cap['capture']}: gap_percent from measure.py")
+        drift = abs(float(pct(classes["unread"], whole).rstrip("%")) - cap["gap_percent"])
+        checks += 1
+        if not 0.3 <= drift <= 0.4:
+            failures.append(
+                f"{cap['capture']}: page says the two unread figures differ by 0.35 points, "
+                f"they differ by {drift:.2f}")
+
+    for text, why in failures:
+        print(f"FAIL {text} {why}" if why else f"FAIL {text}")
+    if UNGUARDED:
+        print("unguarded on this page (no committed source): " + "; ".join(UNGUARDED))
+    if failures:
+        print(f"{len(failures)} of {checks} checks failed")
+        return 1
+    print(f"page numbers match the committed bench ({checks} checks)")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
