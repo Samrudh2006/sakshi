@@ -48,10 +48,10 @@ jobs:
           docker run --rm -v "$PWD:/src:ro" termux/termux-docker:x86_64 bash -lc '
             set -e
             pkg install -y python >/dev/null 2>&1 || pkg install -y python
-            cp -r /src /tmp/build
-            cd /tmp/build
-            python -m pip install --no-cache-dir . >/tmp/pip.log 2>&1 || { tail -30 /tmp/pip.log; exit 1; }
+            mkdir -p "$HOME/build" && cp -r /src/. "$HOME/build"
+            cd "$HOME/build"
+            python -m pip install --no-cache-dir . >"$HOME/pip.log" 2>&1 || { tail -30 "$HOME/pip.log"; exit 1; }
             sakshi --version
-            sakshi scan tests/fixtures/mixed-http-tls-dns.pcap -o /tmp/termux-report.html
-            ls -la /tmp/termux-report.html
+            sakshi scan tests/fixtures/mixed-http-tls-dns.pcap -o "$HOME/termux-report.html"
+            ls -la "$HOME/termux-report.html" 
           '
