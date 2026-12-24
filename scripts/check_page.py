@@ -22,9 +22,11 @@ PAGE = os.path.join(ROOT, "docs", "index.html")
 RESULTS = os.path.join(ROOT, "bench", "results.json")
 
 # Page figures with no committed source yet. Printed, never silently accepted.
+# Page figures with no committed source yet: printed on every run, and their tokens
+# checked for presence, because deleting one changes what the page claims.
 UNGUARDED = [
-    "10 . 0 . 3  (true positive, false positive, undetermined)",
-    "unread reasons: 30.0 KB 42.86% / 442 B 0.62% / 252 B 0.35%",
+    ("true positive, false positive, undetermined split", ["10 &middot; 0 &middot; 3"]),
+    ("unread reasons", ["42.86%", "0.62%", "0.35%"]),
 ]
 
 
@@ -89,10 +91,20 @@ def main() -> int:
                 f"{cap['capture']}: page says the two unread figures differ by 0.35 points, "
                 f"they differ by {drift:.2f}")
 
-    for text, why in failures:
-        print(f"FAIL {text} {why}" if why else f"FAIL {text}")
+    # The two figures with no committed source are still published claims. They are
+    # printed as unguarded, and they are also checked for presence: if one disappears
+    # from the page, that is a change to what the page claims, not a gap closing.
+    for what, tokens in UNGUARDED:
+        for token in tokens:
+            checks += 1
+            if token not in page:
+                failures.append(f"unguarded figure {what!r} is no longer on the page: {token!r}")
+
+    for text in failures:
+        print(f"FAIL {text}")
     if UNGUARDED:
-        print("unguarded on this page (no committed source): " + "; ".join(UNGUARDED))
+        print("unguarded on this page (no committed source): "
+              + "; ".join(what for what, _ in UNGUARDED))
     if failures:
         print(f"{len(failures)} of {checks} checks failed")
         return 1
