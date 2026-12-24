@@ -1,49 +1,43 @@
-<p align="center"><img src="docs/banner.svg" alt="sakshi - a packet capture witness" width="100%"></p>
+<p align="center"><img src="docs/banner.png" alt="sakshi - a packet capture witness" width="100%"></p>
 
 <p align="center">
+  <a href="https://samrudh2006.github.io/sakshi/">site</a> &nbsp;·&nbsp;
   <a href="https://github.com/Samrudh2006/sakshi/actions/workflows/ci.yml"><img alt="ci" src="https://github.com/Samrudh2006/sakshi/actions/workflows/ci.yml/badge.svg"></a>
-  <a href="https://pypi.org/project/sakshi/"><img alt="pypi" src="https://img.shields.io/pypi/v/sakshi.svg"></a>
-  <a href="https://pypi.org/project/sakshi/"><img alt="python" src="https://img.shields.io/pypi/pyversions/sakshi.svg"></a>
+  <img alt="python" src="https://img.shields.io/badge/python-3.8%2B-blue">
   <a href="LICENSE"><img alt="license" src="https://img.shields.io/badge/license-MIT-blue.svg"></a>
   <img alt="dependencies" src="https://img.shields.io/badge/dependencies-none-brightgreen">
 </p>
 
 # sakshi
 
-**A packet capture witness.** Drop a `.pcap` in, get one ranked page of findings — and an exact
+**A packet capture witness.** Drop a `.pcap` in, get one ranked page of findings, and an exact
 account of every byte the tool could *not* read. Every finding cites the packets it came from.
 
+sakshi is not on PyPI yet, so install it from the repository:
+
 ```
-pip install sakshi
+pip install "git+https://github.com/Samrudh2006/sakshi.git"
 sakshi scan capture.pcap
 ```
 
-That is the whole install on Linux, macOS, Kali and Termux. On Windows (cmd or PowerShell):
-
-```
-py -m pip install sakshi
-sakshi scan capture.pcap
-```
-
-From source, anywhere: `git clone https://github.com/Samrudh2006/sakshi && cd sakshi && pip install .`
-Termux first time: `pkg install python && pip install sakshi`.
+Or from a clone, which is the same thing: `git clone https://github.com/Samrudh2006/sakshi && cd sakshi && pip install .`
+That is the whole install on Linux, macOS, Kali and Termux. On Windows (cmd or PowerShell) the same
+line works with `py -m pip install "git+https://github.com/Samrudh2006/sakshi.git"`.
+Termux first time: `pkg install python` before the install line.
 
 No Docker. No Zeek. No tshark. No Suricata. No API keys. Python 3.8+ and the standard library.
 
-![real run](docs/cli-run.png)
-
-You get `sakshi-report.html` (one self-contained page, no external assets) and, with `--json`, the
-same result machine-readable.
-
-## The problem this tool is built around
+## The blind spot this tool is built around
 
 Every pcap tool shows you what it found. Almost none tells you what it *skipped*.
 
-A capture where 40% of the bytes went unread looks identical to a clean capture in most reports:
-no alerts, green light. That is how an analyst misses the one stream that mattered — the tool never
-said it could not read it.
+A capture where 40% of the bytes went unread looks identical to a clean capture in most reports: no
+alerts, green light. That is how an analyst misses the one stream that mattered, because the tool
+never said it could not read it.
 
-sakshi accounts for every byte and refuses to be quiet about the rest:
+sakshi accounts for every byte and refuses to be quiet about the rest. This is the real output of
+`sakshi coverage` on a public capture from Netresec's packet-injection set, downloaded and run
+without modification:
 
 ```
 $ sakshi coverage id1-cn_packet-injection.pcap
@@ -62,12 +56,47 @@ unread reasons
   ethernet_padding                   opaque           252 B    0.35%  x42
 ```
 
-That 43.83% is not a parser failure being hidden. The capture itself is missing 6,400 bytes, and
-they were the bytes that carried the HTTP response head — so the body behind them could not be
-framed. The report says exactly that, and counts the missing bytes separately as bytes the capture
-never held.
+The 43.83% is not a parser failure being hidden. The capture itself is missing 6,400 bytes, and they
+were the bytes that carried the HTTP response head, so the body behind them could not be framed. The
+report says exactly that, and counts the missing bytes separately as bytes the capture never held.
 
-## What it does
+`docs/MEASUREMENTS.md` records 43.48% for this same capture in its accounting table, because that
+table is produced by `bench/measure.py` rather than by the `coverage` command. The two numbers are
+0.35 points apart and both are in the repo, rather than one being edited to match the other.
+
+![real run](docs/cli-run.png)
+
+You get `sakshi-report.html` (one self-contained page, no external assets) and, with `--json`, the
+same result machine-readable.
+
+## Measured, not claimed
+
+Full method and per-capture tables: [`docs/MEASUREMENTS.md`](docs/MEASUREMENTS.md). Corpus: eight
+real captures, six of them malware exercises from malware-traffic-analysis.net (2026) that publish
+their own answers, plus two real non-malware captures. No capture was generated for the test.
+
+| measurement | result | how it was measured |
+| --- | --- | --- |
+| byte reconciliation | **8 of 8 captures, delta 0** | packet classes summed against packet bytes and file layout against file size |
+| volume | 177,737 packets / 175,978,815 bytes | `bench/measure.py` |
+| published indicators observable in the captures | 38 (33 domains, 5 IPs) | raw byte search of each file, independent of the parser |
+| of those, surfaced by the report | **38 of 38** | present in DNS, SNI, certificate SAN, HTTP host/target, carved URL or a finding row |
+| findings adjudicated against published answers | **10 true positive, 0 false positive, 3 undetermined** | hand-checked, verdict and basis listed per finding |
+| detection findings on the two non-malware captures | 0 | only the informational coverage line fires |
+| speed | 8.4 MB in 0.26 s, 47 MB in 0.93 s | single core, standard library only |
+
+**What those numbers do not say.** 38 of 38 measures *surfacing*, meaning the report named the
+indicator with its evidence, not that it flagged anything as malicious. The corpus is eight
+captures, not a benchmark suite. The two non-malware captures are not a false-positive rate. An
+indicator that exists only inside encrypted payload is excluded from the denominator, because no
+passive tool can see it.
+
+Two captures carry a large blind spot, and both are explained in the measurement file rather than
+averaged away: `2026-09-08-XWorm-post-infection-traffic.pcap` is 27.65% unread because it is a
+binary protocol on a non-standard port with no parser, and `id1-cn_packet-injection.pcap` is 43.48%
+unread for the truncated-capture reason above.
+
+## What it reads
 
 | area | what you get |
 | --- | --- |
@@ -86,38 +115,16 @@ interfaces). Link types: Ethernet, VLAN/QinQ, Linux cooked v1/v2, BSD loopback, 
 Network: IPv4 with fragment reassembly, IPv6 with extension headers, GRE, ESP.
 Transport: TCP with stream reassembly and gap tracking, UDP, ICMP/ICMPv6.
 
-## Measured, not claimed
+## What this does not claim
 
-Full method and per-capture tables: [`docs/MEASUREMENTS.md`](docs/MEASUREMENTS.md). Corpus: eight
-real captures, six of them malware exercises from malware-traffic-analysis.net (2026) that publish
-their own answers, plus two real non-malware captures.
-
-| measurement | result | how it was measured |
-| --- | --- | --- |
-| byte reconciliation | **8 of 8 captures, delta 0** | packet classes summed against packet bytes and file layout against file size |
-| volume | 177,737 packets / 175,978,815 bytes | `bench/measure.py` |
-| published indicators observable in the captures | 38 (33 domains, 5 IPs) | raw byte search of each file, independent of the parser |
-| of those, surfaced by the report | **38 of 38** | present in DNS, SNI, certificate SAN, HTTP host/target, carved URL or a finding row |
-| findings adjudicated against published answers | **10 true positive, 0 false positive, 3 undetermined** | hand-checked, verdict and basis listed per finding |
-| detection findings on the two non-malware captures | 0 | only the informational coverage line fires |
-| speed | 8.4 MB in 0.26 s, 47 MB in 0.93 s | single core, standard library only |
-
-What those numbers do **not** say: 38 of 38 measures *surfacing* — the report named the indicator
-with its evidence — not "flagged it as malicious". The corpus is eight captures, not a benchmark
-suite. The two non-malware captures are not a false-positive rate. And an indicator that only
-exists inside encrypted payload is excluded from the denominator, because no passive tool can see
-it.
-
-## Why it can run anywhere
-
-`sakshi` imports nothing outside the Python standard library. That is a design constraint, not an
-accident: the equivalent tools in this space are Docker images that compile Zeek and TShark, which
-is a fine choice on a SOC server and a non-starter on a phone, a locked-down Windows laptop, or a
-Kali box you have ten seconds on. See [`docs/PRIOR-ART.md`](docs/PRIOR-ART.md) for what each
-existing tool requires and what it says about traffic it did not parse.
-
-CI runs the installed command on **ubuntu, windows and macos** (Python 3.8 and 3.12) and inside a
-**Termux userland** container, on every push.
+- **QUIC is not parsed.** Initial packets are counted as encrypted, named, and not inspected.
+- **No SMB2 or RDP metadata.** Negotiation and auth attempts in those protocols are not read yet.
+- **TLS stays opaque.** pcapng decryption-secrets blocks are not read, so a supplied key does not
+  make TLS readable.
+- **No streaming mode.** A capture larger than memory is not handled yet.
+- **No capture diff.** Two captures cannot be compared in one run.
+- **Findings are heuristics with their evidence attached, never verdicts.** Every threshold and
+  weight is written down in [`docs/METHOD.md`](docs/METHOD.md).
 
 ## Use it in a pipeline
 
@@ -131,20 +138,16 @@ sakshi coverage capture.pcap                                    # accounting onl
 
 Exit codes: `0` success, `1` a finding at or above `--fail-on`, `2` bad input.
 
-## How it decides
+## Why it can run anywhere
 
-Every threshold and weight is written down in [`docs/METHOD.md`](docs/METHOD.md): the DGA feature
-weights, the beacon coefficient-of-variation cut-offs, the scan window, and the rules for what
-counts as a blind spot versus traffic that is opaque by design. Findings are heuristics with their
-evidence attached, never verdicts.
+`sakshi` imports nothing outside the Python standard library. That is a design constraint, not an
+accident: the equivalent tools in this space are Docker images that compile Zeek and TShark, which
+is a fine choice on a SOC server and a non-starter on a phone, a locked-down Windows laptop, or a
+Kali box you have ten seconds on. See [`docs/PRIOR-ART.md`](docs/PRIOR-ART.md) for what each
+existing tool requires and what it says about traffic it did not parse.
 
-## Roadmap
-
-- [ ] QUIC initial-packet parsing (currently counted as encrypted, named, not inspected)
-- [ ] SMB2 and RDP metadata (negotiate, auth attempts)
-- [ ] pcapng decryption-secrets blocks, so TLS with a supplied key becomes readable
-- [ ] Streaming mode for captures larger than memory
-- [ ] A `--diff` mode that compares two captures and reports what changed
+CI runs the installed command on **ubuntu, windows and macos** (Python 3.8 and 3.12) and inside a
+**Termux userland** container, on every push.
 
 ## Development
 
@@ -162,8 +165,8 @@ capture. Nothing is synthetic, because the accounting claims are about real pack
 
 Malware captures: [malware-traffic-analysis.net](https://malware-traffic-analysis.net/) (2026
 exercises, with their published IOC notes). Non-malware captures:
-[Netresec's public pcap list](https://www.netresec.com/?page=PcapFiles). Neither project
-endorses this tool; the captures are used as a public test corpus and are not redistributed here.
+[Netresec's public pcap list](https://www.netresec.com/?page=PcapFiles). Neither project endorses
+this tool; the captures are used as a public test corpus and are not redistributed here.
 
 ## Licence
 

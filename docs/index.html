@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>sakshi - a packet capture witness</title>
+<meta name="description" content="Drop a pcap in, get one ranked page of findings, and an exact account of every byte the tool could not read. Every finding cites the packets it came from.">
+<meta name="theme-color" content="#f7f4ec">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2314140e'/%3E%3Cpath d='M8 22 h16 M8 16 h11 M8 10 h16' stroke='%23f7f4ec' stroke-width='2'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="fonts/fonts.css">
+<style>
+:root{
+  --paper:#f7f4ec; --card:#fffdf8; --ink:#14140e; --soft:#33322a; --muted:#67665c;
+  --line:#ddd6c8; --line2:#b9ae98; --accent:#8a2f1d; --indigo:#1b3a6b; --amber:#8a5a2b;
+  --sans:'Archivo',system-ui,sans-serif; --serif:'Fraunces',Georgia,serif;
+  --mono:'JetBrains Mono',ui-monospace,monospace; --te:'Gurajada',sans-serif;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font:15.5px/1.62 var(--sans);-webkit-font-smoothing:antialiased}
+a{color:var(--indigo);text-decoration:none}
+a:hover{text-decoration:underline;text-underline-offset:2px}
+.wrap{max-width:1120px;margin:0 auto;padding:0 28px}
+.topbar{position:sticky;top:0;z-index:20;background:rgba(247,244,236,.94);backdrop-filter:blur(6px);border-top:2px solid var(--accent);border-bottom:1px solid var(--line)}
+.topbar .wrap{display:flex;align-items:center;justify-content:space-between;gap:24px;height:58px}
+.brand{display:flex;align-items:center;gap:10px;color:var(--ink)}
+.brand svg{width:20px;height:20px}
+.brand b{font:500 18px/1 var(--sans);letter-spacing:-.02em}
+.brand .te{font:400 27px/1 var(--te);color:var(--accent);margin-top:5px}
+nav{display:flex;gap:20px;font-size:12.5px;letter-spacing:.02em}
+nav a{color:var(--muted)}
+nav a:hover{color:var(--ink);text-decoration:none}
+nav .src{border:1px solid var(--line2);padding:6px 10px;color:var(--ink)}
+nav .src:hover{border-color:var(--ink)}
+h1,h2,h3{margin:0}
+.kicker{font:500 10.5px/1 var(--mono);letter-spacing:.2em;text-transform:uppercase;color:var(--accent)}
+.hero{display:grid;grid-template-columns:1.02fr .98fr;gap:44px;align-items:start;padding:52px 0 40px}
+.hero h1{font:600 46px/1.04 var(--serif);letter-spacing:-.028em;margin:14px 0 16px}
+.hero h1 em{font-style:normal;color:var(--accent)}
+.lede{color:var(--soft);font-size:16px;max-width:46ch;margin:0 0 22px}
+.btns{display:flex;gap:10px;flex-wrap:wrap}
+.btn{display:inline-block;background:var(--ink);color:var(--paper);padding:12px 18px;font:500 13px/1 var(--sans);letter-spacing:.02em}
+.btn:hover{text-decoration:none;background:#2b2b1f}
+.btn.alt{background:transparent;color:var(--ink);border:1px solid var(--line2)}
+.btn.alt:hover{border-color:var(--ink);background:transparent}
+.inst{margin-top:14px;display:flex;align-items:center;gap:12px;border:1px solid var(--line);background:var(--card);padding:12px 14px;font:12.5px/1.5 var(--mono);color:var(--soft);overflow-wrap:anywhere}
+.panel{background:var(--card);border:1px solid var(--line2);box-shadow:0 18px 44px rgba(20,20,14,.08)}
+.pbar{display:flex;align-items:center;gap:8px;padding:9px 13px;border-bottom:1px solid var(--line);font:10.5px/1 var(--mono);color:var(--muted);letter-spacing:.04em}
+.pbar .tag{margin-left:auto;color:var(--accent)}
+pre{margin:0;padding:16px;font:11.6px/1.72 var(--mono);color:var(--soft);white-space:pre;overflow-x:auto}
+pre .k{color:var(--muted)}
+pre .v{color:var(--ink)}
+pre .bad{color:var(--accent);font-weight:500}
+pre .ok{color:#1c6440}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:#f2eee3}
+.stat{padding:20px 22px;border-right:1px solid var(--line)}
+.stat:last-child{border-right:none}
+.stat b{display:block;font:600 27px/1 var(--serif);letter-spacing:-.02em}
+.stat span{display:block;margin-top:7px;font-size:11.8px;color:var(--muted);letter-spacing:.01em}
+section{padding:58px 0;border-bottom:1px solid var(--line)}
+.shead{display:grid;grid-template-columns:210px minmax(0,1fr);gap:34px;align-items:baseline;margin-bottom:26px}
+.shead h2{font:600 30px/1.12 var(--serif);letter-spacing:-.025em;max-width:24ch}
+.shead p{color:var(--soft);font-size:15px;max-width:62ch;margin:10px 0 0}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:10px 12px 10px 0;border-bottom:1px solid var(--line);vertical-align:top}
+th{font:500 10.5px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--line2)}
+td.num,th.num{text-align:right;font-family:var(--mono);font-size:12.5px;padding-right:22px;white-space:nowrap}
+th{white-space:nowrap}
+tr:last-child td{border-bottom:none}
+td b{font-weight:600}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+.grid2>*{min-width:0}
+.card{background:var(--card);border:1px solid var(--line);padding:18px 20px}
+.card h3{font:600 15px/1.3 var(--sans);margin:0 0 8px}
+.card p{margin:0;color:var(--soft);font-size:13.8px}
+.card.quiet{background:transparent;border-style:dashed}
+.mono{font-family:var(--mono);font-size:12.5px}
+.note{color:var(--muted);font-size:13px;margin:14px 0 0;max-width:74ch}
+.limits{border-left:2px solid var(--amber);background:#f2eee3;padding:16px 20px}
+.limits ul{margin:0;padding-left:18px;color:var(--soft);font-size:13.8px}
+.limits li{margin-bottom:6px}
+.limits li:last-child{margin-bottom:0}
+.area{display:grid;grid-template-columns:repeat(3,1fr);gap:0;border:1px solid var(--line);background:var(--card)}
+.area div{padding:14px 16px;border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
+.area div:nth-child(3n){border-right:none}
+.area h4{margin:0 0 4px;font:600 12px/1.2 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--accent)}
+.area p{margin:0;font-size:13px;color:var(--soft)}
+footer{padding:34px 0 54px;color:var(--muted);font-size:12.5px}
+footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
+.narrow-only{display:none}
+@media(max-width:900px){
+  .wrap{padding:0 18px}
+  .hero{grid-template-columns:1fr;gap:28px;padding:34px 0 28px}
+  .hero h1{font-size:33px}
+  .stats{grid-template-columns:1fr 1fr}
+  .stat:nth-child(2){border-right:none}
+  .stat:nth-child(1),.stat:nth-child(2){border-bottom:1px solid var(--line)}
+  .shead{grid-template-columns:1fr;gap:8px}
+  .shead h2{font-size:25px}
+  section{padding:40px 0}
+  .grid2,.area{grid-template-columns:1fr}
+  .area div{border-right:none}
+  nav a:not(.src){display:none}
+  pre{font-size:9.5px;white-space:pre-wrap;overflow-wrap:anywhere}
+  .inst,.mono{overflow-wrap:anywhere}
+  .brand .te{display:none}
+  table{font-size:12px}
+  th,td{padding:8px 6px 8px 0}
+  th:first-child,td:first-child{white-space:nowrap}
+  .tscroll{overflow-x:auto}
+  .tscroll table{min-width:0}
+  .tscroll.wrap table{min-width:0}
+  .tscroll.wrap td{overflow-wrap:anywhere}
+  .tscroll.fit table{table-layout:fixed;width:100%}
+  .tscroll.fit td,.tscroll.fit th{white-space:normal;overflow-wrap:anywhere}
+  .tscroll.fit th:nth-child(1){width:31%}
+  .tscroll.fit th:nth-child(2){width:27%}
+  .tscroll.fit th:nth-child(3){width:42%}
+  .pbar{flex-wrap:wrap;row-gap:5px;font-size:10px}
+  .pbar span:nth-child(2){flex-basis:100%;order:3;letter-spacing:0}
+  .pbar span{white-space:nowrap}
+}
+</style>
+</head>
+<body>
+
+<header class="topbar"><div class="wrap">
+  <a class="brand" href="#top">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M7 23h18M7 16h12M7 9h18" stroke="currentColor" stroke-width="2" fill="none"/></svg>
+    <b>sakshi</b><span class="te" lang="te">సాక్షి</span>
+  </a>
+  <nav>
+    <a href="#blind">Blind spot</a><a href="#accounting">Accounting</a><a href="#measured">Measured</a>
+    <a href="#install">Install</a><a href="#limits">Limits</a>
+    <a class="src" href="https://github.com/Samrudh2006/sakshi">Source</a>
+  </nav>
+</div></header>
+
+<main id="top"><div class="wrap">
+  <div class="hero">
+    <div>
+      <p class="kicker">Packet capture &middot; forensic accounting</p>
+      <h1>Every byte,<br>or a reason<br><em>why not.</em></h1>
+      <p class="lede">Drop a <span class="mono">.pcap</span> in and get one ranked page of findings, plus an exact account of every byte the tool could not read. Every finding cites the packets it came from.</p>
+      <div class="btns">
+        <a class="btn" href="#install">Install in one line</a>
+        <a class="btn alt" href="https://github.com/Samrudh2006/sakshi">Read the source</a>
+      </div>
+      <div class="inst">pip install git+https://github.com/Samrudh2006/sakshi<br>sakshi scan capture.pcap</div>
+    </div>
+    <div class="panel">
+      <div class="pbar"><span>sakshi coverage</span><span>id1-cn_packet-injection.pcap</span><span class="tag">a real run</span></div>
+<pre><span class="k">file</span>        <span class="v">id1-cn_packet-injection.pcap (pcap (microsecond), 72.4 KB)</span>
+<span class="k">packets</span>     <span class="v">155</span>
+  header        6.8 KB    <span class="v"> 9.71%</span>
+  inspected    32.5 KB    <span class="v">46.46%</span>
+  encrypted        0 B    <span class="v"> 0.00%</span>
+  unread       30.7 KB    <span class="bad">43.83%</span>
+  pending          0 B    <span class="v"> 0.00%</span>
+<span class="k">reconciled</span>  <span class="ok">yes</span>
+
+<span class="k">unread reasons</span>
+  stream_head_missing       gap      30.0 KB  42.86%
+  app_payload_after_parse   gap       442 B   0.62%
+  ethernet_padding          opaque    252 B   0.35%</pre>
+    </div>
+  </div>
+
+  <div class="stats">
+    <div class="stat"><b>8 of 8</b><span>captures reconcile, delta 0</span></div>
+    <div class="stat"><b>38 of 38</b><span>published indicators surfaced</span></div>
+    <div class="stat"><b>10 &middot; 0 &middot; 3</b><span>true positive, false positive, undetermined</span></div>
+    <div class="stat"><b>177,737</b><span>packets in the measured corpus</span></div>
+  </div>
+
+  <section id="blind">
+    <div class="shead">
+      <p class="kicker">01 &mdash; The blind spot</p>
+      <div>
+        <h2>A capture where 40% went unread looks exactly like a clean capture.</h2>
+        <p>Every pcap tool shows you what it found. Almost none tells you what it skipped. No alerts and a green light is how an analyst misses the one stream that mattered, because the tool never said it could not read it.</p>
+      </div>
+    </div>
+    <div class="grid2">
+      <div class="card quiet">
+        <h3>What most reports say</h3>
+        <p class="mono">0 alerts &middot; 0 critical &middot; status: clean</p>
+        <p style="margin-top:10px">No line for the bytes that never reached a parser, and no line for bytes the capture itself never held. The absence of a finding is presented as a finding.</p>
+      </div>
+      <div class="card">
+        <h3>What sakshi prints</h3>
+        <p class="mono">unread 43.83% &middot; reconciled yes &middot; reason: stream_head_missing</p>
+        <p style="margin-top:10px">The capture is missing 6,400 bytes and they carried the HTTP response head, so the body behind them could not be framed. The missing bytes are counted separately as bytes the capture never held.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="accounting">
+    <div class="shead">
+      <p class="kicker">02 &mdash; Accounting</p>
+      <div>
+        <h2>Five classes, one sum, and a delta you can check.</h2>
+        <p>Every captured byte is classified as header, inspected, encrypted, unread with a named reason, or pending. The classes are summed against the packet bytes, and the file layout is summed against the file size. Both differences are printed.</p>
+      </div>
+    </div>
+    <div class="tscroll wrap">
+      <table>
+        <tr><th>Class</th><th>What it means</th><th class="num">On id1-cn</th></tr>
+        <tr><td><b>header</b></td><td>Link, IP and transport headers: real bytes, never payload</td><td class="num">9.71%</td></tr>
+        <tr><td><b>inspected</b></td><td>Reached a parser and was read</td><td class="num">46.46%</td></tr>
+        <tr><td><b>encrypted</b></td><td>TLS or ESP payload: opaque by design, counted, never guessed</td><td class="num">0.00%</td></tr>
+        <tr><td><b>unread</b></td><td>Reached no parser, with the reason named per stream</td><td class="num">43.48%</td></tr>
+        <tr><td><b>pending</b></td><td>Held when a run stops early, so a cut run cannot look complete</td><td class="num">0.00%</td></tr>
+      </table>
+    </div>
+    <p class="note">Unread reasons are specific: <span class="mono">stream_head_missing</span>, <span class="mono">app_payload_after_parse</span>, <span class="mono">ethernet_padding</span>, <span class="mono">no_parser_for_tcp_stream</span>. A generic "unparsed" bucket would hide the difference between a gap in the capture and a gap in the tool.</p>
+  </section>
+
+  <section>
+    <div class="shead">
+      <p class="kicker">03 &mdash; Coverage</p>
+      <div>
+        <h2>What it reads, and what it refuses to guess.</h2>
+        <p>Formats: pcap (microsecond and nanosecond, both endiannesses) and pcapng (EPB, SPB, multiple interfaces). Link types: Ethernet, VLAN/QinQ, Linux cooked v1/v2, BSD loopback, raw IP. Network: IPv4 with fragment reassembly, IPv6 with extension headers, GRE, ESP. Transport: TCP with stream reassembly and gap tracking, UDP, ICMP/ICMPv6.</p>
+      </div>
+    </div>
+    <div class="area">
+      <div><h4>Accounting</h4><p>Every byte classified and reconciled, with the delta printed.</p></div>
+      <div><h4>Flows</h4><p>Conversations, top talkers by bytes, protocol mix, durations.</p></div>
+      <div><h4>DNS</h4><p>Questions, answers, rcodes, DGA-like scoring with the features that fired, tunnelling shape, NXDOMAIN bursts.</p></div>
+      <div><h4>TLS</h4><p>SNI, ALPN, negotiated versions, JA3, certificate subject, issuer, SAN and validity, encrypted byte counts.</p></div>
+      <div><h4>HTTP</h4><p>Requests, hosts, user agents, status codes, Basic auth, form posts, bodies carved with SHA-256 and MD5.</p></div>
+      <div><h4>Cleartext logins</h4><p>FTP, SMTP AUTH LOGIN and PLAIN, POP3, IMAP, Telnet, SNMP community strings.</p></div>
+      <div><h4>Behaviour</h4><p>Beaconing with interval mean, stdev and coefficient of variation, port scans, host sweeps.</p></div>
+      <div><h4>Files</h4><p>Executables and archives identified by magic bytes, hashed, tied to the stream they came from.</p></div>
+      <div><h4>Evidence</h4><p>Every finding carries packet numbers, stream keys, hashes or byte offsets.</p></div>
+    </div>
+  </section>
+
+  <section id="measured">
+    <div class="shead">
+      <p class="kicker">04 &mdash; Measured</p>
+      <div>
+        <h2>Eight real captures, six of them malware exercises with published answers.</h2>
+        <p>Full method and per-capture tables are in <a href="https://github.com/Samrudh2006/sakshi/blob/main/docs/MEASUREMENTS.md">docs/MEASUREMENTS.md</a>, written by <span class="mono">bench/measure.py</span>. The corpus is public traffic, not captures generated for the test.</p>
+      </div>
+    </div>
+    <div class="tscroll wrap fit">
+      <table>
+        <tr><th>Measurement</th><th class="num">Result</th><th>How it was measured</th></tr>
+        <tr><td>Byte reconciliation</td><td class="num"><b>8 of 8, delta 0</b></td><td>Packet classes summed against packet bytes; file layout against file size</td></tr>
+        <tr><td>Volume</td><td class="num">177,737 packets</td><td>175,978,815 bytes, <span class="mono">bench/measure.py</span></td></tr>
+        <tr><td>Published indicators</td><td class="num"><b>38 of 38</b></td><td>33 domains and 5 IPs, found by raw byte search independent of the parser</td></tr>
+        <tr><td>Findings adjudicated</td><td class="num"><b>10 TP, 0 FP</b></td><td>3 undetermined, verdict and basis listed per finding</td></tr>
+        <tr><td>Non-malware captures</td><td class="num">0 findings</td><td>Only the informational coverage line fires</td></tr>
+        <tr><td>Speed</td><td class="num">8.4 MB in 0.26 s</td><td>47 MB in 0.93 s, single core, standard library only</td></tr>
+      </table>
+    </div>
+    <p class="note"><b>What those numbers do not say.</b> 38 of 38 measures surfacing, meaning the report named the indicator with its evidence, not that it flagged anything as malicious. The corpus is eight captures, not a benchmark suite. The two non-malware captures are not a false-positive rate. An indicator that exists only inside encrypted payload is excluded from the denominator, because no passive tool can see it. The block at the top is the <span class="mono">coverage</span> command's own output on this capture, reproducible by downloading the file from Netresec. The accounting table above comes from <span class="mono">bench/measure.py</span> and records 43.48% for the same capture: the two are computed in different places and differ by 0.35 points, and both are in the repo rather than one being edited to match the other.</p>
+  </section>
+
+  <section id="install">
+    <div class="shead">
+      <p class="kicker">05 &mdash; Run it</p>
+      <div>
+        <h2>Python 3.8 and the standard library. Nothing else.</h2>
+        <p>No Docker, no Zeek, no tshark, no Suricata, no API keys. CI runs the installed command on ubuntu, windows and macos across Python 3.8 and 3.12, and inside a Termux userland container, on every push.</p>
+      </div>
+    </div>
+    <div class="grid2">
+      <div class="card">
+        <h3>Install</h3>
+        <p class="mono" style="line-height:1.9">pip install git+https://github.com/Samrudh2006/sakshi<br>sakshi scan capture.pcap</p>
+        <p style="margin-top:10px">Not on PyPI yet, so the install comes from the repository. From a clone it is the same thing: <span class="mono">pip install .</span>. Windows (cmd or PowerShell): <span class="mono">py -m pip install git+https://github.com/Samrudh2006/sakshi</span>. Termux first time: <span class="mono">pkg install python</span> before that line.</p>
+      </div>
+      <div class="card">
+        <h3>In a pipeline</h3>
+        <p class="mono" style="line-height:1.9">sakshi scan cap.pcap -o report.html --json report.json<br>sakshi scan cap.pcap --redact<br>sakshi scan cap.pcap --fail-on high<br>sakshi coverage cap.pcap</p>
+        <p style="margin-top:10px">Exit codes: 0 success, 1 a finding at or above <span class="mono">--fail-on</span>, 2 bad input. You get one self-contained HTML page and the same result as JSON.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="limits">
+    <div class="shead">
+      <p class="kicker">06 &mdash; Limits</p>
+      <div>
+        <h2>What this does not claim.</h2>
+        <p>Findings are heuristics with their evidence attached, never verdicts. Every threshold and weight is written down in <a href="https://github.com/Samrudh2006/sakshi/blob/main/docs/METHOD.md">docs/METHOD.md</a>.</p>
+      </div>
+    </div>
+    <div class="limits">
+      <ul>
+        <li><b>QUIC is not parsed.</b> Initial packets are counted as encrypted, named, and not inspected.</li>
+        <li><b>No SMB2 or RDP metadata.</b> Negotiation and auth attempts in those protocols are not read yet.</li>
+        <li><b>TLS stays opaque.</b> pcapng decryption-secrets blocks are not read, so a supplied key does not make TLS readable.</li>
+        <li><b>No streaming mode.</b> A capture larger than memory is not handled yet.</li>
+        <li><b>No capture diff.</b> Two captures cannot be compared in one run.</li>
+      </ul>
+    </div>
+  </section>
+</div></main>
+
+<footer><div class="wrap">
+  <p>sakshi 0.1.0 &middot; MIT &middot; Python 3.8+ &middot; standard library only</p>
+  <p><a href="https://github.com/Samrudh2006/sakshi">github.com/Samrudh2006/sakshi</a> &middot; corpus credit: malware-traffic-analysis.net and Netresec</p>
+</div></footer>
+</body>
+</html>
