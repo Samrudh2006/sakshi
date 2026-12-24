@@ -27,11 +27,12 @@ RESULTS = os.path.join(ROOT, "bench", "results.json")
 # checking the capture's sha256, so the block has a source rather than a screenshot.
 COVERAGE = os.path.join(ROOT, "bench", "coverage-id1-cn_packet-injection.pcap.txt")
 
-# The one figure still without a committed source: the true/false/undetermined split
-# is a hand judgement over findings, not a field any run writes.
-UNGUARDED = [
-    ("true positive, false positive, undetermined split", ["10 &middot; 0 &middot; 3"]),
-]
+# The verdict split comes from the adjudication table in bench/render_measurements.py:
+# one entry per finding, with its verdict and the basis for it. Counting those verdicts
+# is the source; nothing here re-judges a finding.
+ADJUDICATION = os.path.join(ROOT, "bench", "render_measurements.py")
+
+UNGUARDED: list[tuple[str, list[str]]] = []
 
 
 def pct(part: float, whole: float) -> str:
@@ -113,6 +114,30 @@ def main() -> int:
         checks += 1
         if "reconciled  yes" not in fixture:
             failures.append("coverage fixture does not report a reconciled capture")
+
+    # The verdict split on the page must equal the verdicts recorded in the adjudication
+    # table, and every entry there must carry its basis.
+    import ast
+    from collections import Counter
+    tree = ast.parse(open(ADJUDICATION, encoding="utf-8").read())
+    table = None
+    for node in tree.body:
+        if isinstance(node, ast.Assign) and any(getattr(t, "id", "") == "ADJUDICATION" for t in node.targets):
+            table = ast.literal_eval(node.value)
+    if table is None:
+        failures.append("the adjudication table could not be read from bench/render_measurements.py")
+    else:
+        verdicts = Counter(v for entries in table.values() for _, v, _ in entries)
+        basis_missing = [t for entries in table.values() for t, _, basis in entries if not basis.strip()]
+        checks += 1
+        if basis_missing:
+            failures.append(f"{len(basis_missing)} adjudications carry no basis")
+        want = (f"{verdicts['true positive']} &middot; {verdicts['false positive']} "
+                f"&middot; {verdicts['undetermined']}")
+        checks += 1
+        if want not in page:
+            failures.append(f"page states a different verdict split than the adjudication "
+                            f"table: expected {want!r}")
 
     for what, tokens in UNGUARDED:
         for token in tokens:
