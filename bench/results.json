@@ -1,0 +1,604 @@
+{
+  "captures": [
+    {
+      "capture": "2026-08-10-traffic.pcap",
+      "label": "malware",
+      "packets": 10172,
+      "bytes": 8433411,
+      "file_bytes": 8596187,
+      "format": "pcap (microsecond)",
+      "parse_seconds": 0.134,
+      "reconciled_delta": 0,
+      "classes": {
+        "header": 548452,
+        "inspected": 952587,
+        "encrypted": 6931067,
+        "unread": 1305,
+        "pending": 0
+      },
+      "gap_bytes": 4,
+      "gap_percent": 0.0,
+      "encrypted_percent": 82.186,
+      "stream_gap_bytes": 0,
+      "findings": [
+        {
+          "id": "F01",
+          "severity": "medium",
+          "title": "Data submitted in cleartext to futupath.cyou"
+        },
+        {
+          "id": "F02",
+          "severity": "low",
+          "title": "TLS to a bare IP address with no SNI"
+        },
+        {
+          "id": "F03",
+          "severity": "info",
+          "title": "Unread traffic: 0.0% of captured bytes were not inspected"
+        }
+      ],
+      "indicators": [
+        {
+          "indicator": "applicationsformacos.co",
+          "kind": "domain",
+          "in_capture": true,
+          "surfaced": true
+        },
+        {
+          "indicator": "freeprosoftzs.info",
+          "kind": "domain",
+          "in_capture": true,
+          "surfaced": true
+        },
+        {
+          "indicator": "futupath.cyou",
+          "kind": "domain",
+          "in_capture": true,
+          "surfaced": true
+        },
+        {
+          "indicator": "newlycrack.com",
+          "kind": "domain",
+          "in_capture": true,
+          "surfaced": true
+        },
+        {
+          "indicator": "pc4soft.com",
+          "kind": "domain",
+          "in_capture": true,
+          "surfaced": true
+        },
+        {
+          "indicator": "pcvision.org",
+          "kind": "domain",
+          "in_capture": true,
+          "surfaced": true
+        },
+        {
+          "indicator": "rupatch.com",
+          "kind": "domain",
+          "in_capture": true,
+          "surfaced": true
+        },
+        {
+          "indicator": "64.89.161.73",
+          "kind": "ip",
+          "in_capture": false,
+          "surfaced": false
+        }
+      ],
+      "published_hashes": 5,
+      "carved_hashes_matched": 0,
+      "baseline": {
+        "conversations": 367,
+        "packets": 10172,
+        "unparsed_packets": 0
+      }
+    },
+    {
+      "capture": "2026-09-08-XWorm-post-infection-traffic.pcap",
+      "label": "malware",
+      "packets": 146,
+      "bytes": 10919,
+      "file_bytes": 13279,
+      "format": "pcap (microsecond)",
+      "parse_seconds": 0.001,
+      "reconciled_delta": 0,
+      "classes": {
+        "header": 7900,
+        "inspected": 0,
+        "encrypted": 0,
+        "unread": 3019,
+        "pending": 0
+      },
+      "gap_bytes": 3019,
+      "gap_percent": 27.649,
+      "encrypted_percent": 0.0,
+      "stream_gap_bytes": 0,
+      "findings": [
+        {
+          "id": "F01",
+          "severity": "medium",
+          "title": "Unread traffic: 27.6% of captured bytes were not inspected"
+        }
+      ],
+      "indicators": [],
+      "baseline": {
+        "conversations": 2,
+        "packets": 146,
+        "unparsed_packets": 0
+      }
+    },
+    {
+      "capture": "2026-11-13-CleaFake-pushes-ACR-Amatera-Stealer-on-Windows.pcap",
+      "label": "malware",
+      "packets": 51294,
+      "bytes": 41012899,
+      "file_bytes": 41833627,
+      "format": "pcap (microsecond)",
+      "parse_seconds": 0.462,
+      "reconciled_delta": 0,
+      "classes": {
+        "header": 2768688,
+        "inspected": 191424,
+        "encrypted": 38048346,
+        "unread": 4441,
+        "pending": 0
+      },
+      "gap_bytes": 0,
+      "gap_percent": 0.0,
+      "encrypted_percent": 92.772,
+      "stream_gap_bytes": 0,
+      "findings": [
+        {
+          "id": "F01",
+          "severity": "low",
+          "title": "TLS to a bare IP address with no SNI"
+        },
+        {
+          "id": "F02",
+          "severity": "info",
+          "title": "Unread traffic: 0.0% of captured bytes were not inspected"
+        }
+      ],
+      "indicators": [
+        {
+          "indicator": "bnb-testnet.api.onfinality.io",
+          "kind": "domain",
+          "in_capture": true,
+          "surfaced": true
+        },
+        {
+          "indicator": "bsc-testnet-dataseed.bnbchain.org",
+          "kind": "domain",
+          "in_capture": true,
+          "surfaced": true
+        },
+        {
+          "indicator": "bsc-testnet-rpc.publicnode.com",
+          "kind": "domain",
+          "in_capture": true,
+          "surfaced": true
+        },
+        {
+          "indicator": "bsc-testnet.drpc.org",
+          "kind": "domain",
+          "in_capture": true,
+          "surfaced": true
+        },
+        {
+          "indicator": "d8815f-0edc4e94-b0180ec9a046a1e0b.palegrove.cc",
+          "kind": "domain",
+          "in_capture": true,
+          "surfaced": true
+        },
+        {
+          "indicator": "data-seed-prebsc-1-s1.binance.org",
+          "kind": "domain",
+          "in_capture": true,
+          "surfaced": true
+        },
+        {
+          "indicator": "data-seed-prebsc-1-s1.bnbchain.org",
+          "kind": "domain",
+          "in_capture": true,
+          "surfaced": true
+        },
+        {
+          "indicator": "data-seed-prebsc-2-s1.binance.org",
+          "kind": "domain",
+          "in_capture": true,
+          "surfaced": true
+        },
+        {
+          "indicator": "data-seed-prebsc-2-s2.binance.org",
+          "kind": "domain",
+          "in_capture": true,
+          "surfaced": true
+        },
+        {
+          "indicator": "edge.wickenfell.cc",
+          "kind": "domain",
+          "in_capture": true,
+          "surfaced": true
+        },
+        {
+          "indicator": "essentialmbandc.com",
+          "kind": "domain",
+          "in_capture": true,
+          "surfaced": true
+        },
+        {
+          "indicator": "gitlab.com",
+          "kind": "domain",
+          "in_capture": true,
+          "surfaced": true
+        },
+        {
+          "indicator": "ip-info.ff.avast.com",
+          "kind": "domain",
+          "in_capture": true,
+          "surfaced": true
+        },
+        {
+          "indicator": "reg.datanode.in.net",
+          "kind": "domain",
+          "in_capture": true,
+          "surfaced": true
+        },
+        {
+          "indicator": "socket.hollowick.cc",
+          "kind": "domain",
+          "in_capture": true,
+          "surfaced": true
+        },
+        {
+          "indicator": "we.datanode.in.net",
+          "kind": "domain",
+          "in_capture": true,
+          "surfaced": true
+        }
+      ],
+      "published_hashes": 0,
+      "carved_hashes_matched": 0,
+      "baseline": {
+        "conversations": 187,
+        "packets": 51294,
+        "unparsed_packets": 22
+      }
+    },
+    {
+      "capture": "2026-11-16-Unidentified-ClickFix-pushes-NetSupport-RAT.pcap",
+      "label": "malware",
+      "packets": 30269,
+      "bytes": 29532696,
+      "file_bytes": 30017024,
+      "format": "pcap (microsecond)",
+      "parse_seconds": 0.279,
+      "reconciled_delta": 0,
+      "classes": {
+        "header": 1631534,
+        "inspected": 6470279,
+        "encrypted": 21354060,
+        "unread": 76823,
+        "pending": 0
+      },
+      "gap_bytes": 76750,
+      "gap_percent": 0.26,
+      "encrypted_percent": 72.307,
+      "stream_gap_bytes": 0,
+      "findings": [
+        {
+          "id": "F01",
+          "severity": "low",
+          "title": "HTTP straight to a bare IP address: 94.26.0.162"
+        },
+        {
+          "id": "F02",
+          "severity": "info",
+          "title": "Unread traffic: 0.3% of captured bytes were not inspected"
+        }
+      ],
+      "indicators": [
+        {
+          "indicator": "adsmanagerast.pro",
+          "kind": "domain",
+          "in_capture": true,
+          "surfaced": true
+        },
+        {
+          "indicator": "adsmanagertgo.click",
+          "kind": "domain",
+          "in_capture": true,
+          "surfaced": true
+        },
+        {
+          "indicator": "anycheckgocap.com",
+          "kind": "domain",
+          "in_capture": true,
+          "surfaced": true
+        },
+        {
+          "indicator": "crownherliving.com",
+          "kind": "domain",
+          "in_capture": true,
+          "surfaced": true
+        },
+        {
+          "indicator": "wuntred.com",
+          "kind": "domain",
+          "in_capture": true,
+          "surfaced": true
+        },
+        {
+          "indicator": "93.152.209.36",
+          "kind": "ip",
+          "in_capture": true,
+          "surfaced": true
+        },
+        {
+          "indicator": "94.26.0.162",
+          "kind": "ip",
+          "in_capture": true,
+          "surfaced": true
+        }
+      ],
+      "published_hashes": 0,
+      "carved_hashes_matched": 0,
+      "baseline": {
+        "conversations": 542,
+        "packets": 30269,
+        "unparsed_packets": 106
+      }
+    },
+    {
+      "capture": "2026-12-01-DowntheDRAIN-infostealer-from-Macfinger-ClickFix-campaign.pcap",
+      "label": "malware",
+      "packets": 39565,
+      "bytes": 46983294,
+      "file_bytes": 47616358,
+      "format": "pcap (microsecond)",
+      "parse_seconds": 0.437,
+      "reconciled_delta": 0,
+      "classes": {
+        "header": 2613098,
+        "inspected": 41517004,
+        "encrypted": 2845790,
+        "unread": 7402,
+        "pending": 0
+      },
+      "gap_bytes": 4668,
+      "gap_percent": 0.01,
+      "encrypted_percent": 6.057,
+      "stream_gap_bytes": 27468,
+      "findings": [
+        {
+          "id": "F01",
+          "severity": "high",
+          "title": "Mach-O 64-bit transferred over cleartext HTTP"
+        },
+        {
+          "id": "F02",
+          "severity": "medium",
+          "title": "Data submitted in cleartext to 83.141.88.113:8133"
+        },
+        {
+          "id": "F03",
+          "severity": "low",
+          "title": "HTTP straight to a bare IP address: 2.56.127.220"
+        },
+        {
+          "id": "F04",
+          "severity": "low",
+          "title": "HTTP straight to a bare IP address: 83.141.88.113:8133"
+        },
+        {
+          "id": "F05",
+          "severity": "info",
+          "title": "Unread traffic: 0.0% of captured bytes were not inspected"
+        }
+      ],
+      "indicators": [
+        {
+          "indicator": "sable-thistle-plaixvio.pro",
+          "kind": "domain",
+          "in_capture": true,
+          "surfaced": true
+        },
+        {
+          "indicator": "windycitysmokedmeats.com",
+          "kind": "domain",
+          "in_capture": true,
+          "surfaced": true
+        },
+        {
+          "indicator": "2.56.127.220",
+          "kind": "ip",
+          "in_capture": true,
+          "surfaced": true
+        }
+      ],
+      "published_hashes": 2,
+      "carved_hashes_matched": 0,
+      "baseline": {
+        "conversations": 240,
+        "packets": 39565,
+        "unparsed_packets": 20
+      }
+    },
+    {
+      "capture": "2026-12-10-Macfinger-ClickFix-sends-DowntheDRAIN-infostealer.pcap",
+      "label": "malware",
+      "packets": 45934,
+      "bytes": 49760570,
+      "file_bytes": 50495538,
+      "format": "pcap (microsecond)",
+      "parse_seconds": 0.55,
+      "reconciled_delta": 0,
+      "classes": {
+        "header": 3076540,
+        "inspected": 41549628,
+        "encrypted": 5055765,
+        "unread": 78637,
+        "pending": 0
+      },
+      "gap_bytes": 73673,
+      "gap_percent": 0.148,
+      "encrypted_percent": 10.16,
+      "stream_gap_bytes": 0,
+      "findings": [
+        {
+          "id": "F01",
+          "severity": "high",
+          "title": "Mach-O 64-bit transferred over cleartext HTTP"
+        },
+        {
+          "id": "F02",
+          "severity": "medium",
+          "title": "Data submitted in cleartext to 83.141.88.113:8133"
+        },
+        {
+          "id": "F03",
+          "severity": "low",
+          "title": "HTTP straight to a bare IP address: 2.56.127.220"
+        },
+        {
+          "id": "F04",
+          "severity": "low",
+          "title": "HTTP straight to a bare IP address: 83.141.88.113:8133"
+        },
+        {
+          "id": "F05",
+          "severity": "low",
+          "title": "TLS to a bare IP address with no SNI"
+        },
+        {
+          "id": "F06",
+          "severity": "info",
+          "title": "Unread traffic: 0.1% of captured bytes were not inspected"
+        }
+      ],
+      "indicators": [
+        {
+          "indicator": "fern-moss-fiofkayn.pro",
+          "kind": "domain",
+          "in_capture": true,
+          "surfaced": true
+        },
+        {
+          "indicator": "ip-api.com",
+          "kind": "domain",
+          "in_capture": true,
+          "surfaced": true
+        },
+        {
+          "indicator": "sfwaretech.com",
+          "kind": "domain",
+          "in_capture": true,
+          "surfaced": true
+        },
+        {
+          "indicator": "2.56.127.220",
+          "kind": "ip",
+          "in_capture": true,
+          "surfaced": true
+        },
+        {
+          "indicator": "83.141.88.113",
+          "kind": "ip",
+          "in_capture": true,
+          "surfaced": true
+        }
+      ],
+      "published_hashes": 8,
+      "carved_hashes_matched": 1,
+      "baseline": {
+        "conversations": 488,
+        "packets": 45934,
+        "unparsed_packets": 132
+      }
+    },
+    {
+      "capture": "hao123-com_packet-injection.pcap",
+      "label": "benign",
+      "packets": 202,
+      "bytes": 173358,
+      "file_bytes": 176614,
+      "format": "pcap (microsecond)",
+      "parse_seconds": 0.002,
+      "reconciled_delta": 0,
+      "classes": {
+        "header": 8152,
+        "inspected": 164353,
+        "encrypted": 0,
+        "unread": 853,
+        "pending": 0
+      },
+      "gap_bytes": 361,
+      "gap_percent": 0.208,
+      "encrypted_percent": 0.0,
+      "stream_gap_bytes": 0,
+      "findings": [
+        {
+          "id": "F01",
+          "severity": "info",
+          "title": "Unread traffic: 0.2% of captured bytes were not inspected"
+        }
+      ],
+      "indicators": [],
+      "baseline": {
+        "conversations": 4,
+        "packets": 202,
+        "unparsed_packets": 0
+      }
+    },
+    {
+      "capture": "id1-cn_packet-injection.pcap",
+      "label": "benign",
+      "packets": 155,
+      "bytes": 71668,
+      "file_bytes": 74172,
+      "format": "pcap (microsecond)",
+      "parse_seconds": 0.002,
+      "reconciled_delta": 0,
+      "classes": {
+        "header": 6960,
+        "inspected": 33294,
+        "encrypted": 0,
+        "unread": 31414,
+        "pending": 0
+      },
+      "gap_bytes": 31162,
+      "gap_percent": 43.481,
+      "encrypted_percent": 0.0,
+      "stream_gap_bytes": 6400,
+      "findings": [
+        {
+          "id": "F01",
+          "severity": "medium",
+          "title": "Unread traffic: 43.5% of captured bytes were not inspected"
+        }
+      ],
+      "indicators": [],
+      "baseline": {
+        "conversations": 18,
+        "packets": 155,
+        "unparsed_packets": 0
+      }
+    }
+  ],
+  "totals": {
+    "captures": 8,
+    "packets": 177737,
+    "bytes": 175978815,
+    "reconciled_all": true,
+    "indicators_observable": 38,
+    "indicators_surfaced": 38,
+    "domains_observable": 33,
+    "domains_surfaced": 33,
+    "ips_observable": 5,
+    "ips_surfaced": 5
+  },
+  "captures_dir": "/tmp/sak-caps",
+  "missing": []
+}
