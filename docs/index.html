@@ -297,6 +297,13 @@ nav .src{position:static;top:auto;right:auto;width:auto;border-top:0;margin:0;
     </div>
     <p class="note">Unread reasons are specific: <span class="mono">stream_head_missing</span>, <span class="mono">app_payload_after_parse</span>, <span class="mono">ethernet_padding</span>, <span class="mono">no_parser_for_tcp_stream</span>. A generic "unparsed" bucket would hide the difference between a gap in the capture and a gap in the tool.</p>
       <p class="src"><b>reconcile</b>docs/MEASUREMENTS.md: five classes summed against packet bytes, file layout against file size</p>
+    <p>The nearest tools are SO-CRATES, pcap-hunter and Forensis, each read at its own repository for
+      <a href="PRIOR-ART.md">docs/PRIOR-ART.md</a>. All three run Zeek, tshark or Suricata inside Docker and
+      report what those engines found: alerts, transcripts, metadata, conversation lists. None of them
+      publishes the share of the capture's bytes that no parser read. On these eight captures that share
+      runs from 0.00% to 43.48% and the encrypted share from 0.00% to 92.77%, so on one capture 43.48%
+      of the bytes are unaccounted for by the parsers and on another 92.77% are opaque by design - which
+      is the difference between a quiet report and a complete one.</p>
   </section>
 
   <section id="coverage">
