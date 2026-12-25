@@ -177,7 +177,29 @@ section{position:relative;padding:30px 0 32px;border-top:1px solid var(--line)}
   .mo-w.in{opacity:1;transform:none}
 }
 </style>
-</head>
+<style>
+/* Two faults on this page, both layout.
+
+   1. The Source link. A rule written for a source note in the page body - .src,
+      absolutely positioned 200px wide at the top right - also matches the nav's
+      Source link, so the link was torn out of the bar and floated over the page
+      corner. The nav link keeps its place and its border.
+   2. The hero. A later rule set .hero to display:block, so the claim and the coverage
+      panel stacked full width and the claim sat alone in a narrow left column with the
+      right half of the band empty. Claim left, panel right, both to the container
+      edges, claim first in reading order. */
+nav .src{position:static;top:auto;right:auto;width:auto;border-top:0;margin:0;
+  padding:6px 10px;font:inherit;color:var(--ink);letter-spacing:0}
+@media(min-width:901px){
+  .hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,522px);gap:40px;
+    align-items:start;padding:52px 0 40px}
+  .hero .panel{margin-top:0}
+  .hero h1{max-width:18ch}
+  /* the coverage block is fixed-width text; at 430px its longest line was cut mid-word,
+     so the column is wide enough for the widest line it prints */
+  .hero .panel pre{overflow-x:auto}
+}
+</style></head>
 <body>
 <a class="sys-skip" href="#top">Skip to content</a>
 
