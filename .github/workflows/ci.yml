@@ -80,3 +80,5 @@ jobs:
         run: |
           python scripts/check_commit_identity.py
           python scripts/check_cited_sources.py
+      - name: the measurements document still matches its generator
+        run: python3 bench/render_measurements.py --check

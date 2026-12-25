@@ -4,22 +4,14 @@ Every number here comes from `bench/measure.py` over the captures listed below. 
 
 ## Corpus
 
-Every capture is fetched from its publisher by `bench/fetch_captures.py` from the
-list in `bench/captures.json`, which records the download URL and the sha256 this
-project measured with. The fetch is polite - one request a second, a descriptive
-User-Agent, and a file already on disk is not downloaded again - because the
-corpus depends on two small publishers staying up. Re-deriving every number below
-is two commands:
+Every capture is fetched from its publisher by `bench/fetch_captures.py` from the list in `bench/captures.json`, which records the download URL and the sha256 this project measured with. The fetch is polite - one request a second, a descriptive User-Agent, and a file already on disk is not downloaded again - because the corpus depends on two small publishers staying up. Re-deriving every number below is two commands:
 
 ```
 python bench/fetch_captures.py --dest captures
 python bench/measure.py --captures captures
 ```
 
-`bench/results.json` is the committed output, and `.github/workflows/nightly.yml`
-re-fetches, re-measures and fails when the result drifts from it. If the two
-disagree, one of the capture or the tool changed, and neither is worth publishing
-a stale number about.
+`bench/results.json` is the committed output, and `.github/workflows/nightly.yml` re-fetches, re-measures and fails when the result drifts from it. If the two disagree, one of the capture or the tool changed, and neither is worth publishing a stale number about.
 
 | capture | label | packets | captured bytes | format |
 | --- | --- | ---: | ---: | --- |
@@ -182,14 +174,14 @@ Totals: **10 true positive, 0 false positive, 3 undetermined** across six malwar
 
 | capture | captured bytes | parse time | throughput |
 | --- | ---: | ---: | ---: |
-| `2026-08-10-traffic.pcap` | 8,433,411 | 0.25s | 33.3 MB/s |
-| `2026-09-08-XWorm-post-infection-traffic.pcap` | 10,919 | 0.00s | 3.6 MB/s |
-| `2026-11-13-CleaFake-pushes-ACR-Amatera-Stealer-on-Windows.pcap` | 41,012,899 | 0.99s | 41.3 MB/s |
-| `2026-11-16-Unidentified-ClickFix-pushes-NetSupport-RAT.pcap` | 29,532,696 | 0.64s | 46.2 MB/s |
-| `2026-12-01-DowntheDRAIN-infostealer-from-Macfinger-ClickFix-campaign.pcap` | 46,983,294 | 0.98s | 48.0 MB/s |
-| `2026-12-10-Macfinger-ClickFix-sends-DowntheDRAIN-infostealer.pcap` | 49,760,570 | 1.07s | 46.3 MB/s |
-| `hao123-com_packet-injection.pcap` | 173,358 | 0.01s | 34.7 MB/s |
-| `id1-cn_packet-injection.pcap` | 71,668 | 0.00s | 17.9 MB/s |
+| `2026-08-10-traffic.pcap` | 8,433,411 | 0.14s | 59.8 MB/s |
+| `2026-09-08-XWorm-post-infection-traffic.pcap` | 10,919 | 0.00s | 10.9 MB/s |
+| `2026-11-13-CleaFake-pushes-ACR-Amatera-Stealer-on-Windows.pcap` | 41,012,899 | 0.40s | 103.3 MB/s |
+| `2026-11-16-Unidentified-ClickFix-pushes-NetSupport-RAT.pcap` | 29,532,696 | 0.27s | 110.6 MB/s |
+| `2026-12-01-DowntheDRAIN-infostealer-from-Macfinger-ClickFix-campaign.pcap` | 46,983,294 | 0.39s | 122.0 MB/s |
+| `2026-12-10-Macfinger-ClickFix-sends-DowntheDRAIN-infostealer.pcap` | 49,760,570 | 0.50s | 100.1 MB/s |
+| `hao123-com_packet-injection.pcap` | 173,358 | 0.00s | 86.7 MB/s |
+| `id1-cn_packet-injection.pcap` | 71,668 | 0.00s | 35.8 MB/s |
 
 Measured on one core of the machine that ran the benchmark. The rate follows the protocol mix, not the file size alone.
 

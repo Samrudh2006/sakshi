@@ -3,6 +3,7 @@
 
 import json
 import os
+import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -61,6 +62,21 @@ L.append("Every number here comes from `bench/measure.py` over the captures list
          "on the same files and you get the same numbers; the script prints what it did and writes "
          "`bench/results.json`.\n")
 L.append("## Corpus\n")
+# Emitted here, not added to the file by hand: this script rewrites
+# docs/MEASUREMENTS.md whole, so anything appended to it is deleted the next time
+# anyone regenerates, and the commands that make these numbers reproducible are
+# the first thing that would go.
+L.append("Every capture is fetched from its publisher by `bench/fetch_captures.py` from the "
+         "list in `bench/captures.json`, which records the download URL and the sha256 this "
+         "project measured with. The fetch is polite - one request a second, a descriptive "
+         "User-Agent, and a file already on disk is not downloaded again - because the corpus "
+         "depends on two small publishers staying up. Re-deriving every number below is two "
+         "commands:\n")
+L.append("```\npython bench/fetch_captures.py --dest captures\npython bench/measure.py --captures captures\n```\n")
+L.append("`bench/results.json` is the committed output, and `.github/workflows/nightly.yml` "
+         "re-fetches, re-measures and fails when the result drifts from it. If the two disagree, "
+         "one of the capture or the tool changed, and neither is worth publishing a stale number "
+         "about.\n")
 L.append("| capture | label | packets | captured bytes | format |")
 L.append("| --- | --- | ---: | ---: | --- |")
 for c in data["captures"]:
@@ -182,6 +198,14 @@ L.append("Measured on one core of the machine that ran the benchmark. The rate f
          "protocol mix, not the file size alone.\n")
 
 out = os.path.join(ROOT, "docs", "MEASUREMENTS.md")
+text = "\n".join(L) + "\n"
+if "--check" in sys.argv:
+    current = open(out, encoding="utf-8").read() if os.path.exists(out) else ""
+    if current != text:
+        print("docs/MEASUREMENTS.md is out of date; run python3 bench/render_measurements.py")
+        raise SystemExit(1)
+    print("docs/MEASUREMENTS.md matches bench/results.json")
+    raise SystemExit(0)
 os.makedirs(os.path.dirname(out), exist_ok=True)
-open(out, "w", encoding="utf-8").write("\n".join(L) + "\n")
+open(out, "w", encoding="utf-8").write(text)
 print("wrote", out)

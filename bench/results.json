@@ -7,7 +7,7 @@
       "bytes": 8433411,
       "file_bytes": 8596187,
       "format": "pcap (microsecond)",
-      "parse_seconds": 0.134,
+      "parse_seconds": 0.141,
       "reconciled_delta": 0,
       "classes": {
         "header": 548452,
@@ -93,7 +93,8 @@
         "conversations": 367,
         "packets": 10172,
         "unparsed_packets": 0
-      }
+      },
+      "flows": 367
     },
     {
       "capture": "2026-09-08-XWorm-post-infection-traffic.pcap",
@@ -127,7 +128,8 @@
         "conversations": 2,
         "packets": 146,
         "unparsed_packets": 0
-      }
+      },
+      "flows": 2
     },
     {
       "capture": "2026-11-13-CleaFake-pushes-ACR-Amatera-Stealer-on-Windows.pcap",
@@ -136,7 +138,7 @@
       "bytes": 41012899,
       "file_bytes": 41833627,
       "format": "pcap (microsecond)",
-      "parse_seconds": 0.462,
+      "parse_seconds": 0.397,
       "reconciled_delta": 0,
       "classes": {
         "header": 2768688,
@@ -265,7 +267,8 @@
         "conversations": 187,
         "packets": 51294,
         "unparsed_packets": 22
-      }
+      },
+      "flows": 190
     },
     {
       "capture": "2026-11-16-Unidentified-ClickFix-pushes-NetSupport-RAT.pcap",
@@ -274,7 +277,7 @@
       "bytes": 29532696,
       "file_bytes": 30017024,
       "format": "pcap (microsecond)",
-      "parse_seconds": 0.279,
+      "parse_seconds": 0.267,
       "reconciled_delta": 0,
       "classes": {
         "header": 1631534,
@@ -349,7 +352,8 @@
         "conversations": 542,
         "packets": 30269,
         "unparsed_packets": 106
-      }
+      },
+      "flows": 543
     },
     {
       "capture": "2026-12-01-DowntheDRAIN-infostealer-from-Macfinger-ClickFix-campaign.pcap",
@@ -358,7 +362,7 @@
       "bytes": 46983294,
       "file_bytes": 47616358,
       "format": "pcap (microsecond)",
-      "parse_seconds": 0.437,
+      "parse_seconds": 0.385,
       "reconciled_delta": 0,
       "classes": {
         "header": 2613098,
@@ -424,7 +428,8 @@
         "conversations": 240,
         "packets": 39565,
         "unparsed_packets": 20
-      }
+      },
+      "flows": 242
     },
     {
       "capture": "2026-12-10-Macfinger-ClickFix-sends-DowntheDRAIN-infostealer.pcap",
@@ -433,7 +438,7 @@
       "bytes": 49760570,
       "file_bytes": 50495538,
       "format": "pcap (microsecond)",
-      "parse_seconds": 0.55,
+      "parse_seconds": 0.497,
       "reconciled_delta": 0,
       "classes": {
         "header": 3076540,
@@ -516,7 +521,8 @@
         "conversations": 488,
         "packets": 45934,
         "unparsed_packets": 132
-      }
+      },
+      "flows": 492
     },
     {
       "capture": "hao123-com_packet-injection.pcap",
@@ -550,7 +556,8 @@
         "conversations": 4,
         "packets": 202,
         "unparsed_packets": 0
-      }
+      },
+      "flows": 4
     },
     {
       "capture": "id1-cn_packet-injection.pcap",
@@ -584,7 +591,8 @@
         "conversations": 18,
         "packets": 155,
         "unparsed_packets": 0
-      }
+      },
+      "flows": 18
     }
   ],
   "totals": {
@@ -599,6 +607,6 @@
     "ips_observable": 5,
     "ips_surfaced": 5
   },
-  "captures_dir": "/tmp/sak-caps",
+  "captures_dir": "/tmp/captures",
   "missing": []
 }

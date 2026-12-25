@@ -193,6 +193,13 @@ def main():
                                  "unparsed_packets": unknown}
         except Exception as exc:
             entry["baseline"] = {"error": str(exc)}
+        # The flows count is what the baseline section of docs/MEASUREMENTS.md
+        # compares against; without it the renderer prints "-" and the comparison
+        # silently disappears from the document.
+        try:
+            entry["flows"] = len(a.flows.flows)
+        except AttributeError:
+            entry["flows"] = None
         results["captures"].append(entry)
         print("%-52s %6d pkts gap %6.2f%% enc %6.2f%% delta %d finds %2d base-conv %s"
               % (os.path.basename(path)[:52], a.stats.packets, entry["gap_percent"],
