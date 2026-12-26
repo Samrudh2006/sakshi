@@ -53,6 +53,7 @@ footer{border-top:1px solid var(--line);padding:16px 0 40px;font-family:var(--mo
 <span class="hint" id="hint">first load fetches the Python runtime (~10 MB), then it is cached</span>
 </div>
 <div class="verdict" id="verdict"></div>
+<p class="lede" id="unread-note"><b>Read the unread share before the finding count.</b> Unread bytes are bytes no parser reached, so the findings are about the part of the capture that was read and say nothing about the rest. Open the same capture in Wireshark before you treat a low finding count as a clean capture.</p>
 <div class="term"><div class="bar"><span id="cmd">sakshi scan unknown-c2.pcap</span><span style="margin-left:auto" id="timing"></span></div><pre id="out">waiting for the engine...</pre></div>
 <div class="limits"><h3>What this page cannot do</h3><ul><li>It reads the two captures carried in this page. Dropping your own file is not wired up here.</li><li>Captures are read in the tab, so large ones are limited by browser memory; the million-packet corpora are command-line work.</li><li>The runtime is fetched on first load from a CDN. Offline, the page does not start.</li></ul></div>
 </main>
