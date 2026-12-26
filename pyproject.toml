@@ -9,7 +9,7 @@ description = "A packet capture witness: findings that cite their packets, and a
 readme = "README.md"
 requires-python = ">=3.8"
 license = {text = "MIT"}
-authors = [{name = "Samrudh Dwivedula", email = "samrudhdwivedula12@gmail.com"}]
+authors = [{ name = "Venkata Satya Samrudh Dwivedula", email = "samrudhdwivedula12@gmail.com" }]
 keywords = ["pcap", "pcapng", "network forensics", "dfir", "threat hunting", "packet analysis", "cli"]
 classifiers = [
     "Programming Language :: Python :: 3",
