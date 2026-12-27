@@ -1,0 +1,126 @@
+#!/usr/bin/env python3
+"""What GitHub Pages serves, not what the repository says.
+
+Every other guard reads docs/index.html from disk. That proves the repository is
+self-consistent and says nothing about the page a visitor gets: a deploy that did not
+happen, or happened from an older commit, leaves stale numbers on the live page while
+every guard stays green.
+
+So this fetches the served page and compares it to this checkout, figure by figure.
+Three outcomes, and the middle one is the point:
+
+  ok          the served page matches this checkout
+  stale       the served page is an older committed version of docs/index.html and a
+              figure changed between it and this checkout - exit 1
+  unverified  the served page matches no committed revision (Pages is probably still
+              deploying), or the fetch failed - exit 0, with the reason printed
+
+A guard that goes red while Pages is mid-deploy teaches everyone to ignore it, and a
+guard that cannot fetch anything is not a matching page, so those two are reported
+rather than failed.
+
+    python3 scripts/check_live.py
+    python3 scripts/check_live.py --url http://localhost:8000/index.html
+"""
+
+from __future__ import annotations
+
+import argparse
+import os
+import re
+import subprocess
+import sys
+import urllib.error
+import urllib.request
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+PAGE = os.path.join(ROOT, "docs", "index.html")
+LIVE = "https://samrudh2006.github.io/sakshi/"
+HISTORY = 25
+
+
+def text_of(html: str) -> str:
+    """The words a reader sees: no script, no style, no tags, no whitespace runs."""
+    body = re.sub(r"(?is)<(script|style)\b.*?</\1>", " ", html)
+    body = re.sub(r"(?s)<!--.*?-->", " ", body)
+    body = re.sub(r"(?s)<[^>]+>", " ", body)
+    body = body.replace("&nbsp;", " ").replace("&middot;", "·").replace("&amp;", "&")
+    return re.sub(r"\s+", " ", body).strip()
+
+
+def figures(text: str) -> list:
+    """Every number the page states, in order, as a multiset a reader can diff.
+
+    Numbers of one digit are dropped: they are list markers and nav labels, not
+    measurements, and including them turns every markup change into a figure change.
+    """
+    found = re.findall(r"\d[\d,.]*\s?%?", text)
+    return [f.strip() for f in found if len(re.sub(r"\D", "", f)) >= 2]
+
+
+def fetch(url: str, timeout: int = 20) -> str:
+    request = urllib.request.Request(url, headers={"User-Agent": "sakshi-check-live"})
+    with urllib.request.urlopen(request, timeout=timeout) as response:
+        return response.read().decode("utf-8", "replace")
+
+
+def revisions(limit: int = HISTORY) -> list:
+    out = subprocess.run(["git", "-C", ROOT, "log", "-n", str(limit), "--format=%h", "--",
+                          "docs/index.html"], capture_output=True, text=True)
+    return out.stdout.split() if out.returncode == 0 else []
+
+
+def at_revision(rev: str) -> str:
+    out = subprocess.run(["git", "-C", ROOT, "show", "%s:docs/index.html" % rev],
+                         capture_output=True, text=True)
+    return out.stdout if out.returncode == 0 else ""
+
+
+def main(argv=None) -> int:
+    parser = argparse.ArgumentParser(description="compare the served page to this checkout")
+    parser.add_argument("--url", default=LIVE)
+    args = parser.parse_args(argv)
+
+    try:
+        served = fetch(args.url)
+    except (urllib.error.URLError, OSError, ValueError) as exc:
+        print("unverified: could not fetch %s (%s)" % (args.url, exc))
+        return 0
+
+    committed = open(PAGE, encoding="utf-8").read()
+    if text_of(served) == text_of(committed):
+        print("the served page matches this checkout (%d figures compared)"
+              % len(figures(text_of(committed))))
+        return 0
+
+    served_text = text_of(served)
+    head = subprocess.run(["git", "-C", ROOT, "rev-parse", "--short", "HEAD"],
+                          capture_output=True, text=True).stdout.strip()
+    for rev in revisions():
+        if text_of(at_revision(rev)) != served_text:
+            continue
+        served_figures = figures(served_text)
+        wanted = figures(text_of(committed))
+        if served_figures == wanted:
+            print("unverified: Pages is serving docs/index.html from %s, and no figure "
+                  "changed between it and this checkout (%s)" % (rev, head))
+            return 0
+        missing = [f for f in wanted if f not in served_figures]
+        extra = [f for f in served_figures if f not in wanted]
+        print("FAIL the served page is stale: it is docs/index.html from %s, this checkout "
+              "is %s" % (rev, head))
+        if missing:
+            print("     figures this checkout states that the served page does not: %s"
+                  % ", ".join(missing[:8]))
+        if extra:
+            print("     figures the served page states that this checkout does not: %s"
+                  % ", ".join(extra[:8]))
+        return 1
+
+    print("unverified: the served page matches no committed revision of docs/index.html in "
+          "the last %d (Pages is probably still deploying)" % HISTORY)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

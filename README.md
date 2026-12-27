@@ -194,6 +194,8 @@ CI runs the installed command on **ubuntu, windows and macos** (Python 3.8 and 3
 ```bash
 git clone https://github.com/Samrudh2006/sakshi && cd sakshi
 python -m unittest discover -s tests -v      # tests run on real captures in tests/fixtures
+python3 scripts/check_all.py                 # every guard; read the exit code, not a tail
+python3 scripts/check_live.py                # what GitHub Pages serves, against this checkout
 python bench/measure.py                      # the corpus measurement, writes bench/results.json
 python bench/render_measurements.py          # regenerates docs/MEASUREMENTS.md
 ```

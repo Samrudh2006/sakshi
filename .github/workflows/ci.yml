@@ -87,5 +87,7 @@ jobs:
           python scripts/check_test_parity.py
       - name: the numbers on the page match the committed results
         run: python scripts/check_page.py
+      - name: the page GitHub Pages serves is this checkout
+        run: python scripts/check_live.py
       - name: the measurements document still matches its generator
         run: python3 bench/render_measurements.py --check
