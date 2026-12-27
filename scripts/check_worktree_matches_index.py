@@ -13,6 +13,12 @@ the blob the index holds. A file with an edit you can see in `git status` is not
 surprise - it is work in progress - so only the files git calls clean are hashed. Two
 minutes of hashing for a class of error that is invisible otherwise.
 
+Line endings are not content. A checkout with core.autocrlf=true - the default on
+Windows - writes CRLF for blobs that hold LF, so a byte comparison calls every text
+file a mismatch that git is right to call clean. Both sides are normalised to LF
+before they are compared, and the cost is stated rather than hidden: a change that
+only rewrites line endings is not caught here; a change to content is.
+
     python3 scripts/check_worktree_matches_index.py
 """
 
@@ -24,6 +30,11 @@ import subprocess
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+def normalise(data: bytes) -> bytes:
+    """CRLF and LF are the same file. A line-ending-only change is not caught."""
+    return data.replace(b"\r\n", b"\n")
 
 
 def blob_hash(data: bytes) -> str:
@@ -79,7 +90,15 @@ def main() -> int:
             continue
         with open(full, "rb") as fh:
             data = fh.read()
-        if blob_hash(data) != sha:
+        if b"\r\n" not in data:
+            # No line-ending rewriting to account for: compare hashes, no subprocess.
+            if blob_hash(data) != sha:
+                differing.append(path)
+            continue
+        # The checkout rewrote line endings. Compare content, not bytes.
+        blob = subprocess.run(["git", "-C", ROOT, "cat-file", "blob", sha],
+                              capture_output=True)
+        if blob.returncode != 0 or normalise(blob.stdout) != normalise(data):
             differing.append(path)
     if differing:
         for path in differing:
