@@ -81,6 +81,10 @@ jobs:
           python scripts/check_commit_identity.py
           python scripts/check_cited_sources.py
           python scripts/check_assets.py
+      - name: both test runners must collect the same tests
+        run: |
+          python -m pip install pytest
+          python scripts/check_test_parity.py
       - name: the numbers on the page match the committed results
         run: python scripts/check_page.py
       - name: the measurements document still matches its generator

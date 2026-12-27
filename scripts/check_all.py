@@ -109,7 +109,11 @@ def run_all(verbose: bool = True) -> int:
             print("     " + line, file=sys.stderr)
     elif verbose:
         ran = re.search(r"Ran (\d+) test", tests.stderr or "")
-        print("ok   the test suite  %s tests" % (ran.group(1) if ran else ""))
+        # The runner and the count go on the line: "ok 29 tests" and "ok 36 tests"
+        # look the same, and a suite that collects fewer tests than CI runs would
+        # read as a pass. CI runs unittest (see .github/workflows/ci.yml), so that
+        # is what is run here, and check_test_parity.py proves pytest agrees.
+        print("ok   the test suite  %s tests (unittest)" % (ran.group(1) if ran else "?"))
     after = _tree_state()
     if after != before:
         changed = sorted({line[3:] for line in after.splitlines()} -
