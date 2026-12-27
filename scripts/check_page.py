@@ -35,6 +35,7 @@ ADJUDICATION = os.path.join(ROOT, "bench", "render_measurements.py")
 # The industrial-parser figures on the page come from one real capture run by the
 # shipped code; the run is committed, so the page has a source rather than a claim.
 S7_EVAL = os.path.join(ROOT, "eval", "s7comm-download.json")
+MODBUS_EVAL = os.path.join(ROOT, "eval", "modbus-write.json")
 
 UNGUARDED: list[tuple[str, list[str]]] = []
 
@@ -142,6 +143,25 @@ def main() -> int:
         if want not in page:
             failures.append(f"page states a different verdict split than the adjudication "
                             f"table: expected {want!r}")
+
+    # The Modbus figures on the page must be the ones the committed run produced.
+    if not os.path.exists(MODBUS_EVAL):
+        failures.append("eval/modbus-write.json is missing: the page cites it for the Modbus numbers")
+    else:
+        mb = json.load(open(MODBUS_EVAL, encoding="utf-8"))
+        writes = mb["summary"]["modbus_writes"]
+        exceptions = sum(1 for e in mb["modbus"] if e["exception"])
+        for token, why in (
+                (f"{mb['capture']['packets']}-packet", "packet count"),
+                (f"{mb['coverage']['classes']['inspected']['percent']:.2f}%", "inspected share"),
+                (f"{writes} write{'s' if writes != 1 else ''}", "write count"),
+                (f"{exceptions} exception{'s' if exceptions != 1 else ''}", "exception count")):
+            checks += 1
+            if token not in page:
+                failures.append(f"page is missing {token!r} from the Modbus run ({why})")
+        checks += 1
+        if not mb["coverage"]["reconciled"] or mb["capture"]["reconciliation_delta"] != 0:
+            failures.append("the Modbus run does not reconcile, and the page says it does")
 
     # The S7 figures on the page must be the ones the committed run produced.
     if not os.path.exists(S7_EVAL):
