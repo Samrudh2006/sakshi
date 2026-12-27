@@ -228,5 +228,71 @@ class TestModbus(unittest.TestCase):
         self.assertNotIn("address", parsed["transactions"][0])
 
 
+
+S7 = os.path.join(FIXTURES, "s7comm-download-db1.pcap")
+
+
+class TestS7comm(unittest.TestCase):
+    """S7 control traffic is read, and only what was read is called inspected.
+
+    The capture is real traffic from the automayt/ICS-pcap set (Siemens S7 test
+    data, Apache-2.0): a TIA Portal session that downloads a block to a PLC. Before
+    this parser existed every byte of it was unread as "no_parser_for_tcp_stream".
+    """
+
+    def test_a_block_download_is_a_finding(self):
+        analysis = Analysis(S7).run()
+        findings = detect.build_findings(analysis)
+        titles = " ".join(f.title for f in findings)
+        self.assertIn("Program block downloaded to a PLC", titles)
+        self.assertIn("PLC control command", titles)
+        downloads = [e for e in analysis.s7
+                     if e["service"] in ("request download", "download block", "download ended")]
+        self.assertEqual(len(downloads), 5)
+        self.assertTrue(any(e.get("param_text") for e in downloads))
+
+    def test_the_download_becomes_inspected_and_still_reconciles(self):
+        analysis = Analysis(S7).run()
+        total = analysis.stats.packet_bytes
+        inspected = analysis.ledger.counts[L.INSPECTED]
+        self.assertGreater(inspected / total, 0.30)
+        self.assertEqual(analysis.ledger.counts[L.PENDING], 0)
+        self.assertEqual(analysis.stats.reconciliation_delta(), 0)
+        # Everything left over is ethernet padding: nothing was parked unread.
+        self.assertNotIn("no_parser_for_tcp_stream", analysis.ledger.reasons)
+
+    def test_a_read_vars_items_are_decoded(self):
+        # Read Var of four bytes at DB1 offset 0: the area, the data block and the
+        # address are what make a write readable as a specific object later.
+        param = bytes([0x04, 0x01, 0x12, 0x0a, 0x10, 0x02, 0x00, 0x04,
+                       0x00, 0x01, 0x84, 0x00, 0x00, 0x00])
+        items = proto._s7_items(param)
+        self.assertEqual(items[0]["area"], "DB")
+        self.assertEqual(items[0]["db"], 1)
+        self.assertEqual(items[0]["address"], 0)
+        self.assertEqual(items[0]["length"], 4)
+
+    def test_the_parser_refuses_what_is_not_s7(self):
+        self.assertFalse(proto.looks_like_s7comm(b"GET / HTTP/1.1\r\nHost: x\r\n\r\n"))
+        self.assertEqual(proto.parse_s7comm(b"\x03\x00\x00\x08")["parsed_bytes"], 0)
+
+    def test_a_truncated_frame_stops_the_walk(self):
+        # A TPKT header that claims more bytes than the buffer holds must leave
+        # those bytes parked rather than being guessed at.
+        frame = b"\x03\x00\x00\x20" + b"\x02\xf0\x80" + b"\x32\x01" + b"\x00" * 4
+        parsed = proto.parse_s7comm(frame)
+        self.assertEqual(parsed["parsed_bytes"], 0)
+        self.assertEqual(parsed["pdus"], [])
+
+    def test_a_frame_that_is_not_s7_is_named_unread(self):
+        # ISO-TSAP on port 102 carries other protocols too; their payload must not
+        # be counted as inspected just because the framing was read.
+        payload = bytes(range(20))
+        frame = b"\x03\x00" + struct.pack(">H", 7 + len(payload)) + b"\x02\xf0\x80" + payload
+        parsed = proto.parse_s7comm(frame)
+        self.assertEqual(parsed["parsed_bytes"], len(frame))
+        self.assertEqual(parsed["undecoded_bytes"], len(payload))
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

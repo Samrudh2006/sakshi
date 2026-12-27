@@ -695,3 +695,188 @@ def parse_modbus(buf):
         transactions.append(entry)
         pos += total
     return {"transactions": transactions, "parsed_bytes": pos}
+
+
+# --- S7comm (ISO-TSAP, port 102) --------------------------------------------
+# Siemens S7 is the industrial protocol a SOC meets most often after Modbus, and
+# the older families carry no authentication: a block download, a PLC stop or a
+# setpoint write is on the wire in clear text. The frames are TPKT wrapping COTP
+# wrapping an S7 PDU, and until this parser existed every one of those bytes
+# landed in the unread column with no_parser_for_tcp_stream, which is honest and
+# useless to the analyst reading an OT capture.
+S7_PDU_TYPES = {0x01: "job", 0x02: "ack", 0x03: "ack-data", 0x07: "userdata"}
+S7_SERVICES = {0x00: "CPU services", 0x01: "mode transition", 0x04: "read var",
+               0x05: "write var", 0x1a: "request download", 0x1b: "download block",
+               0x1c: "download ended", 0x1d: "start upload", 0x1e: "upload",
+               0x1f: "end upload", 0x28: "PLC control", 0x29: "PLC stop",
+               0xf0: "setup communication"}
+S7_AREAS = {0x80: "P", 0x81: "I", 0x82: "Q", 0x83: "M", 0x84: "DB", 0x85: "DI",
+            0x86: "L", 0x87: "V", 0x1c: "C", 0x1d: "T"}
+S7_COTP = {0xe0: "connection request", 0xd0: "connection confirm", 0xf0: "data",
+           0x80: "disconnect request"}
+S7_USERDATA_GROUPS = {0x01: "programmer commands", 0x02: "cyclic services",
+                      0x03: "block functions", 0x04: "CPU functions",
+                      0x05: "security", 0x06: "PBC BSEND", 0x07: "time functions",
+                      0x20: "DR routing", 0x3f: "NC programming"}
+S7_USERDATA_SUBFUNCTIONS = {
+    (0x01, 0x01): "block status", (0x01, 0x02): "variable status",
+    (0x01, 0x03): "output ISTACK", (0x01, 0x04): "output BSTACK",
+    (0x01, 0x05): "output LSTACK", (0x01, 0x07): "force selection",
+    (0x01, 0x08): "modify variable", (0x01, 0x09): "force",
+    (0x03, 0x01): "list blocks", (0x03, 0x02): "list blocks of type",
+    (0x03, 0x03): "get block info", (0x04, 0x01): "read SZL",
+    (0x05, 0x01): "PLC password", (0x07, 0x01): "read PLC time",
+    (0x07, 0x02): "set PLC time",
+}
+# PI services travel as text inside a PLC control (0x28) parameter.
+S7_PI_SERVICES = {"P_PROGRAM": "PLC start or stop", "_INSE": "activate a module",
+                  "_DELE": "remove a module", "_MODU": "module management"}
+
+
+def _s7_strings(param):
+    """Printable runs of four characters or more in a parameter block.
+
+    A block name or a PI service is carried as text, and the length prefixes
+    around it differ between S7 flavours, so the text is taken as text rather
+    than guessed at from an offset.
+    """
+    runs, current = [], []
+    for byte in bytes(param):
+        if 0x20 <= byte <= 0x7e:
+            current.append(chr(byte))
+        else:
+            if len(current) >= 4:
+                runs.append("".join(current))
+            current = []
+    if len(current) >= 4:
+        runs.append("".join(current))
+    return runs
+
+
+def looks_like_s7comm(buf, other=b""):
+    """TPKT starts 03 00 <length>, then a COTP PDU type, then 0x32 for S7.
+
+    Checking the S7 protocol id and a known ROSCTR is what keeps a random
+    stream on port 102 from being read as industrial traffic.
+    """
+    for candidate in (buf, other):
+        if not candidate or len(candidate) < 7:
+            continue
+        pos = 0
+        # A connection setup frame carries no S7 PDU, so walk the first few
+        # frames rather than judging the stream by its opening bytes alone.
+        for _ in range(4):
+            if pos + 7 > len(candidate):
+                break
+            if candidate[pos] != 0x03 or candidate[pos + 1] != 0x00:
+                break
+            length = _u16(candidate, pos + 2)
+            if length < 7 or pos + length > len(candidate):
+                break
+            if candidate[pos + 5] not in S7_COTP:
+                break
+            header = pos + 5 + candidate[pos + 4]
+            if header + 2 <= pos + length and candidate[header] == 0x32 \
+                    and candidate[header + 1] in S7_PDU_TYPES:
+                return True
+            pos += length
+    return False
+
+
+def parse_s7comm(buf):
+    """Every complete TPKT frame in one direction of a stream.
+
+    Returns {"pdus": [...], "parsed_bytes": n}. A frame that does not fit the
+    buffer stops the walk rather than being guessed at, so the bytes stay parked
+    and the ledger keeps them unread with a reason.
+    """
+    pdus = []
+    pos = 0
+    undecoded = 0
+    end = len(buf)
+    view = memoryview(buf)
+    while pos + 7 <= end:
+        if buf[pos] != 0x03 or buf[pos + 1] != 0x00:
+            break
+        length = _u16(buf, pos + 2)
+        if length < 7 or pos + length > end:
+            break
+        frame = view[pos:pos + length]
+        li = frame[4]
+        cotp = frame[5]
+        entry = {"offset": pos, "bytes": length, "cotp": cotp,
+                 "cotp_name": S7_COTP.get(cotp, "cotp 0x%02x" % cotp)}
+        header = 5 + li
+        if not (header + 10 <= length and frame[header] == 0x32):
+            # TPKT and COTP framing is read; whatever the frame carries after
+            # it is not S7 and is counted as unread rather than inspected.
+            undecoded += max(0, length - header)
+        if header + 10 <= length and frame[header] == 0x32:
+            s7 = frame[header:]
+            rosctr = s7[1]
+            plen = _u16(s7, 6)
+            dlen = _u16(s7, 8)
+            param = s7[10:10 + plen]
+            entry.update({"rosctr": rosctr, "pdu": S7_PDU_TYPES.get(rosctr, "rosctr 0x%02x" % rosctr),
+                          "ref": _u16(s7, 4), "data_bytes": dlen})
+            service = None
+            if rosctr == 0x01 and len(param) >= 1:
+                service = param[0]
+            elif rosctr in (0x02, 0x03) and len(param) >= 3:
+                entry["error_class"] = param[0]
+                entry["error_code"] = param[1]
+                service = param[2]
+            if service is not None:
+                entry["service"] = service
+                entry["service_name"] = S7_SERVICES.get(service, "service 0x%02x" % service)
+            if service in (0x04, 0x05):
+                items = _s7_items(param)
+                if items:
+                    entry["items"] = items
+            if service == 0x28:
+                names = _s7_strings(param)
+                if names:
+                    entry["pi_service"] = names[-1]
+                    entry["pi_meaning"] = S7_PI_SERVICES.get(names[-1])
+            if service in (0x1a, 0x1b, 0x1c, 0x1d, 0x1e, 0x1f, 0x28):
+                names = _s7_strings(param)
+                if names:
+                    entry["param_text"] = names[0]
+            if rosctr == 0x07 and len(param) >= 8 and param[2] == 0x12:
+                group = param[5] & 0x3f
+                sub = param[6]
+                entry["userdata"] = {
+                    "type": (param[5] & 0xc0) >> 6, "group": group,
+                    "group_name": S7_USERDATA_GROUPS.get(group, "group 0x%02x" % group),
+                    "subfunction": sub,
+                    "subfunction_name": S7_USERDATA_SUBFUNCTIONS.get(
+                        (group, sub), "subfunction 0x%02x" % sub),
+                    "sequence": param[7]}
+        pdus.append(entry)
+        pos += length
+    return {"pdus": pdus, "parsed_bytes": pos, "undecoded_bytes": undecoded}
+
+
+def _s7_items(param):
+    """The item list of a Read Var or Write Var request.
+
+    Each item is 0x12, a length, a syntax id, a transport size, a count, a DB
+    number, an area and a 24-bit address. The area and the DB are what an
+    analyst needs: a write to DB1 is a different event from a write to M.
+    """
+    if len(param) < 2:
+        return []
+    count = param[1]
+    items = []
+    pos = 2
+    for _ in range(min(count, 20)):
+        if pos + 12 > len(param) or param[pos] != 0x12:
+            break
+        area = param[pos + 8]
+        items.append({"area": S7_AREAS.get(area, "area 0x%02x" % area),
+                      "db": _u16(param, pos + 6),
+                      "address": (param[pos + 9] << 16) | (param[pos + 10] << 8) | param[pos + 11],
+                      "length": _u16(param, pos + 4),
+                      "transport": param[pos + 3]})
+        pos += 12
+    return items

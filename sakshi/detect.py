@@ -615,11 +615,121 @@ def detect_modbus_writes(analysis):
     return findings
 
 
+def detect_s7_control(analysis):
+    """S7 carries its control traffic in clear text and, in the older families,
+    with no authentication at all. A block download rewrites the logic a PLC
+    runs; a PLC control stops or starts it; a Write Var moves a setpoint. Reads
+    and block listings are the context those events happened in.
+    """
+    findings = []
+    downloads = [e for e in analysis.s7
+                 if e["service"] in ("request download", "download block", "download ended")]
+    if downloads:
+        block = next((e.get("param_text") for e in downloads if e.get("param_text")), None)
+        pairs = sorted({"%s->%s" % (e["src"], e["dst"]) for e in downloads})
+        findings.append(Finding(
+            "s7-download-%s" % downloads[0]["packet"],
+            "Program block downloaded to a PLC: %d PDU%s%s" % (
+                len(downloads), "" if len(downloads) == 1 else "s",
+                ", block %s" % block if block else ""),
+            "high",
+            "%d download PDU%s over S7comm from %s. The parameter block names the object being "
+            "written to the controller." % (len(downloads), "" if len(downloads) == 1 else "s",
+                                            ", ".join(pairs[:4])),
+            "Downloading a block replaces logic the PLC executes. S7 has no transport security: "
+            "whether the download was authorised is a question for the operator, not for this capture.",
+            evidence={"packets": [e["packet"] for e in downloads[:8]],
+                      "streams": sorted({e["stream"] for e in downloads})[:6]},
+            rows=[[e["src"], e["dst"], e["direction"], str(e["service"]),
+                   e.get("param_text") or "", str(e.get("packet", ""))] for e in downloads[:20]],
+            columns=["client", "server", "direction", "service", "parameter text", "packet"]))
+
+    controls = [e for e in analysis.s7 if e.get("pi_service")]
+    if controls:
+        services = sorted({e["pi_service"] for e in controls})
+        findings.append(Finding(
+            "s7-control-%s" % controls[0]["packet"],
+            "PLC control command: %s" % ", ".join(services[:4]),
+            "high",
+            "%d PLC control PDU%s carrying %s." % (
+                len(controls), "" if len(controls) == 1 else "s",
+                ", ".join("%s (%s)" % (s, next((e.get("pi_meaning") for e in controls
+                                                if e["pi_service"] == s and e.get("pi_meaning")),
+                                               "no gloss"))
+                          for s in services[:4])),
+            "P_PROGRAM starts or stops the CPU and _INSE or _DELE changes the module list. A "
+            "controller that stops is a process that stops, so the command is worth reading next "
+            "to whoever was allowed to send it.",
+            evidence={"packets": [e["packet"] for e in controls[:8]]},
+            rows=[[e["src"], e["dst"], e["direction"], e["pi_service"],
+                   e.get("pi_meaning") or "", e.get("param_text") or "", str(e.get("packet", ""))]
+                  for e in controls[:20]],
+            columns=["client", "server", "direction", "PI service", "meaning", "parameter text",
+                     "packet"]))
+
+    writes = []
+    for e in analysis.s7:
+        if e["service"] != "write var":
+            continue
+        for item in (e.get("items") or []):
+            writes.append((e, item))
+    if writes:
+        targets = sorted({"%s%s" % (item["area"], item["db"] if item["area"] in ("DB", "DI") else "")
+                          for _, item in writes})
+        pdus = len({e["packet"] for e, _ in writes})
+        findings.append(Finding(
+            "s7-write-%s" % writes[0][0]["packet"],
+            "S7 write to %s: %d item%s" % (", ".join(targets[:4]), len(writes),
+                                           "" if len(writes) == 1 else "s"),
+            "medium",
+            "%d Write Var item%s across %d PDU%s, with the area and address of each." % (
+                len(writes), "" if len(writes) == 1 else "s", pdus, "" if pdus == 1 else "s"),
+            "A write to a data block or to a marker changes a value the process reads. The write "
+            "itself is the event; the capture cannot say whether it was the operator or not.",
+            evidence={"packets": [e["packet"] for e, _ in writes[:8]]},
+            rows=[[e["src"], e["dst"], item["area"], str(item["db"]), str(item["address"]),
+                   str(item["length"]), str(e.get("packet", ""))] for e, item in writes[:20]],
+            columns=["client", "server", "area", "DB", "address", "length", "packet"]))
+
+    passwords = [e for e in analysis.s7
+                 if e.get("userdata") and e["userdata"].get("group") == 0x05]
+    if passwords:
+        findings.append(Finding(
+            "s7-password-%s" % passwords[0]["packet"],
+            "S7 password exchange with a PLC: %d PDU%s" % (
+                len(passwords), "" if len(passwords) == 1 else "s"),
+            "medium",
+            "The client ran the S7 security function against %s." % passwords[0]["dst"],
+            "The legacy S7 password exchange is obfuscation, not encryption, and it travels on "
+            "the same unprotected connection as everything else. The exchange is kept as an event "
+            "and the credential itself is not decoded here.",
+            evidence={"packets": [e["packet"] for e in passwords[:8]]},
+            rows=[[e["src"], e["dst"], e["direction"], str(e.get("packet", ""))]
+                  for e in passwords[:10]],
+            columns=["client", "server", "direction", "packet"]))
+
+    clock = [e for e in analysis.s7 if e.get("userdata")
+             and e["userdata"].get("subfunction_name") == "set PLC time"]
+    if clock:
+        findings.append(Finding(
+            "s7-clock-%s" % clock[0]["packet"],
+            "PLC clock set over S7: %d PDU%s" % (len(clock), "" if len(clock) == 1 else "s"),
+            "low",
+            "The client wrote the controller's clock from %s." % clock[0]["src"],
+            "Moving a PLC's clock is how a log that is compared across devices stops lining up. "
+            "On its own it is housekeeping; next to a download it is worth reading in order.",
+            evidence={"packets": [e["packet"] for e in clock[:8]]},
+            rows=[[e["src"], e["dst"], e["direction"], str(e.get("packet", ""))] for e in clock[:10]],
+            columns=["client", "server", "direction", "packet"]))
+    return findings
+
+
 def build_findings(analysis):
     findings = []
     findings.extend(detect_credentials(analysis))
     findings.extend(detect_snmp(analysis))
     findings.extend(detect_modbus_writes(analysis))
+    findings.extend(detect_s7_control(analysis))
     findings.extend(detect_files(analysis))
     findings.extend(detect_dga(analysis))
     findings.extend(detect_dns_tunneling(analysis))

@@ -236,6 +236,35 @@ def render_html(analysis, findings, redact=False):
         out.append(_table(["client", "server", "unit", "function", "operation", "address",
                            "value", "kind", "packet"], rows, limit=80))
 
+    if analysis.s7:
+        downloads = sum(1 for e in analysis.s7
+                        if e["service"] in ("request download", "download block", "download ended"))
+        writes = sum(1 for e in analysis.s7 if e["service"] == "write var")
+        out.append("<h2>S7comm <span class='count'>%d PDUs, %d download%s, %d write%s</span></h2>"
+                   % (len(analysis.s7), downloads, "" if downloads == 1 else "s",
+                      writes, "" if writes == 1 else "s"))
+        out.append("<p class='note'>S7 control traffic is clear text: a block download replaces the "
+                   "logic the PLC runs, a PLC control stops or starts it, and a Write Var moves a "
+                   "value the process reads. The area, the data block and the address are listed so "
+                   "a write can be read as the specific object it touched.</p>")
+        rows = []
+        for e in analysis.s7[:400]:
+            detail = ""
+            if e.get("items"):
+                detail = ", ".join("%s%s @%d x%d" % (i["area"],
+                                                     i["db"] if i["area"] in ("DB", "DI") else "",
+                                                     i["address"], i["length"]) for i in e["items"])
+            elif e.get("pi_service"):
+                detail = "%s (%s)" % (e["pi_service"], e.get("pi_meaning") or "no gloss")
+            elif e.get("userdata"):
+                detail = "%s / %s" % (e["userdata"]["group_name"], e["userdata"]["subfunction_name"])
+            elif e.get("param_text"):
+                detail = e["param_text"]
+            rows.append([e["src"], e["dst"], e["direction"], e["pdu"],
+                         e.get("service") or "", detail, str(e.get("packet", ""))])
+        out.append(_table(["client", "server", "direction", "PDU", "service", "target or detail",
+                           "packet"], rows, limit=80))
+
     if analysis.dns:
         out.append("<h2>DNS queries <span class='count'>%d messages</span></h2>" % len(analysis.dns))
         rows = []
@@ -308,6 +337,11 @@ def render_json(analysis, findings, redact=False):
             "credentials": len(analysis.creds),
             "modbus_pdus": len(analysis.modbus),
             "modbus_writes": sum(1 for e in analysis.modbus if e["kind"] == "write"),
+            "s7_pdus": len(analysis.s7),
+            "s7_downloads": sum(1 for e in analysis.s7
+                                if e["service"] in ("request download", "download block",
+                                                    "download ended")),
+            "s7_writes": sum(1 for e in analysis.s7 if e["service"] == "write var"),
         },
         "notes": analysis.notes,
         "flows": [f.as_dict() for f in sorted(analysis.flows.flows.values(),
@@ -320,6 +354,7 @@ def render_json(analysis, findings, redact=False):
         "http": analysis.http[:1000],
         "files": analysis.files[:1000],
         "modbus": analysis.modbus[:2000],
+        "s7": analysis.s7[:2000],
         "streams": analysis.stream_records[:1000],
     }
     if redact:

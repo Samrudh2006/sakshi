@@ -8,6 +8,11 @@
 - Modbus/TCP is parsed: unit id, function code, register address and value, writes
   separated from reads, exception responses. On a real 118-packet capture it moved 6.36% of
   the bytes from unread to inspected and the accounting still reconciled.
+- S7comm is parsed: TPKT and COTP framing, PDU type and service, Read Var and Write Var
+  items with area, data block and address, userdata function groups, PLC control PI
+  services. On a real 93-packet Siemens capture a block download and a PLC control
+  command moved 36.41% of the bytes from unread to inspected with the accounting still
+  reconciled. A port-102 payload that is not S7 stays unread as s7_payload_not_decoded.
 - `scripts/check_input_dependence.py` proves the result follows the input: three different
   captures must produce three different verdicts, and the console must accept a file.
 

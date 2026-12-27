@@ -23,6 +23,7 @@ GAP_REASONS = {
     "capture_truncated",
     "header_truncated",
     "app_payload_after_parse",
+    "s7_payload_not_decoded",
     "compressed_body_not_inflated",
     "unknown_link_type",
     "non_initial_fragment",

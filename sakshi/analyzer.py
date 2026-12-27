@@ -33,6 +33,7 @@ class Analysis(object):
         self.creds = []
         self.snmp = []
         self.modbus = []
+        self.s7 = []
         self.stream_records = []
         self.stream_gaps = []
         self.stream_gap_bytes = 0
@@ -130,6 +131,8 @@ class Analysis(object):
             app = "ssh"
         elif 502 in (sport, dport) or proto.looks_like_modbus(client_buf, server_buf):
             app = "modbus"
+        elif 102 in (sport, dport) or proto.looks_like_s7comm(client_buf, server_buf):
+            app = "s7comm"
         else:
             for port in (sport, dport):
                 if port in CLEAR_PORTS:
@@ -285,6 +288,40 @@ class Analysis(object):
                              "packet": client.packet_indices[0] if client.packet_indices else None,
                              "stream": record["key"]}
                     self.modbus.append(entry)
+        elif app == "s7comm":
+            # S7 control traffic is clear text: a block download, a PLC stop or a
+            # write to a DB is readable bytes, and parking them is what makes an
+            # OT capture read as quiet when it is not.
+            client_pdus = proto.parse_s7comm(client_buf)
+            server_pdus = proto.parse_s7comm(server_buf)
+            # A TPKT frame whose payload is not S7 (another ISO-TSAP protocol
+            # sharing port 102) is framing we read and content we did not: those
+            # bytes are named unread, never counted as inspected.
+            for direction, result in ((client, client_pdus), (server, server_pdus)):
+                if result["undecoded_bytes"]:
+                    take = min(result["undecoded_bytes"], direction.parked)
+                    if take:
+                        self.ledger.resolve(take, reason="s7_payload_not_decoded",
+                                            where=record["key"])
+            parsed_a = client_pdus["parsed_bytes"] - client_pdus["undecoded_bytes"]
+            parsed_b = server_pdus["parsed_bytes"] - server_pdus["undecoded_bytes"]
+            for pdus, direction, src, dst in ((client_pdus, "request", key[0][0][0], key[0][1][0]),
+                                              (server_pdus, "response", key[0][1][0], key[0][0][0])):
+                for pdu in pdus["pdus"]:
+                    self.s7.append({
+                        "ts": client.first_ts, "src": src, "dst": dst,
+                        "sport": sport, "dport": dport, "direction": direction,
+                        "pdu": pdu.get("pdu") or pdu["cotp_name"],
+                        "service": pdu.get("service_name"),
+                        "items": pdu.get("items"),
+                        "userdata": pdu.get("userdata"),
+                        "pi_service": pdu.get("pi_service"),
+                        "pi_meaning": pdu.get("pi_meaning"),
+                        "param_text": pdu.get("param_text"),
+                        "error_class": pdu.get("error_class"),
+                        "bytes": pdu["bytes"],
+                        "packet": client.packet_indices[0] if client.packet_indices else None,
+                        "stream": record["key"]})
         elif app in ("ftp", "smtp", "pop3", "imap", "telnet"):
             if app == "ftp":
                 found = proto.parse_ftp(client_buf) + proto.parse_ftp(server_buf)

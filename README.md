@@ -144,6 +144,7 @@ unread for the truncated-capture reason above.
 | **TLS** | SNI, ALPN, negotiated versions, JA3, certificate subject/issuer/SAN/validity, encrypted byte counts |
 | **HTTP** | requests, hosts, user agents, status codes, Basic auth, form posts, bodies carved with SHA-256 + MD5 |
 | **Modbus/TCP** | unit id, function code, register address and value, writes separated from reads, exception responses. On the 118-packet Modbus capture in `tests/fixtures/modbus-write.pcap` this moved 6.36% of captured bytes from unread to inspected, found 6 writes to unit 10 and 14 exception responses, and the accounting still reconciles to the byte |
+| **S7comm** | TPKT, COTP and the S7 PDU: PDU type, service, Read Var and Write Var items with area, data block and address, userdata function groups, PLC control PI services. On a real 93-packet Siemens capture (a TIA Portal session that downloads a block and issues a PLC control command) it moved 36.41% of captured bytes from unread to inspected, surfaced 2 high findings, and the accounting still reconciled to the byte. A port-102 capture whose payload is another ISO-TSAP protocol keeps those bytes unread as `s7_payload_not_decoded` |
 | **Cleartext logins** | FTP, SMTP (AUTH LOGIN/PLAIN), POP3, IMAP, Telnet, SNMP community strings |
 | **Behaviour** | beaconing with interval mean/stdev/CV, port scans, host sweeps |
 | **Files** | executables and archives identified by magic bytes, hashed, tied to the stream they came from |
@@ -156,7 +157,7 @@ Transport: TCP with stream reassembly and gap tracking, UDP, ICMP/ICMPv6.
 
 ## What this does not claim
 
-- **S7comm, IEC 104, BACnet and OPC UA are not parsed.** Modbus/TCP is read (function code, unit, register, value); the other industrial protocols land in the unread column with a reason, which is what this tool does with anything it cannot read rather than pretending the capture was clean. SO-CRATES reaches those through tshark, and that is a fair reason to prefer it for a Siemens or OPC UA capture.
+- **IEC 104, BACnet and OPC UA are not parsed.** Modbus/TCP and S7comm are read (function code, unit, register, value; PDU service, area, data block, address). The rest of the industrial protocols land in the unread column with a reason, which is what this tool does with anything it cannot read rather than pretending the capture was clean. SO-CRATES reaches them through tshark, and that is a fair reason to prefer it for an OPC UA capture.
 - **QUIC is not parsed.** Initial packets are counted as encrypted, named, and not inspected.
 - **No SMB2 or RDP metadata.** Negotiation and auth attempts in those protocols are not read yet.
 - **TLS stays opaque.** pcapng decryption-secrets blocks are not read, so a supplied key does not
@@ -206,9 +207,10 @@ Malware captures: [malware-traffic-analysis.net](https://malware-traffic-analysi
 exercises, with their published IOC notes). Non-malware captures:
 [Netresec's public pcap list](https://www.netresec.com/?page=PcapFiles). Neither project endorses
 this tool; the captures are used as a public test corpus and are not redistributed here.
-The Modbus capture in `tests/fixtures/modbus-write.pcap` is one file from
+The Modbus capture in `tests/fixtures/modbus-write.pcap` and the S7 capture in
+`tests/fixtures/s7comm-download-db1.pcap` are two files from
 [automayt/ICS-pcap](https://github.com/automayt/ICS-pcap) (Apache-2.0), kept so the industrial
-parser is tested on real traffic rather than bytes this repository made up.
+parsers are tested on real traffic rather than bytes this repository made up.
 
 ## Licence
 

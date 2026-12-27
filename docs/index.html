@@ -356,11 +356,12 @@ nav .src{position:static;top:auto;right:auto;width:auto;border-top:0;margin:0;
       <div><h3>HTTP</h3><p>Requests, hosts, user agents, status codes, Basic auth, form posts, bodies carved with SHA-256 and MD5.</p></div>
       <div><h3>Cleartext logins</h3><p>FTP, SMTP AUTH LOGIN and PLAIN, POP3, IMAP, Telnet, SNMP community strings.</p></div>
       <div><h3>Modbus/TCP</h3><p>Unit id, function code, register address and value, writes separated from reads, exception responses. On a real 118-packet Modbus capture it moved 6.36% of the bytes from unread to inspected, found 6 writes and 14 exceptions, and the accounting still reconciled to the byte.</p></div>
+      <div><h3>S7comm</h3><p>TPKT, COTP and the S7 PDU: PDU type, service, Read Var and Write Var items with area, data block and address, userdata function groups, and PLC control PI services. On a real 93-packet Siemens capture a TIA Portal session that downloads a block and issues a PLC control command moved 36.41% of the bytes from unread to inspected, with 2 high findings, and the accounting still reconciled to the byte. A port-102 capture carrying something that is not S7 keeps its payload unread and named <span class="mono">s7_payload_not_decoded</span>.</p></div>
       <div><h3>Behaviour</h3><p>Beaconing with interval mean, stdev and coefficient of variation, port scans, host sweeps.</p></div>
       <div><h3>Files</h3><p>Executables and archives identified by magic bytes, hashed, tied to the stream they came from.</p></div>
       <div><h3>Evidence</h3><p>Every finding carries packet numbers, stream keys, hashes or byte offsets.</p></div>
     </div>
-      <p class="src"><b>method</b>docs/METHOD.md, the parser's own format table, and eval/modbus-write.json for the Modbus numbers (a real capture, scanned by the shipped code)</p>
+      <p class="src"><b>method</b>docs/METHOD.md, the parser's own format table, eval/modbus-write.json for the Modbus numbers and eval/s7comm-download.json for the S7 numbers (real captures, scanned by the shipped code)</p>
   </section>
 
   <section id="mechanisms">
@@ -445,7 +446,7 @@ nav .src{position:static;top:auto;right:auto;width:auto;border-top:0;margin:0;
     </div>
     <div class="limits">
       <ul>
-        <li><b>S7comm, IEC 104, BACnet and OPC UA are not parsed.</b> Modbus/TCP is read - function code, unit, register, value - and the other industrial protocols land in the unread column with a reason rather than pretending the capture was clean. SO-CRATES reaches them through tshark, which is a fair reason to prefer it on a Siemens or OPC UA capture.</li>
+        <li><b>IEC 104, BACnet and OPC UA are not parsed.</b> Modbus/TCP and S7comm are read: function code, unit and register for Modbus, PDU service, area, data block and address for S7. The other industrial protocols land in the unread column with a reason rather than pretending the capture was clean, and an S7 capture whose port-102 payload belongs to another ISO-TSAP protocol keeps those bytes unread and named. SO-CRATES reaches the rest through tshark, which is a fair reason to prefer it for an OPC UA capture.</li>
         <li><b>QUIC is not parsed.</b> Initial packets are counted as encrypted, named, and not inspected.</li>
         <li><b>No SMB2 or RDP metadata.</b> Negotiation and auth attempts in those protocols are not read yet.</li>
         <li><b>TLS stays opaque.</b> pcapng decryption-secrets blocks are not read, so a supplied key does not make TLS readable.</li>
