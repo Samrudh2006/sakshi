@@ -121,7 +121,6 @@ Transport: TCP with stream reassembly and gap tracking, UDP, ICMP/ICMPv6.
 - **No SMB2 or RDP metadata.** Negotiation and auth attempts in those protocols are not read yet.
 - **TLS stays opaque.** pcapng decryption-secrets blocks are not read, so a supplied key does not
   make TLS readable.
-- **No streaming mode.** A capture larger than memory is not handled yet.
 - **No streaming mode beyond one file.** A capture larger than memory is not handled yet. Two captures can be compared with `sakshi diff before.pcap after.pcap`, which reports findings that appeared, findings that went, and the change in byte coverage; it does not align packets or reassemble a conversation across the two files.
 - **Findings are heuristics with their evidence attached, never verdicts.** Every threshold and
   weight is written down in [`docs/METHOD.md`](docs/METHOD.md).
