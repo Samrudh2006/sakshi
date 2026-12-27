@@ -32,6 +32,10 @@ COVERAGE = os.path.join(ROOT, "bench", "coverage-id1-cn_packet-injection.pcap.tx
 # is the source; nothing here re-judges a finding.
 ADJUDICATION = os.path.join(ROOT, "bench", "render_measurements.py")
 
+# The industrial-parser figures on the page come from one real capture run by the
+# shipped code; the run is committed, so the page has a source rather than a claim.
+S7_EVAL = os.path.join(ROOT, "eval", "s7comm-download.json")
+
 UNGUARDED: list[tuple[str, list[str]]] = []
 
 
@@ -138,6 +142,29 @@ def main() -> int:
         if want not in page:
             failures.append(f"page states a different verdict split than the adjudication "
                             f"table: expected {want!r}")
+
+    # The S7 figures on the page must be the ones the committed run produced.
+    if not os.path.exists(S7_EVAL):
+        failures.append("eval/s7comm-download.json is missing: the page cites it for the S7 numbers")
+    else:
+        s7 = json.load(open(S7_EVAL, encoding="utf-8"))
+        classes = s7["coverage"]["classes"]
+        whole = sum(c["bytes"] for c in classes.values())
+        checks += 1
+        if not s7["coverage"]["reconciled"] or s7["capture"]["reconciliation_delta"] != 0:
+            failures.append("the S7 run does not reconcile, and the page says it does")
+        for token, why in ((f"{classes['inspected']['percent']:.2f}%", "inspected share"),
+                           (f"{s7['capture']['packets']}-packet", "packet count")):
+            checks += 1
+            if token not in page:
+                failures.append(f"page is missing {token!r} from the S7 run ({why})")
+        highs = sum(1 for f in s7["findings"] if f["severity"] == "high")
+        checks += 1
+        if f"{highs} high findings" not in page:
+            failures.append(f"page states a different high-finding count than the S7 run ({highs})")
+        checks += 1
+        if f"{s7['summary']['s7_downloads']} PDUs" not in " ".join(f["title"] for f in s7["findings"]):
+            failures.append("the S7 run's download finding does not state its PDU count")
 
     for what, tokens in UNGUARDED:
         for token in tokens:
