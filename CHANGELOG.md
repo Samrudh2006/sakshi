@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- The console ships the engine beside itself: `scripts/sync_engine.py` copies `sakshi/` into
+  `docs/engine/` and the page fetches `./engine/`, so a visitor runs the code in the commit
+  that served the page. `scripts/check_engine_sync.py` fails on any byte of drift. `.nojekyll`
+  at the root and in `docs/` so Pages serves `__init__.py` and `__main__.py`.
+- The console loads its runtime on first use: 6.6 KB on load, 5,437 KB of Pyodide only when
+  a visitor runs a scan, and 48 KB of engine from the page's own origin.
 - The console takes the visitor's own capture: drop a `.pcap` or `.pcapng` (or choose a
   file) and the shipped package scans those bytes in the tab, with the report offered as a
   download. The two captures carried in the page are still there for a reader who has none.
