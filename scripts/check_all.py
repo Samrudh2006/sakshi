@@ -81,8 +81,16 @@ def _tree_state() -> str:
         return ""
 
 
+# Enumerating the guards by glob stops one being dropped from a list; this floor
+# stops one being dropped from the repository. It counts guards that ran, and
+# deliberately not the test-suite line, which is not a guard file: setting it by
+# counting every ok line is how a floor ends up one too high and fails on its author.
+GUARD_FLOOR = 9
+
+
 def run_all(verbose: bool = True) -> int:
     failures = 0
+    guards_run = 0
     before = _tree_state()
     for path, extra in guards():
         result = _run(path, *extra)
@@ -97,9 +105,11 @@ def run_all(verbose: bool = True) -> int:
             print("FAIL %s" % name, file=sys.stderr)
             for line in (result.stdout + result.stderr).strip().splitlines()[-6:]:
                 print("     " + line, file=sys.stderr)
-        elif verbose:
-            tail = (result.stdout or result.stderr).strip().splitlines()
-            print("ok   %s%s" % (name, ("  " + tail[-1]) if tail else ""))
+        else:
+            guards_run += 1
+            if verbose:
+                tail = (result.stdout or result.stderr).strip().splitlines()
+                print("ok   %s%s" % (name, ("  " + tail[-1]) if tail else ""))
     tests = subprocess.run([sys.executable, "-m", "unittest", "discover", "-s", "tests", "-q"],
                            cwd=ROOT, capture_output=True, text=True)
     if tests.returncode != 0:
@@ -114,6 +124,11 @@ def run_all(verbose: bool = True) -> int:
         # read as a pass. CI runs unittest (see .github/workflows/ci.yml), so that
         # is what is run here, and check_test_parity.py proves pytest agrees.
         print("ok   the test suite  %s tests (unittest)" % (ran.group(1) if ran else "?"))
+    if guards_run < GUARD_FLOOR:
+        failures += 1
+        print("FAIL %d guards ran, and this repository is expected to have at least %d: "
+              "a guard was removed or stopped running" % (guards_run, GUARD_FLOOR), file=sys.stderr)
+    print("ok   %d guards ran (floor %d)" % (guards_run, GUARD_FLOOR))
     after = _tree_state()
     if after != before:
         changed = sorted({line[3:] for line in after.splitlines()} -

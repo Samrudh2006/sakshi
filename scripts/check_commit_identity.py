@@ -10,9 +10,14 @@ This is that reading, in three places: a test that runs on every `python -m
 unittest`, a CI step that runs on every push, and a pre-commit hook for a clone
 that has `git config core.hooksPath .githooks`.
 
-    python scripts/check_commit_identity.py                  # the last 50 commits
-    python scripts/check_commit_identity.py --limit 500      # a longer history
+    python scripts/check_commit_identity.py                  # the whole history
+    python scripts/check_commit_identity.py --limit 20       # a shorter window
     python scripts/check_commit_identity.py --staged-identity # what a commit would use now
+
+The default is the whole history, not a window. A window is the wrong default: it
+reads the recent commits and skips the old ones, so on a long session the commits
+that matter most are exactly the ones it does not look at. CI checks out the full
+history (fetch-depth: 0) so this reads the same thing there.
 """
 from __future__ import annotations
 
@@ -75,13 +80,16 @@ def identity_problems(name: str, email: str, role: str, ref: str = "") -> List[s
     return problems
 
 
-def history(limit: int = 50) -> List[Tuple[str, str, str, str, str]]:
-    """(ref, author name, author email, committer name, committer email) per commit."""
-    out = subprocess.run(
-        ["git", "-C", ROOT, "log", "-n", str(limit), "--format=%h%x00%an%x00%ae%x00%cn%x00%ce"],
-        capture_output=True,
-        text=True,
-    )
+def history(limit: int = 0) -> List[Tuple[str, str, str, str, str]]:
+    """(ref, author name, author email, committer name, committer email) per commit.
+
+    limit 0 means every commit reachable from HEAD.
+    """
+    argv = ["git", "-C", ROOT, "log"]
+    if limit > 0:
+        argv += ["-n", str(limit)]
+    argv.append("--format=%h%x00%an%x00%ae%x00%cn%x00%ce")
+    out = subprocess.run(argv, capture_output=True, text=True)
     if out.returncode != 0:
         return []
     commits = []
@@ -92,7 +100,7 @@ def history(limit: int = 50) -> List[Tuple[str, str, str, str, str]]:
     return commits
 
 
-def check_history(limit: int = 50) -> List[str]:
+def check_history(limit: int = 0) -> List[str]:
     problems: List[str] = []
     commits = history(limit)
     if not commits:
@@ -132,7 +140,8 @@ def staged_identity() -> List[str]:
 
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description="fail when a commit is not his")
-    parser.add_argument("--limit", type=int, default=50)
+    parser.add_argument("--limit", type=int, default=0,
+                        help="0 (the default) reads every commit reachable from HEAD")
     parser.add_argument("--staged-identity", action="store_true")
     args = parser.parse_args(argv)
 
@@ -147,8 +156,10 @@ def main(argv=None) -> int:
     if args.staged_identity:
         print("identity ok: %s <%s>" % (NAME, EMAIL))
     else:
-        print("every one of the last %d commits is %s <%s> as author and committer"
-              % (min(args.limit, len(history(args.limit))), NAME, EMAIL))
+        total = len(history(args.limit))
+        print("every one of the %d commits%s is %s <%s> as author and committer"
+              % (total, (" in the last %d" % args.limit) if args.limit else " in this history",
+                 NAME, EMAIL))
     return 0
 
 
