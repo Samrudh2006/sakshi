@@ -74,6 +74,9 @@ def main() -> int:
         failures.append("docs/console.html has no file input: a visitor cannot supply a capture")
     if 'addEventListener("drop"' not in html:
         failures.append("docs/console.html has no drop handler")
+    if "code !== 0" not in html:
+        failures.append("docs/console.html has no failure path: a file that is not a capture "
+                        "would report a finished scan")
     if "below, as a download" not in html:
         failures.append("docs/console.html prints the in-tab report path instead of the download")
     if "not wired up" in html:

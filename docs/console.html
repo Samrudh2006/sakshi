@@ -179,11 +179,25 @@ footer{border-top:1px solid var(--line);padding:16px 0 40px;font-family:var(--mo
           "buf.getvalue() + ('\\nexit %d' % code)"
         ].join("\n"));
         timing.textContent = Math.round(performance.now() - started) + " ms in this tab";
-        // The CLI prints the path it wrote inside the runtime's filesystem, which a
-        // visitor cannot open. Point at the download instead of at /work.
-        text = text.replace(/report(\s+)\/work\/report\.html/,
-                            "report$1below, as a download");
+        var m = /\nexit (\d+)\s*$/.exec(text);
+        var code = m ? parseInt(m[1], 10) : 0;
+        // The CLI prints paths inside the runtime's filesystem, which a visitor
+        // cannot open. Name the file, and point the report line at the download.
+        text = text.replace(/\/work\//g, "")
+                   .replace(/report(\s+)report\.html/, "report$1below, as a download");
         out.innerHTML = colour(text);
+        if (code !== 0) {
+          // A file that is not a capture is a failure, not a scan with no findings:
+          // saying "finished" over exit 2 is the kind of green light this tool exists
+          // to refuse.
+          var reason = (text.split("\n").filter(function(l){ return /^sakshi:/.test(l); })[0] || "").trim();
+          statusEl.textContent = "that file did not scan: " + (reason || "exit " + code);
+          statusEl.className = "status failed";
+          verdictEl.className = "verdict";
+          document.getElementById("dl").className = "dl";
+          runBtn.disabled = false;
+          return;
+        }
         showVerdict(text);
         offerReport();
         statusEl.textContent = "scan finished - " + (label || name);
