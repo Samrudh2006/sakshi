@@ -81,6 +81,9 @@ def main() -> int:
     if 'localStorage.getItem("theme")' not in html:
         failures.append("docs/console.html does not read the stored theme: a visitor who "
                         "chose dark on the landing page gets a light console")
+    if 'cache: "no-cache"' not in html:
+        failures.append("docs/console.html fetches the engine without revalidating: after a "
+                        "push the page can run a stale copy for minutes")
     if "ensureEngine" not in html:
         failures.append("docs/console.html has no on-demand engine path")
     if "code !== 0" not in html:

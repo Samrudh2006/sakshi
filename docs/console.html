@@ -124,7 +124,11 @@ footer{border-top:1px solid var(--line);padding:16px 0 40px;font-family:var(--mo
       pyodide = await loadPyodide();
       pyodide.FS.mkdirTree("/sakshi"); pyodide.FS.mkdirTree("/work");
       for (var i = 0; i < FILES.length; i++) {
-        var res = await fetch(ENGINE_BASE + FILES[i]);
+        // Revalidate rather than trust the CDN's five-minute cache: the page and the
+        // engine ship from the same repository, so after a push the console must run
+        // the code that is on main, not the copy an edge node still holds. Unchanged
+        // files come back as a cheap 304.
+        var res = await fetch(ENGINE_BASE + FILES[i], {cache: "no-cache"});
         if (!res.ok) throw new Error("cannot fetch " + ENGINE_BASE + FILES[i]);
         pyodide.FS.writeFile("/sakshi/" + FILES[i], await res.text());
       }
