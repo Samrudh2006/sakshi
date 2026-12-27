@@ -28,6 +28,10 @@ jobs:
           git config user.email "samrudhdwivedula12@gmail.com"
       - name: Unit tests
         run: python -m unittest discover -s tests -v
+      - name: the checkout git calls clean is the checkout on disk
+        # Runs on every OS on purpose: a Windows runner checks out with
+        # core.autocrlf=true, which is the case that broke this guard elsewhere.
+        run: python scripts/check_worktree_matches_index.py
       - name: Run the CLI on a real capture
         shell: bash
         run: |
