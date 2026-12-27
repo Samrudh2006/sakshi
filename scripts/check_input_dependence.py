@@ -1,0 +1,119 @@
+#!/usr/bin/env python3
+"""The result has to be a function of the input, and the page has to accept one.
+
+Two claims are checked here, because either one failing makes the tool a demo:
+
+1. Different captures produce different results. The two captures carried in
+   docs/console.html and a third real capture from tests/fixtures are each run
+   through the shipped code, and the runs must disagree on packets, on the
+   coverage split and on the findings. If two different files produce the same
+   numbers, something upstream is fixed rather than measured.
+
+2. The console page takes the visitor's own file. A page that only replays its
+   own samples is a screenshot with a button: it must carry a file input and a
+   drop handler, and it must not claim dropping is unsupported.
+
+    python3 scripts/check_input_dependence.py
+
+Exits non-zero on either failure, and prints the numbers it compared so a run
+that passes still shows what the result was a function of.
+"""
+
+from __future__ import annotations
+
+import base64
+import json
+import os
+import re
+import subprocess
+import sys
+import tempfile
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+CONSOLE = os.path.join(ROOT, "docs", "console.html")
+THIRD = os.path.join(ROOT, "tests", "fixtures", "modbus-write.pcap")
+
+
+def samples() -> dict:
+    """The captures the page carries, decoded out of its own source."""
+    html = open(CONSOLE, encoding="utf-8").read()
+    match = re.search(r"var SAMPLES = (\{.*?\});", html, re.S)
+    if not match:
+        raise SystemExit("docs/console.html no longer declares SAMPLES")
+    return json.loads(match.group(1))
+
+
+def scan(path: str, workdir: str) -> dict:
+    out = os.path.join(workdir, "report.json")
+    proc = subprocess.run(
+        [sys.executable, "-m", "sakshi", "scan", path, "-o", os.path.join(workdir, "r.html"),
+         "--json", out, "-q"],
+        cwd=ROOT, capture_output=True, text=True)
+    if proc.returncode != 0:
+        raise SystemExit("scan failed on %s:\n%s" % (path, proc.stderr[-2000:]))
+    return json.load(open(out, encoding="utf-8"))
+
+
+def verdict(data: dict) -> dict:
+    classes = data["coverage"]["classes"]
+    return {
+        "packets": data["summary"]["packets"],
+        "inspected": classes["inspected"]["percent"],
+        "unread": classes["unread"]["percent"],
+        "encrypted": classes["encrypted"]["percent"],
+        "reconciled": data["coverage"]["reconciled"],
+        "findings": tuple(f["title"] for f in data["findings"]),
+    }
+
+
+def main() -> int:
+    failures = []
+
+    html = open(CONSOLE, encoding="utf-8").read()
+    if '<input type="file"' not in html:
+        failures.append("docs/console.html has no file input: a visitor cannot supply a capture")
+    if 'addEventListener("drop"' not in html:
+        failures.append("docs/console.html has no drop handler")
+    if "not wired up" in html:
+        failures.append("docs/console.html still says dropping a file is not wired up")
+
+    workdir = tempfile.mkdtemp()
+    runs = {}
+    for name, b64 in samples().items():
+        path = os.path.join(workdir, name + ".pcap")
+        with open(path, "wb") as fh:
+            fh.write(base64.b64decode(b64))
+        runs[name] = verdict(scan(path, workdir))
+    if os.path.exists(THIRD):
+        runs[os.path.basename(THIRD)] = verdict(scan(THIRD, workdir))
+
+    for name, v in runs.items():
+        print("%-26s %4d packets  inspected %5.2f%%  unread %5.2f%%  reconciled %-3s  %d findings"
+              % (name, v["packets"], v["inspected"], v["unread"],
+                 "yes" if v["reconciled"] else "NO", len(v["findings"])))
+
+    if len(runs) < 2:
+        failures.append("fewer than two inputs were available to compare")
+    else:
+        names = list(runs)
+        for i in range(len(names)):
+            for j in range(i + 1, len(names)):
+                a, b = runs[names[i]], runs[names[j]]
+                same = [k for k in ("packets", "inspected", "unread", "findings") if a[k] == b[k]]
+                if len(same) >= 2:
+                    failures.append("%s and %s agree on %s: the result does not follow the input"
+                                    % (names[i], names[j], ", ".join(same)))
+    for name, v in runs.items():
+        if not v["reconciled"]:
+            failures.append("%s did not reconcile" % name)
+
+    if failures:
+        for line in failures:
+            print("FAIL %s" % line)
+        return 1
+    print("ok   every input produced its own result, and the page accepts a visitor's file")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
