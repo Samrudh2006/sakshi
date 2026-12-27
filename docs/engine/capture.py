@@ -1,0 +1,286 @@
+"""Capture readers for pcap and pcapng, with full byte accounting.
+
+The reader is deliberately pedantic: every byte of the file is either a
+container byte (global header, block header, record header), a packet byte,
+or a byte it could not place - and the last kind is reported, never ignored.
+"""
+
+import os
+import struct
+
+PCAP_MAGIC_LE = 0xA1B2C3D4
+PCAP_MAGIC_BE = 0xD4C3B2A1
+PCAP_MAGIC_NS_LE = 0xA1B23C4D
+PCAP_MAGIC_NS_BE = 0x4D3CB2A1
+PCAPNG_MAGIC = 0x0A0D0D0A
+
+LINKTYPE_NAMES = {
+    0: "NULL",
+    1: "ETHERNET",
+    8: "SLIP",
+    9: "PPP",
+    12: "RAW_IP",
+    101: "RAW_IP_ALT",
+    105: "IEEE802_11",
+    113: "LINUX_SLL",
+    127: "IEEE802_11_RADIOTAP",
+    228: "IPV4",
+    229: "IPV6",
+    276: "LINUX_SLL2",
+}
+
+
+class Packet(object):
+    __slots__ = ("index", "ts", "caplen", "origlen", "linktype", "data", "offset")
+
+    def __init__(self, index, ts, caplen, origlen, linktype, data, offset):
+        self.index = index
+        self.ts = ts
+        self.caplen = caplen
+        self.origlen = origlen
+        self.linktype = linktype
+        self.data = data
+        self.offset = offset
+
+    @property
+    def missing_bytes(self):
+        """Bytes the capture did not store because the snaplen was short."""
+        return max(0, self.origlen - self.caplen)
+
+
+class CaptureStats(object):
+    """Everything the reader learned about the file container itself."""
+
+    def __init__(self, path, size):
+        self.path = path
+        self.file_size = size
+        self.format = "unknown"
+        self.linktypes = {}
+        self.packets = 0
+        self.packet_bytes = 0          # sum of caplen
+        self.missing_wire_bytes = 0    # sum of (origlen - caplen)
+        self.container_bytes = 0       # headers, block headers, padding
+        self.unknown_block_bytes = 0   # pcapng blocks we skipped
+        self.trailing_bytes = 0        # bytes after the last complete record
+        self.errors = []               # (offset, reason, bytes_lost)
+        self.error_bytes = 0
+        self.first_ts = None
+        self.last_ts = None
+        self.interfaces = {}
+
+    def note_error(self, offset, reason, lost):
+        self.errors.append((offset, reason, lost))
+        self.error_bytes += lost
+
+    @property
+    def reconciled(self):
+        return (self.container_bytes + self.unknown_block_bytes +
+                self.packet_bytes + self.trailing_bytes + self.error_bytes)
+
+    def reconciliation_delta(self):
+        return self.file_size - self.reconciled
+
+    def to_dict(self):
+        return {
+            "path": os.path.basename(self.path),
+            "file_size": self.file_size,
+            "format": self.format,
+            "linktypes": {LINKTYPE_NAMES.get(k, str(k)): v for k, v in self.linktypes.items()},
+            "packets": self.packets,
+            "packet_bytes": self.packet_bytes,
+            "missing_wire_bytes": self.missing_wire_bytes,
+            "container_bytes": self.container_bytes,
+            "unknown_block_bytes": self.unknown_block_bytes,
+            "trailing_bytes": self.trailing_bytes,
+            "error_bytes": self.error_bytes,
+            "errors": [{"offset": o, "reason": r, "bytes": b} for o, r, b in self.errors[:50]],
+            "reconciliation_delta": self.reconciliation_delta(),
+            "first_ts": self.first_ts,
+            "last_ts": self.last_ts,
+            "interfaces": self.interfaces,
+        }
+
+
+def _read_pcap(fh, stats):
+    header = fh.read(24)
+    if len(header) < 24:
+        stats.note_error(0, "file is shorter than a pcap global header", len(header))
+        return
+    magic = struct.unpack("<I", header[:4])[0]
+    if magic in (PCAP_MAGIC_LE, PCAP_MAGIC_NS_LE):
+        endian, nano = "<", magic == PCAP_MAGIC_NS_LE
+    elif magic in (PCAP_MAGIC_BE, PCAP_MAGIC_NS_BE):
+        endian, nano = ">", magic == PCAP_MAGIC_NS_BE
+    else:
+        stats.note_error(0, "not a pcap or pcapng file (magic 0x%08x)" % magic, 0)
+        stats.trailing_bytes += len(fh.read())
+        return
+    try:
+        _, _, _, _, snaplen, network = struct.unpack(endian + "HHiIII", header[4:24])
+    except struct.error:
+        stats.note_error(0, "pcap global header malformed", 24)
+        return
+    stats.format = "pcap (nanosecond)" if nano else "pcap (microsecond)"
+    stats.container_bytes += 24
+    stats.linktypes[network] = 0
+    stats.interfaces[0] = {"linktype": network, "snaplen": snaplen}
+    offset = 24
+    index = 0
+    rec_hdr = struct.Struct(endian + "IIII")
+    while True:
+        raw = fh.read(16)
+        if len(raw) == 0:
+            break
+        if len(raw) < 16:
+            stats.trailing_bytes += len(raw)
+            stats.note_error(offset, "trailing bytes: incomplete record header", 0)
+            break
+        ts_sec, ts_frac, caplen, origlen = rec_hdr.unpack(raw)
+        if caplen > 262144 * 4:
+            stats.trailing_bytes += len(raw) + len(fh.read())
+            stats.note_error(offset, "record header claims %d bytes; the rest of the file is unread" % caplen, 0)
+            break
+        data = fh.read(caplen)
+        if len(data) < caplen:
+            stats.trailing_bytes += len(raw) + len(data)
+            stats.note_error(offset, "truncated packet record (%d of %d bytes present)" % (len(data), caplen), 0)
+            break
+        stats.container_bytes += 16
+        stats.packet_bytes += caplen
+        stats.missing_wire_bytes += max(0, origlen - caplen)
+        stats.linktypes[network] = stats.linktypes.get(network, 0) + 1
+        ts = ts_sec + (ts_frac / 1e9 if nano else ts_frac / 1e6)
+        if stats.first_ts is None:
+            stats.first_ts = ts
+        stats.last_ts = ts
+        yield Packet(index, ts, caplen, origlen, network, memoryview(data), offset)
+        index += 1
+        offset += 16 + caplen
+        stats.packets += 1
+
+
+class _NgInterface(object):
+    def __init__(self):
+        self.linktype = 1
+        self.snaplen = 0
+        self.tsresol = 6
+        self.tsoffset = 0
+
+
+def _ng_ts(iface, ts_high, ts_low):
+    value = (ts_high << 32) | ts_low
+    # tsresol is a power of ten (or two, when the high bit is set).
+    if iface.tsresol & 0x80:
+        units = 2 ** (iface.tsresol & 0x7F)
+        return value / float(units)
+    units = 10 ** iface.tsresol
+    return value / float(units)
+
+
+def _read_pcapng(fh, stats):
+    stats.format = "pcapng"
+    offset = 0
+    index = 0
+    interfaces = []
+    while True:
+        head = fh.read(8)
+        if len(head) == 0:
+            break
+        if len(head) < 8:
+            stats.trailing_bytes += len(head)
+            stats.note_error(offset, "trailing bytes: incomplete block header", 0)
+            break
+        btype, blen = struct.unpack("<II", head)
+        if blen < 12 or blen > 64 * 1024 * 1024:
+            stats.trailing_bytes += len(head) + len(fh.read())
+            stats.note_error(offset, "block length %d is not plausible; the rest of the file is unread" % blen, 0)
+            break
+        body = fh.read(blen - 8)
+        if len(body) < blen - 8:
+            stats.trailing_bytes += len(head) + len(body)
+            stats.note_error(offset, "truncated block (%d of %d bytes present)" % (len(body) + 8, blen), 0)
+            break
+        # Everything in a block that is not packet bytes is container bytes:
+        # block header, trailer, padding and options. This is exact.
+        block_packet_bytes = 0
+        inner = body[:-4] if len(body) >= 4 else b""
+        if btype == 0x0A0D0D0A:
+            pass  # section header block, nothing to record beyond its bytes
+        elif btype == 0x00000001:  # interface description
+            iface = _NgInterface()
+            if len(inner) >= 8:
+                iface.linktype = struct.unpack("<H", inner[0:2])[0]
+                iface.snaplen = struct.unpack("<I", inner[4:8])[0]
+            pos = 8
+            while pos + 4 <= len(inner):
+                code, olen = struct.unpack("<HH", inner[pos:pos + 4])
+                val = inner[pos + 4:pos + 4 + olen]
+                if code == 0:
+                    break
+                if code == 9 and olen >= 1:
+                    iface.tsresol = val[0]
+                elif code == 14 and olen >= 8:
+                    iface.tsoffset = struct.unpack("<q", val[:8])[0]
+                pos += 4 + olen + ((4 - (olen % 4)) % 4)
+            interfaces.append(iface)
+            stats.interfaces[len(interfaces) - 1] = {"linktype": iface.linktype,
+                                                    "snaplen": iface.snaplen,
+                                                    "tsresol": iface.tsresol}
+        elif btype == 0x00000006:  # enhanced packet block
+            if len(inner) < 20:
+                stats.unknown_block_bytes += blen
+                stats.note_error(offset, "enhanced packet block shorter than its fixed fields", 0)
+                continue
+            iface_id, ts_high, ts_low, caplen, origlen = struct.unpack("<IIIII", inner[0:20])
+            data = inner[20:20 + caplen]
+            iface = interfaces[iface_id] if iface_id < len(interfaces) else (interfaces[0] if interfaces else _NgInterface())
+            stats.packet_bytes += len(data)
+            block_packet_bytes = len(data)
+            stats.missing_wire_bytes += max(0, origlen - len(data))
+            stats.linktypes[iface.linktype] = stats.linktypes.get(iface.linktype, 0) + 1
+            ts = _ng_ts(iface, ts_high, ts_low) + iface.tsoffset
+            if stats.first_ts is None:
+                stats.first_ts = ts
+            stats.last_ts = ts
+            stats.packets += 1
+            yield Packet(index, ts, len(data), origlen, iface.linktype, memoryview(data), offset)
+            index += 1
+        elif btype == 0x00000003:  # simple packet block
+            if len(inner) >= 4:
+                origlen = struct.unpack("<I", inner[0:4])[0]
+                iface = interfaces[0] if interfaces else _NgInterface()
+                caplen = min(origlen, iface.snaplen or origlen, len(inner) - 4)
+                data = inner[4:4 + caplen]
+                stats.packet_bytes += len(data)
+                block_packet_bytes = len(data)
+                stats.missing_wire_bytes += max(0, origlen - len(data))
+                stats.linktypes[iface.linktype] = stats.linktypes.get(iface.linktype, 0) + 1
+                stats.packets += 1
+                yield Packet(index, 0.0, len(data), origlen, iface.linktype, memoryview(data), offset)
+                index += 1
+        else:
+            # Unknown or non-packet block: counted, named, and reported.
+            stats.unknown_block_bytes += blen
+            stats.note_error(offset, "skipped pcapng block type 0x%08x" % btype, 0)
+        stats.container_bytes += blen - block_packet_bytes
+        offset += blen
+
+
+def read_capture(path, stats=None):
+    """Yield Packet objects, filling in a CaptureStats as it goes."""
+    if stats is None:
+        stats = CaptureStats(path, os.path.getsize(path))
+    with open(path, "rb") as fh:
+        magic_bytes = fh.read(4)
+        fh.seek(0)
+        if len(magic_bytes) < 4:
+            stats.note_error(0, "file shorter than a capture header", len(magic_bytes))
+            return stats, iter(())
+        magic = struct.unpack("<I", magic_bytes)[0]
+        if magic == PCAPNG_MAGIC:
+            gen = _read_pcapng(fh, stats)
+        else:
+            gen = _read_pcap(fh, stats)
+        for pkt in gen:
+            yield pkt
+    return stats
