@@ -179,6 +179,10 @@ footer{border-top:1px solid var(--line);padding:16px 0 40px;font-family:var(--mo
           "buf.getvalue() + ('\\nexit %d' % code)"
         ].join("\n"));
         timing.textContent = Math.round(performance.now() - started) + " ms in this tab";
+        // The CLI prints the path it wrote inside the runtime's filesystem, which a
+        // visitor cannot open. Point at the download instead of at /work.
+        text = text.replace(/report(\s+)\/work\/report\.html/,
+                            "report$1below, as a download");
         out.innerHTML = colour(text);
         showVerdict(text);
         offerReport();
