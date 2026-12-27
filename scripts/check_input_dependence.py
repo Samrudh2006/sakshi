@@ -74,6 +74,12 @@ def main() -> int:
         failures.append("docs/console.html has no file input: a visitor cannot supply a capture")
     if 'addEventListener("drop"' not in html:
         failures.append("docs/console.html has no drop handler")
+    import re as _re
+    if _re.search(r"^\s*boot\(\);\s*$", html, _re.M):
+        failures.append("docs/console.html boots the Python runtime on load: a reader who "
+                        "does not scan pays 5.4 MB for it")
+    if "ensureEngine" not in html:
+        failures.append("docs/console.html has no on-demand engine path")
     if "code !== 0" not in html:
         failures.append("docs/console.html has no failure path: a file that is not a capture "
                         "would report a finished scan")

@@ -54,11 +54,11 @@ footer{border-top:1px solid var(--line);padding:16px 0 40px;font-family:var(--mo
 <main class="wrap">
 <h1>Scan a capture in this tab</h1>
 <p class="lede">The same package that ships in the repository, loaded into Pyodide and run here. Drop your own <span class="mono">.pcap</span> or <span class="mono">.pcapng</span> below, or pick one of the two captures carried in this page, and read the accounting for that file: how much of it was inspected, how much was unread and why, and whether every byte reconciles. The scan runs here, in this tab, on the bytes you gave it. Nothing is uploaded.</p>
-<span class="status" id="status">loading the engine...</span>
+<span class="status" id="status">the engine loads when you first use it (~10 MB, then cached)</span>
 <div class="controls">
 <select id="sample"><option value="unknown-c2">unknown-c2.pcap &middot; 146 packets, mostly unreadable headers</option><option value="http-injection">http-injection.pcap &middot; 155 packets with HTTP and a wire gap</option></select>
 <button class="primary" id="run" disabled>Run the scan</button>
-<span class="hint" id="hint">first load fetches the Python runtime (~10 MB), then it is cached</span>
+<span class="hint" id="hint">nothing loads until you run a scan, then the runtime is fetched once and cached</span>
 </div>
 <div class="drop" id="drop" tabindex="0" role="button" aria-label="Choose a capture file to scan in this tab">
   <b>Scan your own capture</b> &middot; drop a file here, or <span class="pick">choose one</span>. Every number below is computed from that file by the package in the repository.
@@ -69,7 +69,7 @@ footer{border-top:1px solid var(--line);padding:16px 0 40px;font-family:var(--mo
 <p class="lede" id="unread-note"><b>Read the unread share before the finding count.</b> Unread bytes are bytes no parser reached, so the findings are about the part of the capture that was read and say nothing about the rest. Open the same capture in Wireshark before you treat a low finding count as a clean capture.</p>
 <div class="term"><div class="bar"><span id="cmd">sakshi scan unknown-c2.pcap</span><span style="margin-left:auto" id="timing"></span></div><pre id="out">waiting for the engine...</pre></div>
 <p class="dl" id="dl"><a id="dllink" download="sakshi-report.html">download the report for this capture</a> &middot; written by the same run, one self-contained page</p>
-<div class="limits"><h3>What this page cannot do</h3><ul><li>The capture is read in the tab, so the ceiling is browser memory: a few tens of MB. Larger captures are command-line work, and the page says so rather than failing quietly.</li><li>Captures are read in the tab, so large ones are limited by browser memory; the million-packet corpora are command-line work.</li><li>The runtime is fetched on first load from a CDN. Offline, the page does not start.</li></ul></div>
+<div class="limits"><h3>What this page cannot do</h3><ul><li>The capture is read in the tab, so the ceiling is browser memory: the page refuses anything over 60 MB and names the command line instead, rather than failing quietly.</li><li>The runtime is fetched from a CDN the first time you run a scan, not when the page loads. Offline, the page still reads and the scan cannot start.</li></ul></div>
 </main>
 <footer><div class="wrap">sakshi &middot; the analyser above is the repository's own package, fetched from main at run time</div></footer>
 <script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"></script>
@@ -97,6 +97,17 @@ footer{border-top:1px solid var(--line);padding:16px 0 40px;font-family:var(--mo
     }).join("\n");
   }
   function bytesToFs(name, b64){ pyodide.FS.writeFile("/work/" + name, Uint8Array.from(atob(b64), function(c){ return c.charCodeAt(0); })); }
+  // The runtime is 5.4 MB of Pyodide. A reader who only wants to know what the page
+  // does should not pay for it, so nothing is fetched until the visitor shows intent:
+  // a drag, a click on the picker, a chosen file, or Run.
+  var bootPromise = null;
+  function ensureEngine(){
+    if (bootPromise) return bootPromise;
+    statusEl.textContent = "loading the engine (~10 MB, first use only)...";
+    statusEl.className = "status";
+    bootPromise = boot();
+    return bootPromise;
+  }
   async function boot(){
     try {
       pyodide = await loadPyodide();
@@ -114,6 +125,7 @@ footer{border-top:1px solid var(--line);padding:16px 0 40px;font-family:var(--mo
       runBtn.disabled = false;
       out.textContent = "ready. press Run the scan.";
     } catch (err) {
+      bootPromise = null;  // a later attempt may succeed; do not cache a failure
       statusEl.textContent = "the engine did not load: " + (err && err.message || err);
       statusEl.className = "status failed";
       out.textContent = String(err && err.stack || err);
@@ -157,7 +169,7 @@ footer{border-top:1px solid var(--line);padding:16px 0 40px;font-family:var(--mo
     }
   }
   function runScan(name, label){
-    if (!pyodide) return;
+    if (!pyodide) { ensureEngine().then(function(){ runScan(name, label); }); return; }
     currentName = name;
     cmdEl.textContent = "sakshi scan " + name;
     runBtn.disabled = true;
@@ -215,7 +227,9 @@ footer{border-top:1px solid var(--line);padding:16px 0 40px;font-family:var(--mo
     runScan(/\.(pcap|pcapng|cap)$/i.test(v) ? v : v + ".pcap");
   });
   async function scanFile(file){
-    if (!file || !pyodide) return;
+    if (!file) return;
+    if (!pyodide) await ensureEngine();
+    if (!pyodide) return;
     var limit = 60 * 1024 * 1024;
     if (file.size > limit) {
       statusEl.textContent = "that file is " + (file.size / 1048576).toFixed(1) + " MB; this tab scans up to 60 MB. Use the command line for it: sakshi scan " + safeName(file.name);
@@ -255,7 +269,12 @@ footer{border-top:1px solid var(--line);padding:16px 0 40px;font-family:var(--mo
   // A capture dropped anywhere on the page goes to the same path.
   window.addEventListener("dragover", function(e){ e.preventDefault(); });
   window.addEventListener("drop", function(e){ e.preventDefault(); if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]) scanFile(e.dataTransfer.files[0]); });
-  boot();
+  runBtn.disabled = false;
+  dropEl.addEventListener("pointerdown", ensureEngine);
+  dropEl.addEventListener("dragenter", ensureEngine);
+  dropEl.addEventListener("keydown", ensureEngine);
+  sel.addEventListener("change", ensureEngine);
+  fileEl.addEventListener("change", ensureEngine);
 })();
 </script>
 </body>
