@@ -1,0 +1,102 @@
+#!/usr/bin/env python3
+"""A file git calls clean must be the file git holds.
+
+Git decides a file is unchanged from its stat cache: same size, same ctime, same
+mtime, and it does not read the bytes. A file edited in place without changing its
+size, with its timestamps restored, therefore looks unmodified, and `git add -A` or
+`git add <path>` records the old blob. The commit message then describes a change the
+commit does not contain, and every guard run from the working tree passes, because
+the working tree is the one place the omission cannot be seen.
+
+So: take every tracked file git reports as unmodified, hash it, and compare it with
+the blob the index holds. A file with an edit you can see in `git status` is not a
+surprise - it is work in progress - so only the files git calls clean are hashed. Two
+minutes of hashing for a class of error that is invisible otherwise.
+
+    python3 scripts/check_worktree_matches_index.py
+"""
+
+from __future__ import annotations
+
+import hashlib
+import os
+import subprocess
+import sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+def blob_hash(data: bytes) -> str:
+    """The hash git gives a blob: sha1 over "blob <len>\\0" followed by the bytes."""
+    digest = hashlib.sha1()
+    digest.update(b"blob %d\0" % len(data))
+    digest.update(data)
+    return digest.hexdigest()
+
+
+def index_entries() -> dict:
+    """path -> blob sha, for every file the index tracks."""
+    out = subprocess.run(["git", "-C", ROOT, "ls-files", "-s", "-z"],
+                         capture_output=True, text=True)
+    if out.returncode != 0:
+        raise SystemExit("git ls-files failed: %s" % out.stderr.strip())
+    entries = {}
+    for record in out.stdout.split("\0"):
+        if not record:
+            continue
+        meta, path = record.split("\t", 1)
+        parts = meta.split()
+        if len(parts) >= 2 and parts[2] == "0":   # stage 0: no merge conflict
+            entries[path] = parts[1]
+    return entries
+
+
+def dirty_paths() -> set:
+    """Paths git itself reports as changed, staged, or untracked.
+
+    Those are edits somebody can see. The hazard is the opposite: a file git calls
+    clean whose bytes differ from the blob, which is what the stat cache produces.
+    """
+    out = subprocess.run(["git", "-C", ROOT, "status", "--porcelain", "-z"],
+                         capture_output=True, text=True)
+    dirty = set()
+    for record in out.stdout.split("\0"):
+        if len(record) > 3:
+            dirty.add(record[3:])
+    return dirty
+
+
+def main() -> int:
+    entries = index_entries()
+    dirty = dirty_paths()
+    missing, differing = [], []
+    for path, sha in sorted(entries.items()):
+        if path in dirty:
+            continue
+        full = os.path.join(ROOT, path)
+        if not os.path.exists(full):
+            missing.append(path)
+            continue
+        with open(full, "rb") as fh:
+            data = fh.read()
+        if blob_hash(data) != sha:
+            differing.append(path)
+    if differing:
+        for path in differing:
+            print("FAIL %s differs from the blob in the index: git may call it unmodified "
+                  "from its stat cache, so a commit can omit this change" % path)
+    if missing:
+        for path in missing:
+            print("FAIL %s is tracked but not on disk" % path)
+    if differing or missing:
+        print("%d of %d tracked files do not match the index" % (len(differing) + len(missing),
+                                                                 len(entries)))
+        return 1
+    checked = len(entries) - len([p for p in entries if p in dirty])
+    print("all %d tracked files git calls clean match the blobs the index holds "
+          "(%d with visible edits skipped)" % (checked, len(entries) - checked))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -81,6 +81,8 @@ jobs:
           python scripts/check_commit_identity.py
           python scripts/check_cited_sources.py
           python scripts/check_assets.py
+      - name: a file git calls clean is the file git holds
+        run: python scripts/check_worktree_matches_index.py
       - name: both test runners must collect the same tests
         run: |
           python -m pip install pytest
