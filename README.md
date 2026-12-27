@@ -18,7 +18,7 @@ account of every byte the tool could *not* read. Every finding cites the packets
 
 ### Try it now
 
-**<https://samrudh2006.github.io/sakshi/>** - the analyser runs in the tab on two real captures carried inside the page. Drop one in, read the ranked findings, and read the coverage box that says what the tool could not read. No install, no account, no key.
+**<https://samrudh2006.github.io/sakshi/>** - the analyser runs in the tab. Drop your own `.pcap` or `.pcapng` on the console and every number on the page is computed from your bytes; two real captures are carried in the page if you have none to hand. No install, no account, no key.
 
 ### Screenshots
 

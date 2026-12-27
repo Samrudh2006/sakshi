@@ -25,6 +25,14 @@ select,button{font-family:var(--mono);font-size:14px;padding:9px 12px;border:1px
 button.primary{background:var(--ink);border-color:var(--ink);color:#fffdf8;font-weight:600}
 button:disabled{opacity:.45;cursor:default}
 .hint{font-family:var(--mono);font-size:12px;color:var(--muted)}
+.drop{border:1.5px dashed var(--line2);border-radius:5px;padding:16px 18px;margin:6px 0 0;background:rgba(20,20,16,.025);cursor:pointer;font-size:15px;color:var(--soft)}
+.drop.over{border-color:rgba(31,107,79,.65);background:rgba(31,107,79,.06)}
+.drop b{color:var(--ink)}
+.drop .pick{border-bottom:1px solid var(--line2)}
+.drop .hint{display:block;margin-top:6px}
+.dl{display:none;margin:0 0 34px;font-family:var(--mono);font-size:12.5px}
+.dl.on{display:block}
+.dl a{color:var(--hot);border-bottom:1px solid rgba(155,44,34,.4);text-decoration:none}
 .verdict{display:none;flex-wrap:wrap;gap:26px;border:1px solid var(--line);border-radius:3px;background:#fffdf8;padding:14px 16px;margin:14px 0}
 .verdict.on{display:flex}
 .verdict b{display:block;font-family:var(--mono);font-size:22px;letter-spacing:-.02em}
@@ -45,17 +53,23 @@ footer{border-top:1px solid var(--line);padding:16px 0 40px;font-family:var(--mo
 <header><div class="wrap hrow"><a class="brand" href="./index.html">sakshi</a><a class="back" href="./index.html">&larr; back to the page</a></div></header>
 <main class="wrap">
 <h1>Scan a capture in this tab</h1>
-<p class="lede">The same package that ships in the repository, loaded into Pyodide and run here. Two real captures are carried inside this page; pick one, press run, and read the accounting: how much of the capture was inspected, how much was unread and why, and whether every byte reconciles. Nothing is uploaded.</p>
+<p class="lede">The same package that ships in the repository, loaded into Pyodide and run here. Drop your own <span class="mono">.pcap</span> or <span class="mono">.pcapng</span> below, or pick one of the two captures carried in this page, and read the accounting for that file: how much of it was inspected, how much was unread and why, and whether every byte reconciles. The scan runs here, in this tab, on the bytes you gave it. Nothing is uploaded.</p>
 <span class="status" id="status">loading the engine...</span>
 <div class="controls">
 <select id="sample"><option value="unknown-c2">unknown-c2.pcap &middot; 146 packets, mostly unreadable headers</option><option value="http-injection">http-injection.pcap &middot; 155 packets with HTTP and a wire gap</option></select>
 <button class="primary" id="run" disabled>Run the scan</button>
 <span class="hint" id="hint">first load fetches the Python runtime (~10 MB), then it is cached</span>
 </div>
+<div class="drop" id="drop" tabindex="0" role="button" aria-label="Choose a capture file to scan in this tab">
+  <b>Scan your own capture</b> &middot; drop a file here, or <span class="pick">choose one</span>. Every number below is computed from that file by the package in the repository.
+  <span class="hint" id="filehint">read in this tab, never uploaded; a few tens of MB is the practical ceiling</span>
+  <input type="file" id="file" accept=".pcap,.pcapng,.cap,application/vnd.tcpdump.pcap" hidden>
+</div>
 <div class="verdict" id="verdict"></div>
 <p class="lede" id="unread-note"><b>Read the unread share before the finding count.</b> Unread bytes are bytes no parser reached, so the findings are about the part of the capture that was read and say nothing about the rest. Open the same capture in Wireshark before you treat a low finding count as a clean capture.</p>
 <div class="term"><div class="bar"><span id="cmd">sakshi scan unknown-c2.pcap</span><span style="margin-left:auto" id="timing"></span></div><pre id="out">waiting for the engine...</pre></div>
-<div class="limits"><h3>What this page cannot do</h3><ul><li>It reads the two captures carried in this page. Dropping your own file is not wired up here.</li><li>Captures are read in the tab, so large ones are limited by browser memory; the million-packet corpora are command-line work.</li><li>The runtime is fetched on first load from a CDN. Offline, the page does not start.</li></ul></div>
+<p class="dl" id="dl"><a id="dllink" download="sakshi-report.html">download the report for this capture</a> &middot; written by the same run, one self-contained page</p>
+<div class="limits"><h3>What this page cannot do</h3><ul><li>The capture is read in the tab, so the ceiling is browser memory: a few tens of MB. Larger captures are command-line work, and the page says so rather than failing quietly.</li><li>Captures are read in the tab, so large ones are limited by browser memory; the million-packet corpora are command-line work.</li><li>The runtime is fetched on first load from a CDN. Offline, the page does not start.</li></ul></div>
 </main>
 <footer><div class="wrap">sakshi &middot; the analyser above is the repository's own package, fetched from main at run time</div></footer>
 <script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"></script>
@@ -69,6 +83,7 @@ footer{border-top:1px solid var(--line);padding:16px 0 40px;font-family:var(--mo
   var ENGINE_BASE = "https://raw.githubusercontent.com/Samrudh2006/sakshi/main/sakshi/";
   var statusEl = document.getElementById("status"), out = document.getElementById("out");
   var runBtn = document.getElementById("run"), sel = document.getElementById("sample");
+  var dropEl = document.getElementById("drop"), fileEl = document.getElementById("file");
   var verdictEl = document.getElementById("verdict"), cmdEl = document.getElementById("cmd"), timing = document.getElementById("timing");
   var pyodide = null;
   function esc(s){ return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
@@ -119,19 +134,42 @@ footer{border-top:1px solid var(--line);padding:16px 0 40px;font-family:var(--mo
     verdictEl.innerHTML = html;
     verdictEl.className = "verdict on";
   }
-  runBtn.addEventListener("click", function(){
+  // One scan path, whatever the input: the picker's samples and a dropped file
+  // both land as bytes in the runtime's filesystem and go through the package's
+  // own cli.main. Nothing here decides a result; the file does.
+  var currentName = "capture.pcap";
+  function safeName(n){
+    var base = String(n || "").replace(/[^A-Za-z0-9._-]/g, "_").replace(/^[._]+/, "");
+    if (!base) base = "capture";
+    if (!/\.(pcap|pcapng|cap)$/i.test(base)) base += ".pcap";
+    return base.slice(-80);
+  }
+  function offerReport(){
+    try {
+      var bytes = pyodide.FS.readFile("/work/report.html");
+      var link = document.getElementById("dllink");
+      if (link.href && link.href.indexOf("blob:") === 0) URL.revokeObjectURL(link.href);
+      link.href = URL.createObjectURL(new Blob([bytes], {type: "text/html"}));
+      link.setAttribute("download", "sakshi-report-" + currentName.replace(/\.(pcap|pcapng|cap)$/i, "") + ".html");
+      document.getElementById("dl").className = "dl on";
+    } catch (err) {
+      document.getElementById("dl").className = "dl";
+    }
+  }
+  function runScan(name, label){
     if (!pyodide) return;
-    var name = sel.value;
-    cmdEl.textContent = "sakshi scan " + name + ".pcap";
+    currentName = name;
+    cmdEl.textContent = "sakshi scan " + name;
     runBtn.disabled = true;
-    statusEl.textContent = "scanning...";
+    statusEl.textContent = "scanning " + (label || name) + "...";
     statusEl.className = "status";
     out.textContent = "";
     verdictEl.className = "verdict";
+    document.getElementById("dl").className = "dl";
     var started = performance.now();
     setTimeout(function(){
       try {
-        pyodide.globals.set("cap", "/work/" + name + ".pcap");
+        pyodide.globals.set("cap", "/work/" + name);
         var text = pyodide.runPython([
           "import io, contextlib",
           "from sakshi import cli",
@@ -143,7 +181,8 @@ footer{border-top:1px solid var(--line);padding:16px 0 40px;font-family:var(--mo
         timing.textContent = Math.round(performance.now() - started) + " ms in this tab";
         out.innerHTML = colour(text);
         showVerdict(text);
-        statusEl.textContent = "scan finished";
+        offerReport();
+        statusEl.textContent = "scan finished - " + (label || name);
         statusEl.className = "status ready";
       } catch (err) {
         out.textContent = String(err && err.stack || err);
@@ -152,7 +191,52 @@ footer{border-top:1px solid var(--line);padding:16px 0 40px;font-family:var(--mo
       }
       runBtn.disabled = false;
     }, 30);
+  }
+  runBtn.addEventListener("click", function(){
+    var v = sel.value;
+    runScan(/\.(pcap|pcapng|cap)$/i.test(v) ? v : v + ".pcap");
   });
+  async function scanFile(file){
+    if (!file || !pyodide) return;
+    var limit = 60 * 1024 * 1024;
+    if (file.size > limit) {
+      statusEl.textContent = "that file is " + (file.size / 1048576).toFixed(1) + " MB; this tab scans up to 60 MB. Use the command line for it: sakshi scan " + safeName(file.name);
+      statusEl.className = "status failed";
+      return;
+    }
+    var name = safeName(file.name);
+    var mine = document.getElementById("mine");
+    if (!mine) { mine = document.createElement("option"); mine.id = "mine"; sel.appendChild(mine); }
+    mine.value = name;
+    mine.textContent = "your file \u00b7 " + file.name + " (" + file.size.toLocaleString() + " bytes)";
+    sel.value = name;
+    try {
+      var buf = new Uint8Array(await file.arrayBuffer());
+      pyodide.FS.writeFile("/work/" + name, buf);
+    } catch (err) {
+      statusEl.textContent = "could not read that file: " + (err && err.message || err);
+      statusEl.className = "status failed";
+      return;
+    }
+    runScan(name, file.name + ", " + file.size.toLocaleString() + " bytes");
+  }
+  dropEl.addEventListener("click", function(){ fileEl.click(); });
+  dropEl.addEventListener("keydown", function(e){ if (e.key === "Enter" || e.key === " ") { e.preventDefault(); fileEl.click(); } });
+  fileEl.addEventListener("change", function(){ if (fileEl.files && fileEl.files[0]) scanFile(fileEl.files[0]); });
+  ["dragenter", "dragover"].forEach(function(ev){
+    dropEl.addEventListener(ev, function(e){ e.preventDefault(); e.stopPropagation(); dropEl.className = "drop over"; });
+  });
+  ["dragleave", "dragend"].forEach(function(ev){
+    dropEl.addEventListener(ev, function(e){ e.preventDefault(); dropEl.className = "drop"; });
+  });
+  dropEl.addEventListener("drop", function(e){
+    e.preventDefault(); e.stopPropagation(); dropEl.className = "drop";
+    var dt = e.dataTransfer;
+    if (dt && dt.files && dt.files[0]) scanFile(dt.files[0]);
+  });
+  // A capture dropped anywhere on the page goes to the same path.
+  window.addEventListener("dragover", function(e){ e.preventDefault(); });
+  window.addEventListener("drop", function(e){ e.preventDefault(); if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]) scanFile(e.dataTransfer.files[0]); });
   boot();
 })();
 </script>

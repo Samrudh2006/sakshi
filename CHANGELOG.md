@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+- The console takes the visitor's own capture: drop a `.pcap` or `.pcapng` (or choose a
+  file) and the shipped package scans those bytes in the tab, with the report offered as a
+  download. The two captures carried in the page are still there for a reader who has none.
+- Modbus/TCP is parsed: unit id, function code, register address and value, writes
+  separated from reads, exception responses. On a real 118-packet capture it moved 6.36% of
+  the bytes from unread to inspected and the accounting still reconciled.
+- `scripts/check_input_dependence.py` proves the result follows the input: three different
+  captures must produce three different verdicts, and the console must accept a file.
+
 ## 0.1.0 - 2026-12-24
 
 First release.
