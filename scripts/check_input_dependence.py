@@ -78,6 +78,9 @@ def main() -> int:
     if _re.search(r"^\s*boot\(\);\s*$", html, _re.M):
         failures.append("docs/console.html boots the Python runtime on load: a reader who "
                         "does not scan pays 5.4 MB for it")
+    if 'localStorage.getItem("theme")' not in html:
+        failures.append("docs/console.html does not read the stored theme: a visitor who "
+                        "chose dark on the landing page gets a light console")
     if "ensureEngine" not in html:
         failures.append("docs/console.html has no on-demand engine path")
     if "code !== 0" not in html:
