@@ -1,4 +1,4 @@
-<p align="center"><img src="docs/banner.png" alt="sakshi - a packet capture witness" width="100%"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/Samrudh2006/sakshi/main/docs/img/sakshi-header.svg" alt="sakshi: 177,737 packets across 8 captures, 38 of 38 indicators surfaced, 6.36% of the Modbus capture inspected" width="940"></p>
 
 <p align="center">
   <a href="https://samrudh2006.github.io/sakshi/">site</a> &nbsp;·&nbsp;
@@ -10,8 +10,46 @@
 
 # sakshi
 
+**[Live page: samrudh2006.github.io/sakshi](https://samrudh2006.github.io/sakshi/)** &nbsp;·&nbsp; runs in the browser, no install, no account, no key
+
+
 **A packet capture witness.** Drop a `.pcap` in, get one ranked page of findings, and an exact
 account of every byte the tool could *not* read. Every finding cites the packets it came from.
+
+### Try it now
+
+**<https://samrudh2006.github.io/sakshi/>** - the analyser runs in the tab on two real captures carried inside the page. Drop one in, read the ranked findings, and read the coverage box that says what the tool could not read. No install, no account, no key.
+
+### Screenshots
+
+| The page, with the coverage box on a real capture | What it found, and what it could not read |
+| --- | --- |
+| <img src="https://raw.githubusercontent.com/Samrudh2006/sakshi/main/docs/img/sakshi-hero-1440.png" alt="sakshi landing page at 1440, showing the coverage command output" width="640"> | <img src="https://raw.githubusercontent.com/Samrudh2006/sakshi/main/docs/img/sakshi-cov-1440.png" alt="The coverage accounting: inspected, encrypted, unread and pending, with a reason for every unread byte" width="640"> |
+| What a visitor sees: the claim, and beside it the coverage command's own output on `id1-cn_packet-injection.pcap` - 46.46% inspected, 43.83% unread, and the reason named. | The accounting itself: five classes that sum to the file, and a delta a reader can check. This is the part no other capture tool prints. Captured from <https://samrudh2006.github.io/sakshi/>, not from a local build. |
+
+### Architecture
+
+```mermaid
+flowchart LR
+  A[pcap / pcapng] --> B[capture.py<br/>link types, endianness, timestamps]
+  B --> C[decode.py<br/>Ethernet · VLAN · IP · TCP · UDP]
+  C --> D[proto.py<br/>DNS · TLS · HTTP · Modbus]
+  D --> E[detect.py<br/>findings with the packets they came from]
+  C --> F[ledger.py<br/>every byte classified and summed]
+  F --> G[report.py<br/>findings + coverage + delta]
+  E --> G
+```
+
+| Module | What it does | Where |
+| --- | --- | --- |
+| `capture.py` | reads pcap and pcapng, both endiannesses, several link types | `sakshi/capture.py` |
+| `decode.py` | decodes Ethernet, VLAN, IPv4, IPv6, TCP and UDP | `sakshi/decode.py` |
+| `proto.py` | the application parsers: DNS, TLS, HTTP and Modbus/TCP | `sakshi/proto.py` |
+| `detect.py` | turns decoded traffic into findings, each citing its packets | `sakshi/detect.py` |
+| `ledger.py` | classifies every byte of the file and sums the classes against the file size | `sakshi/ledger.py` |
+| `streams.py` | reassembles TCP streams so an application parser sees a message, not packets | `sakshi/streams.py` |
+| `report.py` | the ranked page: findings, coverage, and the delta | `sakshi/report.py` |
+| `bench/measure.py` | produces every number in the table below | `bench/measure.py` |
 
 sakshi is not on PyPI yet, so install it from the repository:
 
