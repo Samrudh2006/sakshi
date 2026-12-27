@@ -32,6 +32,7 @@ class Analysis(object):
         self.files = []
         self.creds = []
         self.snmp = []
+        self.modbus = []
         self.stream_records = []
         self.stream_gaps = []
         self.stream_gap_bytes = 0
@@ -127,6 +128,8 @@ class Analysis(object):
             app = "http"
         elif proto.looks_like_ssh(client_buf) or proto.looks_like_ssh(server_buf):
             app = "ssh"
+        elif 502 in (sport, dport) or proto.looks_like_modbus(client_buf, server_buf):
+            app = "modbus"
         else:
             for port in (sport, dport):
                 if port in CLEAR_PORTS:
@@ -262,6 +265,26 @@ class Analysis(object):
                     self.dns.append(msg)
                 pos += 2 + ln
             parsed_a = pos
+        elif app == "modbus":
+            # Industrial traffic has no authentication and no encryption, so it is
+            # read rather than parked: a write to a holding register is a setpoint
+            # change, and the bytes are inspected the moment the PDU is understood.
+            client_pdus = proto.parse_modbus(client_buf)
+            server_pdus = proto.parse_modbus(server_buf)
+            parsed_a = client_pdus["parsed_bytes"]
+            parsed_b = server_pdus["parsed_bytes"]
+            for pdus, direction, src, dst in ((client_pdus, "request", key[0][0][0], key[0][1][0]),
+                                              (server_pdus, "response", key[0][1][0], key[0][0][0])):
+                for tx in pdus["transactions"]:
+                    entry = {"ts": client.first_ts, "src": src, "dst": dst,
+                             "sport": sport, "dport": dport, "direction": direction,
+                             "unit": tx["unit"], "function": tx["function"],
+                             "name": tx["name"], "kind": tx["kind"],
+                             "address": tx.get("address"), "value": tx.get("value"),
+                             "exception": tx["exception"],
+                             "packet": client.packet_indices[0] if client.packet_indices else None,
+                             "stream": record["key"]}
+                    self.modbus.append(entry)
         elif app in ("ftp", "smtp", "pop3", "imap", "telnet"):
             if app == "ftp":
                 found = proto.parse_ftp(client_buf) + proto.parse_ftp(server_buf)

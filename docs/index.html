@@ -355,11 +355,12 @@ nav .src{position:static;top:auto;right:auto;width:auto;border-top:0;margin:0;
       <div><h3>TLS</h3><p>SNI, ALPN, negotiated versions, JA3, certificate subject, issuer, SAN and validity, encrypted byte counts.</p></div>
       <div><h3>HTTP</h3><p>Requests, hosts, user agents, status codes, Basic auth, form posts, bodies carved with SHA-256 and MD5.</p></div>
       <div><h3>Cleartext logins</h3><p>FTP, SMTP AUTH LOGIN and PLAIN, POP3, IMAP, Telnet, SNMP community strings.</p></div>
+      <div><h3>Modbus/TCP</h3><p>Unit id, function code, register address and value, writes separated from reads, exception responses. On a real 118-packet Modbus capture it moved 6.36% of the bytes from unread to inspected, found 6 writes and 14 exceptions, and the accounting still reconciled to the byte.</p></div>
       <div><h3>Behaviour</h3><p>Beaconing with interval mean, stdev and coefficient of variation, port scans, host sweeps.</p></div>
       <div><h3>Files</h3><p>Executables and archives identified by magic bytes, hashed, tied to the stream they came from.</p></div>
       <div><h3>Evidence</h3><p>Every finding carries packet numbers, stream keys, hashes or byte offsets.</p></div>
     </div>
-      <p class="src"><b>method</b>docs/METHOD.md, and the parser's own format table</p>
+      <p class="src"><b>method</b>docs/METHOD.md, the parser's own format table, and eval/modbus-write.json for the Modbus numbers (a real capture, scanned by the shipped code)</p>
   </section>
 
   <section id="mechanisms">
@@ -444,10 +445,10 @@ nav .src{position:static;top:auto;right:auto;width:auto;border-top:0;margin:0;
     </div>
     <div class="limits">
       <ul>
+        <li><b>S7comm, IEC 104, BACnet and OPC UA are not parsed.</b> Modbus/TCP is read - function code, unit, register, value - and the other industrial protocols land in the unread column with a reason rather than pretending the capture was clean. SO-CRATES reaches them through tshark, which is a fair reason to prefer it on a Siemens or OPC UA capture.</li>
         <li><b>QUIC is not parsed.</b> Initial packets are counted as encrypted, named, and not inspected.</li>
         <li><b>No SMB2 or RDP metadata.</b> Negotiation and auth attempts in those protocols are not read yet.</li>
         <li><b>TLS stays opaque.</b> pcapng decryption-secrets blocks are not read, so a supplied key does not make TLS readable.</li>
-        <li><b>No streaming mode.</b> A capture larger than memory is not handled yet.</li>
         <li><b>No streaming mode.</b> A capture larger than memory is not handled yet. Two captures can be compared with <span class="mono">sakshi diff</span>, which reports what appeared and what went and how coverage moved; it does not align packets across the two files.</li>
       </ul>
     </div>

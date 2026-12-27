@@ -221,6 +221,21 @@ def render_html(analysis, findings, redact=False):
                         f.packets, "{:,}".format(f.bytes), "%.2f" % max(0, f.last_ts - f.first_ts)]
                        for f in flows]))
 
+    if analysis.modbus:
+        writes = sum(1 for e in analysis.modbus if e["kind"] == "write")
+        out.append("<h2>Modbus/TCP <span class='count'>%d PDUs, %d write%s</span></h2>"
+                   % (len(analysis.modbus), writes, "" if writes == 1 else "s"))
+        out.append("<p class='note'>Modbus carries no authentication: a write to a register is a "
+                   "setpoint change, and the capture cannot say who sent it. Reads are listed with "
+                   "the writes so the write is read in the context it happened in.</p>")
+        rows = []
+        for e in analysis.modbus[:400]:
+            rows.append([e["src"], e["dst"], str(e["unit"]), str(e["function"]), e["name"],
+                         str(e.get("address") or ""), str(e.get("value") or ""),
+                         e["kind"], str(e.get("packet", ""))])
+        out.append(_table(["client", "server", "unit", "function", "operation", "address",
+                           "value", "kind", "packet"], rows, limit=80))
+
     if analysis.dns:
         out.append("<h2>DNS queries <span class='count'>%d messages</span></h2>" % len(analysis.dns))
         rows = []
@@ -291,6 +306,8 @@ def render_json(analysis, findings, redact=False):
             "http_requests": len(analysis.http),
             "files": len(analysis.files),
             "credentials": len(analysis.creds),
+            "modbus_pdus": len(analysis.modbus),
+            "modbus_writes": sum(1 for e in analysis.modbus if e["kind"] == "write"),
         },
         "notes": analysis.notes,
         "flows": [f.as_dict() for f in sorted(analysis.flows.flows.values(),
@@ -302,6 +319,7 @@ def render_json(analysis, findings, redact=False):
                      cert_count=len(s.get("certs") or [])) for s in analysis.tls[:1000]],
         "http": analysis.http[:1000],
         "files": analysis.files[:1000],
+        "modbus": analysis.modbus[:2000],
         "streams": analysis.stream_records[:1000],
     }
     if redact:

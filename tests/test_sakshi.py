@@ -189,5 +189,44 @@ class TestCli(unittest.TestCase):
         self.assertEqual(code, 2)
 
 
+MODBUS = os.path.join(FIXTURES, "modbus-write.pcap")
+
+
+class TestModbus(unittest.TestCase):
+    """Industrial traffic is read, not parked.
+
+    The capture is real traffic from the automayt/ICS-pcap set (Modbus test data,
+    Apache-2.0). Before this parser existed, every byte of it landed in the unread
+    column as "no_parser_for_tcp_stream": the coverage report was honest and the
+    analyst learned nothing.
+    """
+
+    def test_a_write_to_a_controller_is_a_finding(self):
+        analysis = Analysis(MODBUS).run()
+        findings = detect.build_findings(analysis)
+        titles = " ".join(f.title for f in findings)
+        self.assertIn("Modbus write to a controller", titles)
+        writes = [e for e in analysis.modbus if e["kind"] == "write"]
+        self.assertTrue(writes)
+        self.assertTrue(all(e["function"] in proto.MODBUS_WRITE_FUNCTIONS for e in writes))
+
+    def test_the_bytes_become_inspected_and_still_reconcile(self):
+        analysis = Analysis(MODBUS).run()
+        self.assertGreater(analysis.ledger.counts[L.INSPECTED], 0)
+        self.assertEqual(analysis.ledger.counts[L.PENDING], 0)
+        self.assertEqual(analysis.stats.reconciliation_delta(), 0)
+
+    def test_the_parser_refuses_what_is_not_modbus(self):
+        self.assertFalse(proto.looks_like_modbus(b"GET / HTTP/1.1\r\nHost: x\r\n\r\n"))
+        self.assertEqual(proto.parse_modbus(b"\x00\x01\x00\x00\x00\x06\x01\x03")["parsed_bytes"], 0)
+
+    def test_address_is_only_read_for_register_and_coil_functions(self):
+        # diagnostics (function 8) carries a sub-function, not an address
+        pdu = struct.pack(">HHHBBHH", 1, 0, 6, 1, 8, 0, 0)
+        parsed = proto.parse_modbus(pdu)
+        self.assertEqual(parsed["transactions"][0]["name"], "diagnostics")
+        self.assertNotIn("address", parsed["transactions"][0])
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

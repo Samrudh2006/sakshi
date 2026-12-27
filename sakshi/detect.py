@@ -572,10 +572,54 @@ def coverage_finding(analysis):
         score=0.0)
 
 
+def detect_modbus_writes(analysis):
+    """A write to a controller is a setpoint change, and the protocol carries no
+    authentication to say who sent it. Reads are context; writes are the finding.
+    """
+    findings = []
+    writes = [e for e in analysis.modbus if e["kind"] == "write"]
+    exceptions = [e for e in analysis.modbus if e["exception"]]
+    if writes:
+        units = sorted({str(e["unit"]) for e in writes})
+        pairs = sorted({"%s->%s" % (e["src"], e["dst"]) for e in writes})
+        findings.append(Finding(
+            "modbus-write-%s" % writes[0]["packet"],
+            "Modbus write to a controller: %d operation%s, unit%s %s" % (
+                len(writes), "" if len(writes) == 1 else "s", "" if len(units) == 1 else "s",
+                ", ".join(units[:6])),
+            "high",
+            "%d write operation%s over Modbus/TCP from %s, with no authentication in the protocol." % (
+                len(writes), "" if len(writes) == 1 else "s", ", ".join(pairs[:4])),
+            "Modbus/TCP has no authentication and no encryption: anything that can reach port 502 "
+            "can change a setpoint. The write itself is the event; whether it was authorised is a "
+            "question for the operator, not for this capture.",
+            evidence={"packets": [e["packet"] for e in writes[:8]],
+                      "streams": sorted({e["stream"] for e in writes})[:6]},
+            rows=[[e["src"], e["dst"], str(e["unit"]), str(e["function"]), e["name"],
+                   str(e.get("address")), str(e.get("value")), str(e["packet"])]
+                  for e in writes[:20]],
+            columns=["client", "server", "unit", "function", "operation", "address", "value", "packet"]))
+    if exceptions:
+        findings.append(Finding(
+            "modbus-exception-%s" % exceptions[0]["packet"],
+            "Modbus exception responses: %d" % len(exceptions),
+            "low",
+            "The controller rejected %d request%s; an analyst reading a rejected write should know the "
+            "write was refused rather than applied." % (len(exceptions), "" if len(exceptions) == 1 else "s"),
+            "An exception response is the device saying no. It is kept because a burst of them is how a "
+            "misconfigured or probing client looks on an OT network.",
+            evidence={"packets": [e["packet"] for e in exceptions[:8]]},
+            rows=[[e["src"], e["dst"], str(e["unit"]), str(e["function"]), str(e["packet"])]
+                  for e in exceptions[:10]],
+            columns=["client", "server", "unit", "function", "packet"]))
+    return findings
+
+
 def build_findings(analysis):
     findings = []
     findings.extend(detect_credentials(analysis))
     findings.extend(detect_snmp(analysis))
+    findings.extend(detect_modbus_writes(analysis))
     findings.extend(detect_files(analysis))
     findings.extend(detect_dga(analysis))
     findings.extend(detect_dns_tunneling(analysis))

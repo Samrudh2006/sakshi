@@ -105,6 +105,7 @@ unread for the truncated-capture reason above.
 | **DNS** | questions, answers, rcodes, DGA-like scoring with the features that fired, tunnelling shape, NXDOMAIN bursts |
 | **TLS** | SNI, ALPN, negotiated versions, JA3, certificate subject/issuer/SAN/validity, encrypted byte counts |
 | **HTTP** | requests, hosts, user agents, status codes, Basic auth, form posts, bodies carved with SHA-256 + MD5 |
+| **Modbus/TCP** | unit id, function code, register address and value, writes separated from reads, exception responses. On the 118-packet Modbus capture in `tests/fixtures/modbus-write.pcap` this moved 6.36% of captured bytes from unread to inspected, found 6 writes to unit 10 and 14 exception responses, and the accounting still reconciles to the byte |
 | **Cleartext logins** | FTP, SMTP (AUTH LOGIN/PLAIN), POP3, IMAP, Telnet, SNMP community strings |
 | **Behaviour** | beaconing with interval mean/stdev/CV, port scans, host sweeps |
 | **Files** | executables and archives identified by magic bytes, hashed, tied to the stream they came from |
@@ -117,6 +118,7 @@ Transport: TCP with stream reassembly and gap tracking, UDP, ICMP/ICMPv6.
 
 ## What this does not claim
 
+- **S7comm, IEC 104, BACnet and OPC UA are not parsed.** Modbus/TCP is read (function code, unit, register, value); the other industrial protocols land in the unread column with a reason, which is what this tool does with anything it cannot read rather than pretending the capture was clean. SO-CRATES reaches those through tshark, and that is a fair reason to prefer it for a Siemens or OPC UA capture.
 - **QUIC is not parsed.** Initial packets are counted as encrypted, named, and not inspected.
 - **No SMB2 or RDP metadata.** Negotiation and auth attempts in those protocols are not read yet.
 - **TLS stays opaque.** pcapng decryption-secrets blocks are not read, so a supplied key does not
@@ -166,6 +168,9 @@ Malware captures: [malware-traffic-analysis.net](https://malware-traffic-analysi
 exercises, with their published IOC notes). Non-malware captures:
 [Netresec's public pcap list](https://www.netresec.com/?page=PcapFiles). Neither project endorses
 this tool; the captures are used as a public test corpus and are not redistributed here.
+The Modbus capture in `tests/fixtures/modbus-write.pcap` is one file from
+[automayt/ICS-pcap](https://github.com/automayt/ICS-pcap) (Apache-2.0), kept so the industrial
+parser is tested on real traffic rather than bytes this repository made up.
 
 ## Licence
 

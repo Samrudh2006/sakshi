@@ -619,3 +619,79 @@ def looks_like_quic(buf, sport, dport):
         return False
     flags = buf[0]
     return bool(flags & 0x40) or bool(flags & 0x80)
+
+
+# --- Modbus/TCP -------------------------------------------------------------
+# An industrial protocol on 502 with no authentication and no encryption: a
+# write to a holding register is a setpoint change, and it is the one thing an
+# analyst opens an OT capture to find. Parsed here because the alternative is
+# that those bytes land in the unread column and the capture looks clean.
+MODBUS_WRITE_FUNCTIONS = {5: "write single coil", 6: "write single register",
+                          15: "write multiple coils", 16: "write multiple registers",
+                          22: "mask write register", 23: "read/write multiple registers"}
+MODBUS_READ_FUNCTIONS = {1: "read coils", 2: "read discrete inputs",
+                         3: "read holding registers", 4: "read input registers",
+                         20: "read file record", 21: "write file record",
+                         24: "read FIFO queue", 43: "encapsulated interface"}
+MODBUS_OTHER_FUNCTIONS = {7: "read exception status", 8: "diagnostics",
+                          11: "get comm event counter", 12: "get comm event log",
+                          17: "report server id"}
+
+
+def looks_like_modbus(buf, other=b""):
+    """A Modbus/TCP header is 7 bytes: transaction id, protocol id 0, a length
+    between 2 and 254, and a unit id. The protocol id being zero is the part that
+    makes a false positive unlikely; the function code is checked too."""
+    for candidate in (buf, other):
+        if not candidate or len(candidate) < 8:
+            continue
+        if candidate[2:4] != b"\x00\x00":
+            continue
+        length = _u16(candidate, 4)
+        if not 2 <= length <= 254:
+            continue
+        if candidate[7] in MODBUS_WRITE_FUNCTIONS or candidate[7] in MODBUS_READ_FUNCTIONS:
+            return True
+    return False
+
+
+def parse_modbus(buf):
+    """Every Modbus/TCP PDU in one direction of a stream.
+
+    Returns {"transactions": [...], "parsed_bytes": n}. A PDU that does not fit
+    the buffer stops the walk rather than being guessed at, so the bytes stay
+    parked and the ledger keeps them unread with a reason.
+    """
+    transactions = []
+    pos = 0
+    end = len(buf)
+    while pos + 8 <= end:
+        if buf[pos + 2:pos + 4] != b"\x00\x00":
+            break
+        length = _u16(buf, pos + 4)
+        if length < 2 or length > 254:
+            break
+        total = 6 + length
+        if pos + total > end:
+            break
+        unit = buf[pos + 6]
+        function = buf[pos + 7]
+        entry = {"transaction_id": _u16(buf, pos), "unit": unit, "function": function,
+                 "kind": "write" if function in MODBUS_WRITE_FUNCTIONS else
+                         ("read" if function in MODBUS_READ_FUNCTIONS else "other"),
+                 "name": MODBUS_WRITE_FUNCTIONS.get(function) or MODBUS_READ_FUNCTIONS.get(function)
+                         or MODBUS_OTHER_FUNCTIONS.get(function)
+                         or ("exception response" if function & 0x80 else "function %d" % function),
+                 "exception": bool(function & 0x80),
+                 "offset": pos, "bytes": total}
+        if entry["exception"]:
+            entry["exception_code"] = buf[pos + 8] if pos + 8 < end else None
+            entry["kind"] = "exception"
+        # address and value only mean what they say for the register and coil
+        # functions; diagnostics and the counter functions put other fields there
+        if total >= 12 and not entry["exception"] and (function in MODBUS_WRITE_FUNCTIONS or function in MODBUS_READ_FUNCTIONS):
+            entry["address"] = _u16(buf, pos + 8)
+            entry["value"] = _u16(buf, pos + 10)
+        transactions.append(entry)
+        pos += total
+    return {"transactions": transactions, "parsed_bytes": pos}
