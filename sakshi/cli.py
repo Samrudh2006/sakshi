@@ -8,6 +8,7 @@ import sys
 from . import __version__
 from .analyzer import Analysis
 from .detect import build_findings
+from . import detect
 from . import report
 
 SEV_LABEL = {"high": "HIGH", "medium": "MED ", "low": "LOW ", "info": "INFO"}
@@ -104,6 +105,96 @@ def coverage(args):
     return 0
 
 
+
+def _finding_key(f):
+    """A finding is the same finding across two captures when its id and the thing it
+    is about match. The id alone is not enough: two captures both carry one
+    "cleartext-http" finding for different hosts."""
+    ev = f.evidence or {}
+    subject = ev.get("host") or ev.get("qname") or ev.get("sni") or ev.get("indicator") or ""
+    return (f.id, str(subject))
+
+
+def _hosts(analysis):
+    hosts = set()
+    for msg in analysis.dns:
+        name = (msg.get("qname") or "").rstrip(".").lower()
+        if name:
+            hosts.add(name)
+    for rec in analysis.tls:
+        sni = (rec.get("sni") or "").rstrip(".").lower()
+        if sni:
+            hosts.add(sni)
+    for req in analysis.http:
+        host = (req.get("host") or "").rstrip(".").lower()
+        if host:
+            hosts.add(host)
+    return hosts
+
+
+def diff(args):
+    for path in (args.before, args.after):
+        if not os.path.exists(path):
+            print("sakshi: no such file: %s" % path, file=sys.stderr)
+            return 2
+    before = Analysis(args.before).run()
+    after = Analysis(args.after).run()
+    for path, analysis in ((args.before, before), (args.after, after)):
+        if analysis.stats.format == "unknown":
+            print("sakshi: %s: not a capture file" % path, file=sys.stderr)
+            return 2
+
+    fb = {_finding_key(f): f for f in build_findings(before)}
+    fa = {_finding_key(f): f for f in build_findings(after)}
+    new = [fa[k] for k in sorted(fa) if k not in fb]
+    gone = [fb[k] for k in sorted(fb) if k not in fa]
+    same = [fa[k] for k in sorted(fa) if k in fb]
+
+    hb, ha = _hosts(before), _hosts(after)
+    lb = before.ledger.to_dict(before.stats.packet_bytes)
+    la = after.ledger.to_dict(after.stats.packet_bytes)
+
+    def pct(led, cls, total):
+        return 100.0 * led["classes"][cls]["bytes"] / max(1, total)
+
+    print("sakshi diff  %s -> %s" % (os.path.basename(args.before), os.path.basename(args.after)))
+    print("  findings    %d only in before, %d only in after, %d in both"
+          % (len(gone), len(new), len(same)))
+    for f in new:
+        print("    + [%-6s] %s" % (f.severity, f.title))
+    for f in gone:
+        print("    - [%-6s] %s" % (f.severity, f.title))
+    print("  hosts       %d before, %d after, %d added, %d gone"
+          % (len(hb), len(ha), len(ha - hb), len(hb - ha)))
+    for name in sorted(ha - hb)[:20]:
+        print("    + %s" % name)
+    for name in sorted(hb - ha)[:20]:
+        print("    - %s" % name)
+    print("  coverage    inspected %.2f%% -> %.2f%%, encrypted %.2f%% -> %.2f%%, unread %.2f%% -> %.2f%%"
+          % (pct(lb, "inspected", before.stats.packet_bytes), pct(la, "inspected", after.stats.packet_bytes),
+             pct(lb, "encrypted", before.stats.packet_bytes), pct(la, "encrypted", after.stats.packet_bytes),
+             pct(lb, "unread", before.stats.packet_bytes), pct(la, "unread", after.stats.packet_bytes)))
+
+    if args.json:
+        payload = {
+            "before": os.path.basename(args.before),
+            "after": os.path.basename(args.after),
+            "new": [f.as_dict() for f in new],
+            "gone": [f.as_dict() for f in gone],
+            "common": len(same),
+            "hosts": {"added": sorted(ha - hb), "gone": sorted(hb - ha)},
+        }
+        with open(args.json, "w", encoding="utf-8") as fh:
+            json.dump(payload, fh, indent=2)
+            fh.write("\n")
+
+    if args.fail_on:
+        floor = detect.SEVERITY_ORDER[args.fail_on]
+        if any(detect.SEVERITY_ORDER[f.severity] >= floor for f in new):
+            return 1
+    return 0
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(
         prog="sakshi",
@@ -129,6 +220,14 @@ def main(argv=None):
     p_cov.add_argument("capture")
     p_cov.add_argument("--max-seconds", type=float, default=None)
     p_cov.set_defaults(func=coverage)
+
+    p_diff = sub.add_parser("diff", help="compare two captures and say what changed")
+    p_diff.add_argument("before", help="the earlier capture")
+    p_diff.add_argument("after", help="the later capture")
+    p_diff.add_argument("--json", default=None, help="write the difference as JSON here")
+    p_diff.add_argument("--fail-on", choices=["high", "medium", "low", "info"], default=None,
+                        help="exit 1 if the later capture has a new finding at or above this severity")
+    p_diff.set_defaults(func=diff)
 
     args = parser.parse_args(argv)
     if not getattr(args, "func", None):

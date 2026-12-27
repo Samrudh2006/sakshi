@@ -366,19 +366,20 @@ nav .src{position:static;top:auto;right:auto;width:auto;border-top:0;margin:0;
     <div class="shead">
       <p class="kicker">04 &mdash; The mechanisms</p>
       <div>
-        <h2>Six things it does, and the number each one produces.</h2>
+        <h2>Seven things it does, and the number each one produces.</h2>
         <p>Every figure is read from <span class="mono">bench/results.json</span>, the file the nightly job re-measures.</p>
       </div>
     </div>
     <div class="mech-hud" id="mech-hud">
-      <span class="stage">stage <b id="hud-stage">1</b> / 6</span>
-      <span class="seg" aria-hidden="true"><i class="on"></i><i></i><i></i><i></i><i></i><i></i></span>
+      <span class="stage">stage <b id="hud-stage">1</b> / 7</span>
+      <span class="seg" aria-hidden="true"><i class="on"></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
       <span class="live"><span class="wide">177,737 packets, 175,978,815 bytes</span><span class="narrow">177,737 packets</span></span>
     </div>
     <ol class="mech">
       <li><div><h3>Every byte lands in one of five classes</h3><p>header, inspected, encrypted, unread and pending, and the five are summed against the file size so the remainder is printed rather than assumed.</p></div><div class="proof">0 delta on 8 of 8 captures</div></li>
       <li><div><h3>The blind spot is a number, not a silence</h3><p>encrypted and unread bytes are reported per capture, so a capture that is mostly ciphertext cannot look like a clean one.</p></div><div class="proof">92.77% encrypted &middot; one capture</div></li>
       <li><div><h3>Every finding cites the packets it came from</h3><p>a finding carries packet numbers, stream keys, hashes or byte offsets, which is what makes it checkable rather than plausible.</p></div><div class="proof">21 findings &middot; frames cited</div></li>
+      <li><div><h3>Two captures can be compared</h3><p>diff reports the findings that appeared, the findings that went, the hosts that moved and how the byte coverage changed, which is the question asked after a change to a network.</p></div><div class="proof">sakshi diff &middot; tests/test_diff.py</div></li>
       <li class="beat"><p>Now the part that most tools leave out.</p></li>
       <li><div><h3>It is measured against the published answers</h3><p>the malware captures ship with answer files from their publisher, and every indicator those answers name is looked for in the capture.</p></div><div class="proof">38 of 38 &middot; 33 domains + 5 IPs</div></li>
       <li><div><h3>A drift in the numbers fails the build</h3><p>the nightly job re-fetches every capture, re-measures it and compares, so a figure that stops being true turns red instead of sitting on the page.</p></div><div class="proof">nightly &middot; re-fetch and re-measure</div></li>
@@ -447,7 +448,7 @@ nav .src{position:static;top:auto;right:auto;width:auto;border-top:0;margin:0;
         <li><b>No SMB2 or RDP metadata.</b> Negotiation and auth attempts in those protocols are not read yet.</li>
         <li><b>TLS stays opaque.</b> pcapng decryption-secrets blocks are not read, so a supplied key does not make TLS readable.</li>
         <li><b>No streaming mode.</b> A capture larger than memory is not handled yet.</li>
-        <li><b>No capture diff.</b> Two captures cannot be compared in one run.</li>
+        <li><b>No streaming mode.</b> A capture larger than memory is not handled yet. Two captures can be compared with <span class="mono">sakshi diff</span>, which reports what appeared and what went and how coverage moved; it does not align packets across the two files.</li>
       </ul>
     </div>
       <p class="src"><b>scope</b>docs/METHOD.md: every threshold and weight is written down there</p>
