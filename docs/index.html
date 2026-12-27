@@ -199,7 +199,41 @@ nav .src{position:static;top:auto;right:auto;width:auto;border-top:0;margin:0;
      so the column is wide enough for the widest line it prints */
   .hero .panel pre{overflow-x:auto}
 }
-</style></head>
+</style><style>
+/* --- mechanisms: one technique, one consequence, one proof --- */
+#mechanisms .mech-hud { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px;
+  position: sticky; top: var(--hud-top, 0); z-index: 15; background: var(--paper);
+  margin: 0 0 18px; padding: 10px 0; border-top: 2px solid var(--ink); border-bottom: 1px solid var(--line);
+  font: 500 11.5px/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+#mechanisms .mech-hud.hud-static { position: static; background: transparent; }
+#mechanisms .mech-hud .stage { color: var(--ink); white-space: nowrap; }
+#mechanisms .mech-hud .seg { display: flex; gap: 3px; }
+#mechanisms .mech-hud .seg i { display: block; width: 14px; height: 6px; background: var(--line2); }
+#mechanisms .mech-hud .seg i.on { background: var(--accent); }
+#mechanisms .mech-hud .live { margin-left: auto; text-transform: none; letter-spacing: 0; color: var(--ink); white-space: nowrap; }
+#mechanisms .mech-hud .narrow { display: none; }
+.mech { list-style: none; margin: 0; padding: 0; }
+.mech li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 320px); gap: 6px 32px;
+  padding: 20px 0; border-bottom: 1px solid var(--line); }
+.mech h3 { font: 600 21px/1.2 var(--sans); letter-spacing: -.01em; margin: 0; color: var(--ink); }
+.mech p { margin: 8px 0 0; color: var(--soft); font-size: 14.5px; line-height: 1.6; }
+.mech .proof { font: 11.5px/1.7 var(--mono); color: var(--muted); text-align: right; align-self: center; }
+.mech .beat { padding: 30px 0 26px; }
+.mech .beat p { margin: 0; font: 600 clamp(19px, 2.2vw, 24px)/1.3 var(--serif); letter-spacing: -.01em;
+  color: var(--ink); max-width: 34ch; }
+@media (max-width: 820px) {
+  .mech li { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  .mech h3 { font-size: 18px; }
+  .mech .proof { text-align: left; align-self: start; }
+}
+@media (max-width: 480px) {
+  #mechanisms .mech-hud { font-size: 11px; letter-spacing: .06em; gap: 8px 12px; }
+  #mechanisms .mech-hud .seg i { width: 12px; height: 5px; }
+  #mechanisms .mech-hud .wide { display: none; }
+  #mechanisms .mech-hud .narrow { display: inline; }
+}
+</style>
+</head>
 <body>
 <a class="sys-skip" href="#top">Skip to content</a>
 
@@ -328,9 +362,34 @@ nav .src{position:static;top:auto;right:auto;width:auto;border-top:0;margin:0;
       <p class="src"><b>method</b>docs/METHOD.md, and the parser's own format table</p>
   </section>
 
+  <section id="mechanisms">
+    <div class="shead">
+      <p class="kicker">04 &mdash; The mechanisms</p>
+      <div>
+        <h2>Six things it does, and the number each one produces.</h2>
+        <p>Every figure is read from <span class="mono">bench/results.json</span>, the file the nightly job re-measures.</p>
+      </div>
+    </div>
+    <div class="mech-hud" id="mech-hud">
+      <span class="stage">stage <b id="hud-stage">1</b> / 6</span>
+      <span class="seg" aria-hidden="true"><i class="on"></i><i></i><i></i><i></i><i></i><i></i></span>
+      <span class="live"><span class="wide">177,737 packets, 175,978,815 bytes</span><span class="narrow">177,737 packets</span></span>
+    </div>
+    <ol class="mech">
+      <li><div><h3>Every byte lands in one of five classes</h3><p>header, inspected, encrypted, unread and pending, and the five are summed against the file size so the remainder is printed rather than assumed.</p></div><div class="proof">0 delta on 8 of 8 captures</div></li>
+      <li><div><h3>The blind spot is a number, not a silence</h3><p>encrypted and unread bytes are reported per capture, so a capture that is mostly ciphertext cannot look like a clean one.</p></div><div class="proof">92.77% encrypted &middot; one capture</div></li>
+      <li><div><h3>Every finding cites the packets it came from</h3><p>a finding carries packet numbers, stream keys, hashes or byte offsets, which is what makes it checkable rather than plausible.</p></div><div class="proof">21 findings &middot; frames cited</div></li>
+      <li class="beat"><p>Now the part that most tools leave out.</p></li>
+      <li><div><h3>It is measured against the published answers</h3><p>the malware captures ship with answer files from their publisher, and every indicator those answers name is looked for in the capture.</p></div><div class="proof">38 of 38 &middot; 33 domains + 5 IPs</div></li>
+      <li><div><h3>A drift in the numbers fails the build</h3><p>the nightly job re-fetches every capture, re-measures it and compares, so a figure that stops being true turns red instead of sitting on the page.</p></div><div class="proof">nightly &middot; re-fetch and re-measure</div></li>
+      <li class="beat"><p>And the part that has to hold tomorrow, not only today.</p></li>
+      <li><div><h3>176 MB of capture in 1.69 s</h3><p>the whole corpus parses in under two seconds with nothing installed but Python, and each capture's parse time is printed beside its byte count.</p></div><div class="proof">8 captures &middot; 1.69 s total</div></li>
+    </ol>
+  </section>
+
   <section id="measured">
     <div class="shead">
-      <p class="kicker">04 &mdash; Measured</p>
+      <p class="kicker">05 &mdash; Measured</p>
       <div>
         <h2>Eight real captures, six of them malware exercises with published answers.</h2>
         <p>Full method and per-capture tables are in <a href="https://github.com/Samrudh2006/sakshi/blob/main/docs/MEASUREMENTS.md">docs/MEASUREMENTS.md</a>, written by <span class="mono">bench/measure.py</span>. The corpus is public traffic, not captures generated for the test.</p>
@@ -353,7 +412,7 @@ nav .src{position:static;top:auto;right:auto;width:auto;border-top:0;margin:0;
 
   <section id="install">
     <div class="shead">
-      <p class="kicker">05 &mdash; Run it</p>
+      <p class="kicker">06 &mdash; Run it</p>
       <div>
         <h2>Python 3.8 and the standard library. Nothing else.</h2>
         <p>No Docker, no Zeek, no tshark, no Suricata, no API keys. CI runs the installed command on ubuntu, windows and macos across Python 3.8 and 3.12, and inside a Termux userland container, on every push.</p>
@@ -376,7 +435,7 @@ nav .src{position:static;top:auto;right:auto;width:auto;border-top:0;margin:0;
 
   <section id="limits">
     <div class="shead">
-      <p class="kicker">06 &mdash; Limits</p>
+      <p class="kicker">07 &mdash; Limits</p>
       <div>
         <h2>What this does not claim.</h2>
         <p>Findings are heuristics with their evidence attached, never verdicts. Every threshold and weight is written down in <a href="https://github.com/Samrudh2006/sakshi/blob/main/docs/METHOD.md">docs/METHOD.md</a>.</p>
@@ -493,5 +552,6 @@ nav .src{position:static;top:auto;right:auto;width:auto;border-top:0;margin:0;
 </script>
 
 <script src="system.js" defer></script>
+<script src="mech.js" defer></script>
 </body>
 </html>
