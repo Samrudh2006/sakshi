@@ -25,7 +25,10 @@ h1 span{color:var(--accent)}
 .card .v{font-size:20px;font-weight:600;margin-top:4px}
 h2{font-size:16px;margin:30px 0 10px;letter-spacing:.02em}
 h2 .count{color:var(--dim);font-weight:400;font-size:13px}
+.tw{max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
 table{width:100%;border-collapse:collapse;font-size:13px}
+.tw table{width:max-content;min-width:100%}
+.tw th,.tw td{white-space:nowrap}
 th,td{text-align:left;padding:7px 9px;border-bottom:1px solid var(--line);vertical-align:top}
 th{color:var(--dim);font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.06em}
 tr:hover td{background:#141b25}
@@ -64,7 +67,10 @@ def _e(value):
 def _table(columns, rows, limit=200):
     if not rows:
         return "<p class='why'>No rows.</p>"
-    out = ["<table><thead><tr>"]
+    # A table with seven columns of sentences cannot fit a phone. The wrapper makes
+    # the table scroll inside its own box so the document itself never scrolls
+    # sideways, which is what a reader on a phone actually feels.
+    out = ["<div class='tw'><table><thead><tr>"]
     for c in columns:
         out.append("<th>%s</th>" % _e(c))
     out.append("</tr></thead><tbody>")
@@ -73,7 +79,7 @@ def _table(columns, rows, limit=200):
         for cell in row:
             out.append("<td class='mono'>%s</td>" % _e(cell))
         out.append("</tr>")
-    out.append("</tbody></table>")
+    out.append("</tbody></table></div>")
     if len(rows) > limit:
         out.append("<p class='why'>Showing %d of %d rows.</p>" % (limit, len(rows)))
     return "".join(out)

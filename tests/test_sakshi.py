@@ -272,6 +272,16 @@ class TestS7comm(unittest.TestCase):
         self.assertEqual(items[0]["address"], 0)
         self.assertEqual(items[0]["length"], 4)
 
+    def test_a_report_table_cannot_widen_the_page(self):
+        # A seven-column table of sentences does not fit a phone; the document must
+        # not be what scrolls. Every table sits in a scroll container.
+        with tempfile.TemporaryDirectory() as tmp:
+            html = os.path.join(tmp, "r.html")
+            self.assertEqual(cli_main(["scan", S7, "-o", html, "-q"]), 0)
+            page = open(html, encoding="utf-8").read()
+        self.assertIn("<div class='tw'><table>", page)
+        self.assertIn(".tw{max-width:100%;overflow-x:auto", page)
+
     def test_the_parser_refuses_what_is_not_s7(self):
         self.assertFalse(proto.looks_like_s7comm(b"GET / HTTP/1.1\r\nHost: x\r\n\r\n"))
         self.assertEqual(proto.parse_s7comm(b"\x03\x00\x00\x08")["parsed_bytes"], 0)
