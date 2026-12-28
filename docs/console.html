@@ -70,7 +70,7 @@ footer{border-top:1px solid var(--line);padding:16px 0 40px;font-family:var(--mo
 <div class="controls">
 <select id="sample"><option value="unknown-c2">unknown-c2.pcap &middot; 146 packets, mostly unreadable headers</option><option value="http-injection">http-injection.pcap &middot; 155 packets with HTTP and a wire gap</option><option value="modbus-write">modbus-write.pcap &middot; 118 packets, a PLC written over Modbus</option><option value="s7comm-download-db1">s7comm-download-db1.pcap &middot; 93 packets, a Siemens block download</option><option value="iec104-interrogation">iec104-interrogation.pcap &middot; 105 packets, IEC 104 commands</option><option value="dnp3-select-operate">dnp3-select-operate.pcap &middot; 12 packets, DNP3 select then operate</option></select>
 <button class="primary" id="run" disabled>Run the scan</button>
-<span class="hint" id="hint">nothing loads until you run a scan, then the runtime is fetched once and cached</span>
+<span class="hint" id="hint">nothing loads until you ask for a scan, then the runtime is fetched once and cached. Arriving from Use now means a scan is already running.</span>
 </div>
 <div class="drop" id="drop" tabindex="0" role="button" aria-label="Choose a capture file to scan in this tab">
   <b>Scan your own capture</b> &middot; drop a file here, or <span class="pick">choose one</span>. Every number below is computed from that file by the package in the repository.
