@@ -1,0 +1,138 @@
+{
+ "_comment": "Every figure this tool publishes, with the file it lives in and the key inside it. A citation reads this file at HEAD; a commit is provenance, not the gate.",
+ "tool": "sakshi",
+ "figures": [
+  {
+   "name": "Captures measured",
+   "value": "8",
+   "file": "bench/results.json",
+   "keys": [
+    "totals.captures"
+   ],
+   "computed": 8,
+   "format": "int",
+   "note": "six malware exercises and two benign captures, all public",
+   "derivable": true
+  },
+  {
+   "name": "Packets measured",
+   "value": "177,737",
+   "file": "bench/results.json",
+   "keys": [
+    "totals.packets"
+   ],
+   "computed": 177737,
+   "format": "int",
+   "note": "every packet in the eight captures",
+   "derivable": true
+  },
+  {
+   "name": "Bytes measured",
+   "value": "175,978,815",
+   "file": "bench/results.json",
+   "keys": [
+    "totals.bytes"
+   ],
+   "computed": 175978815,
+   "format": "int",
+   "note": "captured bytes, every one classed",
+   "derivable": true
+  },
+  {
+   "name": "Published indicators surfaced",
+   "value": "38",
+   "file": "bench/results.json",
+   "keys": [
+    "totals.indicators_surfaced"
+   ],
+   "computed": 38,
+   "format": "int",
+   "note": "33 domains and 5 IPs from the publishers' own answer files",
+   "derivable": true
+  },
+  {
+   "name": "Domains surfaced",
+   "value": "33",
+   "file": "bench/results.json",
+   "keys": [
+    "totals.domains_surfaced"
+   ],
+   "computed": 33,
+   "format": "int",
+   "note": "of the 33 the answers name",
+   "derivable": true
+  },
+  {
+   "name": "IP addresses surfaced",
+   "value": "5",
+   "file": "bench/results.json",
+   "keys": [
+    "totals.ips_surfaced"
+   ],
+   "computed": 5,
+   "format": "int",
+   "note": "of the 5 the answers name",
+   "derivable": true
+  },
+  {
+   "name": "Industrial captures",
+   "value": "9",
+   "file": "bench/results-industrial.json",
+   "keys": [
+    "totals.captures"
+   ],
+   "computed": 9,
+   "format": "int",
+   "note": "OT captures shipped as fixtures, so they reproduce without a publisher",
+   "derivable": true
+  },
+  {
+   "name": "Industrial packets",
+   "value": "2,885",
+   "file": "bench/results-industrial.json",
+   "keys": [
+    "totals.packets"
+   ],
+   "computed": 2885,
+   "format": "int",
+   "note": "across the nine OT captures",
+   "derivable": true
+  },
+  {
+   "name": "Industrial bytes",
+   "value": "153,520",
+   "file": "bench/results-industrial.json",
+   "keys": [
+    "totals.bytes"
+   ],
+   "computed": 153520,
+   "format": "int",
+   "note": "across the nine OT captures",
+   "derivable": true
+  },
+  {
+   "name": "Modbus capture inspected",
+   "value": "6.36%",
+   "file": "eval/modbus-write.json",
+   "keys": [
+    "coverage.classes.inspected.percent"
+   ],
+   "computed": 6.36,
+   "format": "pct",
+   "note": "share of the 118-packet Modbus capture's bytes a parser read",
+   "derivable": true
+  },
+  {
+   "name": "OPC UA capture inspected",
+   "value": "86.73%",
+   "file": "eval/opcua-securitypolicy-none.json",
+   "keys": [
+    "coverage.classes.inspected.percent"
+   ],
+   "computed": 86.73,
+   "format": "pct",
+   "note": "share of the 90-packet OPC UA capture's bytes a parser read",
+   "derivable": true
+  }
+ ]
+}
