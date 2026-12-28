@@ -8,7 +8,7 @@
 <link rel="icon" href="favicon.svg">
 <script>try{if(localStorage.getItem("theme")==="dark")document.documentElement.setAttribute("data-theme","dark");}catch(e){}</script>
 <style>
-:root{--paper:#faf7f0;--ink:#141410;--soft:rgba(20,20,16,.78);--muted:rgba(20,20,16,.62);--line:rgba(20,20,16,.14);--line2:rgba(20,20,16,.28);--hot:#9b2c22;--ok:#1f6b4f;--amber:#8a6d1f;--mono:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,monospace;--serif:'Instrument Serif',Georgia,serif}
+:root{--paper:#f4f7f8;--ink:#1b2226;--soft:#39434a;--muted:#66737c;--line:#d9e1e5;--line2:#aebac1;--hot:#b03a2e;--ok:#0f7c88;--amber:#66737c;--accent:#0f7c88;--accent-soft:#dcf0f2;--state:#b03a2e;--mono:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,monospace;--serif:'Instrument Serif',Georgia,serif}
 *{box-sizing:border-box}
 body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.62 var(--serif)}
 .wrap{max-width:940px;margin:0 auto;padding:0 22px}
@@ -41,18 +41,18 @@ button:disabled{opacity:.45;cursor:default}
 .verdict .lab{display:block;font-family:var(--mono);font-size:10.5px;text-transform:uppercase;letter-spacing:.09em;color:var(--muted);margin-bottom:4px}
 .verdict .bad b{color:var(--hot)}
 .verdict .good b{color:var(--ok)}
-.term{border:1px solid var(--line2);border-radius:4px;overflow:hidden;background:#14140f;margin:0 0 34px}
-.term .bar{display:flex;gap:10px;align-items:center;padding:8px 14px;background:#1d1d15;border-bottom:1px solid rgba(255,255,255,.07);font-family:var(--mono);font-size:12px;color:rgba(250,247,240,.62)}
+.term{border:1px solid var(--line2);border-radius:4px;overflow:hidden;background:#151a1d;margin:0 0 34px}
+.term .bar{display:flex;gap:10px;align-items:center;padding:8px 14px;background:#1d2428;border-bottom:1px solid rgba(255,255,255,.07);font-family:var(--mono);font-size:12px;color:rgba(250,247,240,.62)}
 .term pre{margin:0;padding:16px 18px;font:12.5px/1.6 var(--mono);color:#e8e4da;white-space:pre-wrap;max-height:60vh;overflow:auto}
 .limits{border-left:2px solid var(--amber);padding:4px 0 4px 14px;margin:0 0 30px}
 .themebtn{width:34px;height:34px;display:inline-flex;align-items:center;justify-content:center;background:transparent;border:1px solid var(--line2);color:var(--ink);cursor:pointer;font:400 15px/1 var(--mono);padding:0;margin-left:10px;border-radius:3px}
 .themebtn:focus-visible{outline:2px solid var(--ok);outline-offset:3px}
-html[data-theme="dark"]{--paper:#14130e;--ink:#f4efe2;--soft:#ded7c6;--muted:#a49c8b;--line:#2f2b22;--line2:#4a4638;--hot:#e08a5c;--ok:#7fc3a0;--amber:#d9a86f}
+html[data-theme="dark"]{--paper:#12171a;--ink:#eef3f4;--soft:#cfd8dc;--muted:#94a3ab;--line:#263035;--line2:#3c4a51;--hot:#ff8f7a;--ok:#4fd1d9;--amber:#94a3ab;--accent:#4fd1d9;--accent-soft:#12383c;--state:#ff8f7a}
 html[data-theme="dark"] select,html[data-theme="dark"] button{background:#1d1b14;color:var(--ink)}
 html[data-theme="dark"] button.primary{background:var(--ink);color:#14130e;border-color:var(--ink)}
 html[data-theme="dark"] .verdict{background:#1d1b14}
 html[data-theme="dark"] .drop{background:rgba(244,239,226,.035)}
-html[data-theme="dark"] .term{border-color:#2f2b22}
+html[data-theme="dark"] .term{border-color:#263035}
 html[data-theme="dark"] .status.ready{background:rgba(127,195,160,.1)}
 html[data-theme="dark"] .status.failed{background:rgba(224,138,92,.1)}
 .limits h3{font-family:var(--mono);font-size:13px;color:var(--amber);margin:0 0 6px}
@@ -105,9 +105,9 @@ footer{border-top:1px solid var(--line);padding:16px 0 40px;font-family:var(--mo
   function colour(text){
     return text.split("\n").map(function(line){
       var e = esc(line);
-      if (/reconciled\s+NO/.test(line)) return '<span style="color:#ff8a6b">' + e + "</span>";
+      if (/reconciled\s+NO/.test(line)) return '<span style="color:#ff8f7a">' + e + "</span>";
       if (/^\s+coverage/.test(line)) return '<span style="color:#ffd28a">' + e + "</span>";
-      if (/^\s+(HIGH|MED|LOW)/.test(line)) return '<span style="color:#ff8a6b">' + e + "</span>";
+      if (/^\s+(HIGH|MED|LOW)/.test(line)) return '<span style="color:#ff8f7a">' + e + "</span>";
       return e;
     }).join("\n");
   }

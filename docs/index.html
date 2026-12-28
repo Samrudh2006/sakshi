@@ -12,8 +12,11 @@
 <link rel="stylesheet" href="fonts/fonts.css">
 <style>
 :root{
-  --paper:#f7f4ec; --card:#fffdf8; --ink:#14140e; --soft:#33322a; --muted:#5c5b52;
-  --line:#ddd6c8; --line2:#b9ae98; --accent:#8a2f1d; --indigo:#1b3a6b; --amber:#8a5a2b;
+  /* sakshi: cyan and charcoal. Cool paper ground, charcoal ink, cyan where a
+     result or a verdict appears, one warm state colour for what needs attention. */
+  --paper:#f4f7f8; --card:#ffffff; --ink:#1b2226; --soft:#39434a; --muted:#66737c;
+  --line:#d9e1e5; --line2:#aebac1; --accent:#0f7c88; --accent-soft:#dcf0f2;
+  --indigo:#2c4a52; --amber:#66737c; --state:#b03a2e; --state-soft:#f7e6e3;
   --sans:'Archivo',system-ui,sans-serif; --serif:'Fraunces',Georgia,serif;
   --mono:'JetBrains Mono',ui-monospace,monospace; --te:'Gurajada',sans-serif;
 }
@@ -54,7 +57,7 @@ pre .k{color:var(--muted)}
 pre .v{color:var(--ink)}
 pre .bad{color:var(--accent);font-weight:500}
 pre .ok{color:#1c6440}
-.stats{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:#f2eee3}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:var(--accent-soft)}
 .stat{padding:20px 22px;border-right:1px solid var(--line)}
 .stat:last-child{border-right:none}
 .stat b{display:block;font:600 27px/1 var(--serif);letter-spacing:-.02em}
@@ -78,7 +81,7 @@ td b{font-weight:600}
 .card.quiet{background:transparent;border-style:dashed}
 .mono{font-family:var(--mono);font-size:12.5px}
 .note{color:var(--muted);font-size:13px;margin:14px 0 0;max-width:74ch}
-.limits{border-left:2px solid var(--amber);background:#f2eee3;padding:16px 20px}
+.limits{border-left:2px solid var(--accent);background:var(--accent-soft);padding:16px 20px}
 .limits ul{margin:0;padding-left:18px;color:var(--soft);font-size:13.8px}
 .limits li{margin-bottom:6px}
 .limits li:last-child{margin-bottom:0}
@@ -142,7 +145,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
 .syssearch li a b{display:block;font:500 13px/1.3 var(--sans)}
 .syssearch li a span{display:block;font:400 11.5px/1.4 var(--mono);color:var(--muted);margin-top:3px}
 .syssearch .hint{font:400 10.5px/1 var(--mono);color:var(--muted);letter-spacing:.06em;margin:10px 0 0}
-html[data-theme="dark"]{--paper:#14130e;--card:#1d1b14;--ink:#f4efe2;--soft:#ded7c6;--muted:#a49c8b;--line:#2f2b22;--line2:#4a4638;--accent:#e08a5c;--indigo:#9db8dd;--amber:#d9a86f}
+html[data-theme="dark"]{--paper:#12171a;--card:#1a2126;--ink:#eef3f4;--soft:#cfd8dc;--muted:#94a3ab;--line:#263035;--line2:#3c4a51;--accent:#4fd1d9;--accent-soft:#12383c;--indigo:#9ec6cc;--amber:#94a3ab;--state:#ff8f7a;--state-soft:#2a1a17}
 html[data-theme="dark"] .stats,html[data-theme="dark"] .limits{background:var(--card)}
 html[data-theme="dark"] .stat b{color:var(--ink)}
 html[data-theme="dark"] .panel{box-shadow:none}

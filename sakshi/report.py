@@ -9,8 +9,13 @@ from . import __version__
 SEVERITY_CLASS = {"high": "sev-high", "medium": "sev-med", "low": "sev-low", "info": "sev-info"}
 
 CSS = """
-:root{--bg:#0b0f14;--panel:#121821;--panel2:#0f141c;--line:#1f2937;--text:#e6edf3;
---dim:#8b98a9;--accent:#5eead4;--high:#f87171;--med:#fbbf24;--low:#60a5fa;--info:#94a3b8}
+:root{
+/* sakshi: cyan and charcoal, the same family the page and the console use. Cool
+   paper ground, charcoal ink, cyan where something happened. Severity keeps its
+   own scale because a report has to rank findings: that is a scale, not decoration. */
+--bg:#f4f7f8;--panel:#ffffff;--panel2:#eef3f5;--line:#d9e1e5;--text:#1b2226;
+--dim:#66737c;--accent:#0f7c88;--accent-soft:#dcf0f2;
+--high:#b03a2e;--med:#8a6a1f;--low:#3c6e7a;--info:#66737c}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);font:14px/1.55 ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif}
 a{color:var(--accent);text-decoration:none}
@@ -31,7 +36,7 @@ table{width:100%;border-collapse:collapse;font-size:13px}
 .tw th,.tw td{white-space:nowrap}
 th,td{text-align:left;padding:7px 9px;border-bottom:1px solid var(--line);vertical-align:top}
 th{color:var(--dim);font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.06em}
-tr:hover td{background:#141b25}
+tr:hover td{background:var(--panel2)}
 .mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px}
 .finding{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--info);border-radius:8px;padding:14px 16px;margin:12px 0}
 .finding.sev-high{border-left-color:var(--high)}
@@ -48,7 +53,7 @@ tr:hover td{background:#141b25}
 .evidence{color:var(--dim);font-size:12.5px;margin-top:6px}
 details{margin-top:8px}
 summary{cursor:pointer;color:var(--accent);font-size:12.5px}
-.banner{background:#1b1207;border:1px solid #4a3210;color:#fbbf24;padding:10px 14px;border-radius:8px;margin:0 0 18px;font-size:13px}
+.banner{background:var(--accent-soft);border:1px solid #aebac1;color:var(--text);padding:10px 14px;border-radius:8px;margin:0 0 18px;font-size:13px}
 .ok{color:var(--accent)}
 .bad{color:var(--high)}
 .bar{height:8px;background:#1b232e;border-radius:4px;overflow:hidden;display:flex;margin:8px 0 4px}
@@ -56,7 +61,7 @@ summary{cursor:pointer;color:var(--accent);font-size:12.5px}
 .legend{display:flex;gap:14px;flex-wrap:wrap;color:var(--dim);font-size:12px}
 .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px}
 footer{margin-top:50px;border-top:1px solid var(--line);padding-top:14px;color:var(--dim);font-size:12px}
-code{background:#182030;padding:1px 5px;border-radius:4px;font-size:12px}
+code{background:var(--panel2);padding:1px 5px;border-radius:4px;font-size:12px}
 """
 
 

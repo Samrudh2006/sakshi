@@ -1,0 +1,98 @@
+#!/usr/bin/env python3
+"""The page, the console and the report have to be one palette, and a light one.
+
+His rule for this project is cyan and charcoal, light by default, with the accent
+where something happened rather than as decoration. Three surfaces carry the
+colours - docs/index.html, docs/console.html and the report CSS in
+sakshi/report.py - and a palette that drifts between them is how a project ends
+up looking like two projects.
+
+This reads the ground, ink and accent out of all three and fails when they
+disagree, when the ground is dark by default, or when the console stops reading
+the theme the landing page stores.
+"""
+
+import os
+import re
+import sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SURFACES = {
+    "docs/index.html": ("--paper", "--ink", "--accent"),
+    "docs/console.html": ("--paper", "--ink", "--accent"),
+    "sakshi/report.py": ("--bg", "--text", "--accent"),
+}
+# The three surfaces name their ground and ink differently; these are the pairs
+# that must hold the same value.
+SAME = {"ground": ("--paper", "--bg"), "ink": ("--ink", "--text"), "accent": ("--accent",)}
+
+
+def root_block(text: str) -> str:
+    match = re.search(r":root\s*\{(.*?)\}", text, re.S)
+    return match.group(1) if match else ""
+
+
+def tokens(block: str) -> dict:
+    found = {}
+    for name, value in re.findall(r"(--[a-z0-9-]+)\s*:\s*([^;}\n]+)", block):
+        found.setdefault(name, value.strip())
+    return found
+
+
+def luminance(hex_value: str) -> float:
+    hex_value = hex_value.strip().lstrip("#")
+    if len(hex_value) != 6:
+        return 0.5
+    r, g, b = (int(hex_value[i:i + 2], 16) / 255.0 for i in (0, 2, 4))
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+
+def main() -> int:
+    values = {}
+    problems = []
+    for path, wanted in SURFACES.items():
+        text = open(os.path.join(ROOT, path), encoding="utf-8").read()
+        block = root_block(text)
+        if not block:
+            problems.append("%s declares no :root palette" % path)
+            continue
+        found = tokens(block)
+        values[path] = found
+        for name in wanted:
+            if name not in found:
+                problems.append("%s has no %s in its :root palette" % (path, name))
+        if found.get("--paper") and luminance(found["--paper"]) < 0.5:
+            problems.append("%s is dark by default (ground %s); the light palette is the "
+                            "default and the dark one is behind the toggle"
+                            % (path, found["--paper"]))
+    if len(values) == len(SURFACES):
+        for what, names in SAME.items():
+            seen = {}
+            for path, found in values.items():
+                for name in names:
+                    if name in found:
+                        seen.setdefault(found[name], []).append("%s %s" % (path, name))
+            if len(seen) > 1:
+                problems.append("the %s colour differs between surfaces: %s"
+                                % (what, "; ".join("%s in %s" % (colour, ", ".join(where))
+                                                   for colour, where in seen.items())))
+    console = open(os.path.join(ROOT, "docs", "console.html"), encoding="utf-8").read()
+    if 'localStorage.getItem("theme")' not in console:
+        problems.append("docs/console.html no longer reads the theme the landing page stores")
+    page = open(os.path.join(ROOT, "docs", "index.html"), encoding="utf-8").read()
+    if re.search(r'<html[^>]*data-theme="dark"', page):
+        problems.append("docs/index.html ships with the dark theme on: the light palette is "
+                        "the default")
+    if problems:
+        for line in problems:
+            print("FAIL " + line, file=sys.stderr)
+        return 1
+    accent = values["docs/index.html"].get("--accent")
+    print("one palette on all three surfaces: ground %s, ink %s, accent %s"
+          % (values["docs/index.html"].get("--paper"), values["docs/index.html"].get("--ink"),
+             accent))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
