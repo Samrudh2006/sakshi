@@ -47,6 +47,9 @@ CAPTURES = [
     ("modbus-write.pcap", None, "industrial"),
     ("s7comm-download-db1.pcap", None, "industrial"),
     ("iec104-interrogation.pcap", None, "industrial"),
+    ("dnp3-read.pcap", None, "industrial"),
+    ("dnp3-select-operate.pcap", None, "industrial"),
+    ("dnp3-write.pcap", None, "industrial"),
 ]
 
 

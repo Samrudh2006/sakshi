@@ -1,0 +1,246 @@
+{
+ "tool": "sakshi",
+ "version": "0.1.0",
+ "capture": {
+  "path": "dnp3-write.pcap",
+  "file_size": 610,
+  "format": "pcap (microsecond)",
+  "linktypes": {
+   "ETHERNET": 8
+  },
+  "packets": 8,
+  "packet_bytes": 458,
+  "missing_wire_bytes": 0,
+  "container_bytes": 152,
+  "unknown_block_bytes": 0,
+  "trailing_bytes": 0,
+  "error_bytes": 0,
+  "errors": [],
+  "reconciliation_delta": 0,
+  "first_ts": 1227729908.341379,
+  "last_ts": 1227729908.341621,
+  "interfaces": {
+   "0": {
+    "linktype": 1,
+    "snaplen": 65535
+   }
+  }
+ },
+ "coverage": {
+  "packet_bytes": 458,
+  "classes": {
+   "header": {
+    "bytes": 432,
+    "percent": 94.32
+   },
+   "inspected": {
+    "bytes": 25,
+    "percent": 5.46
+   },
+   "encrypted": {
+    "bytes": 0,
+    "percent": 0.0
+   },
+   "unread": {
+    "bytes": 1,
+    "percent": 0.22
+   },
+   "pending": {
+    "bytes": 0,
+    "percent": 0.0
+   }
+  },
+  "reasons": [
+   {
+    "reason": "dnp3_not_framed",
+    "bytes": 1,
+    "occurrences": 1,
+    "percent": 0.22,
+    "group": "unclassified",
+    "examples": [
+     "127.0.0.1:20000 <-> 127.0.0.1:37712"
+    ]
+   }
+  ],
+  "gap_bytes": 0,
+  "opaque_bytes": 0,
+  "unclassified_reason_bytes": 1,
+  "reconciled": true
+ },
+ "findings": [
+  {
+   "id": "F01",
+   "title": "DNP3 write to an outstation: 1 request, time and date",
+   "severity": "medium",
+   "score": 2.0,
+   "summary": "A write changes state at the outstation without the select/operate handshake.",
+   "why": "A write to the time and date object moves the clock an outstation stamps its events with; a write to an output group moves a point directly. Both are listed because the capture cannot tell an operator from anyone else who reached port 20000.",
+   "evidence": {
+    "packets": [
+     3
+    ]
+   },
+   "columns": [
+    "master",
+    "outstation address",
+    "destination",
+    "function",
+    "objects",
+    "packet"
+   ],
+   "rows": [
+    [
+     "127.0.0.1",
+     "127.0.0.1",
+     "3",
+     "write",
+     "time and date",
+     "3"
+    ]
+   ],
+   "kind": "detection"
+  },
+  {
+   "id": "F02",
+   "title": "Unread traffic: 0.0% of captured bytes were not inspected",
+   "severity": "info",
+   "score": 0.0,
+   "summary": "0 of 458 packet bytes (0 B) fell into a blind spot; 0 B were encrypted by design and named as such.",
+   "why": "Every byte is accounted for. Bytes below are ones no parser read: the reasons are listed with counts so you can decide whether the blind spot matters. Top reasons: dnp3_not_framed 1 B.",
+   "evidence": {
+    "gap_bytes": 0,
+    "total_bytes": 458,
+    "percent": 0.0,
+    "reconciliation_delta": 0
+   },
+   "columns": [
+    "reason",
+    "group",
+    "bytes",
+    "share",
+    "occurrences"
+   ],
+   "rows": [
+    [
+     "dnp3_not_framed",
+     "unclassified",
+     "1",
+     "0.22%",
+     "1"
+    ]
+   ],
+   "kind": "coverage"
+  }
+ ],
+ "summary": {
+  "packets": 8,
+  "packet_bytes": 458,
+  "duration_seconds": 0.001,
+  "flows": 2,
+  "streams": 1,
+  "dns_messages": 0,
+  "tls_sessions": 0,
+  "http_requests": 0,
+  "files": 0,
+  "credentials": 0,
+  "modbus_pdus": 0,
+  "modbus_writes": 0,
+  "s7_pdus": 0,
+  "s7_downloads": 0,
+  "s7_writes": 0,
+  "iec104_apdus": 0,
+  "iec104_commands": 0,
+  "dnp3_frames": 1,
+  "dnp3_control_operations": 0,
+  "dnp3_crc_errors": 0
+ },
+ "notes": [],
+ "flows": [
+  {
+   "src": "127.0.0.1",
+   "sport": 37712,
+   "dst": "127.0.0.1",
+   "dport": 20000,
+   "proto": 6,
+   "packets": 5,
+   "bytes": 295,
+   "payload_bytes": 25,
+   "first_ts": 1227729908.341379,
+   "last_ts": 1227729908.341621,
+   "duration": 0.000242
+  },
+  {
+   "src": "127.0.0.1",
+   "sport": 20000,
+   "dst": "127.0.0.1",
+   "dport": 37712,
+   "proto": 6,
+   "packets": 3,
+   "bytes": 163,
+   "payload_bytes": 1,
+   "first_ts": 1227729908.341435,
+   "last_ts": 1227729908.341595,
+   "duration": 0.00016
+  }
+ ],
+ "dns": [],
+ "tls": [],
+ "http": [],
+ "files": [],
+ "modbus": [],
+ "s7": [],
+ "iec104": [],
+ "dnp3": [
+  {
+   "ts": 1227729908.341553,
+   "src": "127.0.0.1",
+   "dst": "127.0.0.1",
+   "sport": 20000,
+   "dport": 37712,
+   "direction": "request",
+   "link_direction": "master",
+   "source": 4,
+   "destination": 3,
+   "app_function": 2,
+   "app_function_name": "write",
+   "objects": [
+    {
+     "group": 50,
+     "variation": 1,
+     "qualifier": 7,
+     "group_name": "time and date",
+     "prefix": 0,
+     "range": 7,
+     "count": null
+    }
+   ],
+   "object_names": [
+    "time and date"
+   ],
+   "control_operation": false,
+   "bytes": 25,
+   "crc_errors": 0,
+   "packet": 3,
+   "stream": "127.0.0.1:20000 <-> 127.0.0.1:37712"
+  }
+ ],
+ "streams": [
+  {
+   "key": "127.0.0.1:20000 <-> 127.0.0.1:37712",
+   "app": "dnp3",
+   "bytes_client": 25,
+   "bytes_server": 1,
+   "closed_by": "end of capture",
+   "packets": [
+    3,
+    5
+   ],
+   "gaps": [],
+   "gap_bytes": 0,
+   "started_mid_capture": true,
+   "parsed_bytes": 24,
+   "unread_bytes": 0
+  }
+ ],
+ "credentials": []
+}

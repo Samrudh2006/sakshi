@@ -89,6 +89,33 @@
    "source": "Wireshark sample capture iec104.pcap (wiki.wireshark.org/SampleCaptures), shipped as a test fixture - IEC 60870-5-104 interrogation and commands",
    "download": "https://wiki.wireshark.org/uploads/__moin_import__/attachments/SampleCaptures/iec104.pcap",
    "sha256": "a78aa971adc51e54413a865937f1799ef57118d397cef57ccd93a358ed5b85d6"
+  },
+  {
+   "file": "dnp3-read.pcap",
+   "label": "industrial",
+   "ground_truth": null,
+   "fixture": "tests/fixtures/dnp3-read.pcap",
+   "source": "Wireshark sample capture dnp3-read.pcap (wiki.wireshark.org/SampleCaptures), shipped as a test fixture - DNP3 read of class objects",
+   "download": "https://wiki.wireshark.org/uploads/__moin_import__/attachments/SampleCaptures/dnp3-read.pcap",
+   "sha256": "66f460ea8d274085f7b478a73bab987d79cfe062653fb36bdefc5fe942240fbe"
+  },
+  {
+   "file": "dnp3-select-operate.pcap",
+   "label": "industrial",
+   "ground_truth": null,
+   "fixture": "tests/fixtures/dnp3-select-operate.pcap",
+   "source": "Wireshark sample capture dnp3-select-operate.pcap (wiki.wireshark.org/SampleCaptures), shipped as a test fixture - DNP3 select then operate on a control relay output block",
+   "download": "https://wiki.wireshark.org/uploads/__moin_import__/attachments/SampleCaptures/dnp3-select-operate.pcap",
+   "sha256": "9cc5c193218d78afba25fec251c4e91f682066f076225c6eaa642e8b32d34b7e"
+  },
+  {
+   "file": "dnp3-write.pcap",
+   "label": "industrial",
+   "ground_truth": null,
+   "fixture": "tests/fixtures/dnp3-write.pcap",
+   "source": "Wireshark sample capture dnp3-write.pcap (wiki.wireshark.org/SampleCaptures), shipped as a test fixture - DNP3 write to the time and date object",
+   "download": "https://wiki.wireshark.org/uploads/__moin_import__/attachments/SampleCaptures/dnp3-write.pcap",
+   "sha256": "b8aeabece2584bb6090f213a5a6e263e82d5308c48615c72718b11cc2437225d"
   }
  ]
 }

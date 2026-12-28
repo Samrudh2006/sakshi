@@ -134,12 +134,127 @@
         "unparsed_packets": 0
       },
       "flows": 2
+    },
+    {
+      "capture": "dnp3-read.pcap",
+      "label": "industrial",
+      "packets": 8,
+      "bytes": 451,
+      "file_bytes": 603,
+      "format": "pcap (microsecond)",
+      "parse_seconds": 0.0,
+      "reconciled_delta": 0,
+      "classes": {
+        "header": 432,
+        "inspected": 18,
+        "encrypted": 0,
+        "unread": 1,
+        "pending": 0
+      },
+      "gap_bytes": 0,
+      "gap_percent": 0.0,
+      "encrypted_percent": 0.0,
+      "stream_gap_bytes": 0,
+      "findings": [
+        {
+          "id": "F01",
+          "severity": "info",
+          "title": "Unread traffic: 0.0% of captured bytes were not inspected"
+        }
+      ],
+      "indicators": [],
+      "baseline": {
+        "conversations": 2,
+        "packets": 8,
+        "unparsed_packets": 0
+      },
+      "flows": 2
+    },
+    {
+      "capture": "dnp3-select-operate.pcap",
+      "label": "industrial",
+      "packets": 12,
+      "bytes": 720,
+      "file_bytes": 936,
+      "format": "pcap (microsecond)",
+      "parse_seconds": 0.0,
+      "reconciled_delta": 0,
+      "classes": {
+        "header": 648,
+        "inspected": 70,
+        "encrypted": 0,
+        "unread": 2,
+        "pending": 0
+      },
+      "gap_bytes": 0,
+      "gap_percent": 0.0,
+      "encrypted_percent": 0.0,
+      "stream_gap_bytes": 0,
+      "findings": [
+        {
+          "id": "F01",
+          "severity": "high",
+          "title": "DNP3 control operation: SELECT THEN OPERATE on control relay output block, outstation 3"
+        },
+        {
+          "id": "F02",
+          "severity": "info",
+          "title": "Unread traffic: 0.0% of captured bytes were not inspected"
+        }
+      ],
+      "indicators": [],
+      "baseline": {
+        "conversations": 2,
+        "packets": 12,
+        "unparsed_packets": 0
+      },
+      "flows": 2
+    },
+    {
+      "capture": "dnp3-write.pcap",
+      "label": "industrial",
+      "packets": 8,
+      "bytes": 458,
+      "file_bytes": 610,
+      "format": "pcap (microsecond)",
+      "parse_seconds": 0.0,
+      "reconciled_delta": 0,
+      "classes": {
+        "header": 432,
+        "inspected": 25,
+        "encrypted": 0,
+        "unread": 1,
+        "pending": 0
+      },
+      "gap_bytes": 0,
+      "gap_percent": 0.0,
+      "encrypted_percent": 0.0,
+      "stream_gap_bytes": 0,
+      "findings": [
+        {
+          "id": "F01",
+          "severity": "medium",
+          "title": "DNP3 write to an outstation: 1 request, time and date"
+        },
+        {
+          "id": "F02",
+          "severity": "info",
+          "title": "Unread traffic: 0.0% of captured bytes were not inspected"
+        }
+      ],
+      "indicators": [],
+      "baseline": {
+        "conversations": 2,
+        "packets": 8,
+        "unparsed_packets": 0
+      },
+      "flows": 2
     }
   ],
   "totals": {
-    "captures": 3,
-    "packets": 316,
-    "bytes": 24711,
+    "captures": 6,
+    "packets": 344,
+    "bytes": 26340,
     "reconciled_all": true,
     "indicators_observable": 0,
     "indicators_surfaced": 0,

@@ -261,6 +261,22 @@ def render_html(analysis, findings, redact=False):
         out.append(_table(["client", "server", "dir", "format", "type", "cause", "common address",
                            "object address", "value", "packet"], rows, limit=80))
 
+    if analysis.dnp3:
+        ops = sum(1 for e in analysis.dnp3 if e.get("control_operation"))
+        out.append("<h2>DNP3 <span class='count'>%d frames, %d control operation%s</span></h2>"
+                   % (len(analysis.dnp3), ops, "" if ops == 1 else "s"))
+        out.append("<p class='note'>A utility master and the outstations in its substations. The "
+                   "link layer carries a CRC over the header and over every 16-byte block, and those "
+                   "CRCs are checked here: a frame that fails one is left unread and named rather "
+                   "than parsed. The function code and object group name what a command did.</p>")
+        rows = []
+        for e in analysis.dnp3[:400]:
+            rows.append([e["src"], e["dst"], e["link_direction"], str(e["source"]),
+                         str(e["destination"]), e.get("app_function_name") or "",
+                         ", ".join(e.get("object_names") or []), str(e.get("packet", ""))])
+        out.append(_table(["host", "peer", "link direction", "source", "destination", "function",
+                           "objects", "packet"], rows, limit=80))
+
     if analysis.s7:
         downloads = sum(1 for e in analysis.s7
                         if e["service"] in ("request download", "download block", "download ended"))
@@ -370,6 +386,9 @@ def render_json(analysis, findings, redact=False):
             "iec104_apdus": len(analysis.iec104),
             "iec104_commands": sum(1 for e in analysis.iec104
                                    if e.get("command") and e.get("cause") == 6),
+            "dnp3_frames": len(analysis.dnp3),
+            "dnp3_control_operations": sum(1 for e in analysis.dnp3 if e.get("control_operation")),
+            "dnp3_crc_errors": sum(e.get("crc_errors") or 0 for e in analysis.dnp3),
         },
         "notes": analysis.notes,
         "flows": [f.as_dict() for f in sorted(analysis.flows.flows.values(),
@@ -384,6 +403,7 @@ def render_json(analysis, findings, redact=False):
         "modbus": analysis.modbus[:2000],
         "s7": analysis.s7[:2000],
         "iec104": analysis.iec104[:2000],
+        "dnp3": analysis.dnp3[:2000],
         "streams": analysis.stream_records[:1000],
     }
     if redact:

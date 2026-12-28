@@ -37,12 +37,18 @@ ADJUDICATION = os.path.join(ROOT, "bench", "render_measurements.py")
 S7_EVAL = os.path.join(ROOT, "eval", "s7comm-download.json")
 MODBUS_EVAL = os.path.join(ROOT, "eval", "modbus-write.json")
 IEC104_EVAL = os.path.join(ROOT, "eval", "iec104-interrogation.json")
+DNP3_EVALS = [os.path.join(ROOT, "eval", name) for name in
+              ("dnp3-read.json", "dnp3-select-operate.json", "dnp3-write.json")]
 
 # The industrial corpus totals on the page come from the corpus harness, not from the
 # eval files: the eval files are one run each, and a total over a set is a different
 # claim. scripts/check_industrial_corpus.py keeps the file honest; this keeps the page
 # honest about it.
 INDUSTRIAL = os.path.join(ROOT, "bench", "results-industrial.json")
+
+# Below this many packets an inspected share is mostly a statement about Ethernet
+# headers, so the page carries the capture's finding instead of its share.
+MIN_PACKETS_FOR_SHARE = 50
 
 UNGUARDED: list[tuple[str, list[str]]] = []
 
@@ -220,6 +226,12 @@ def main() -> int:
             checks += 1
             if whole != cap["bytes"] or cap["reconciled_delta"] != 0:
                 failures.append(f"{cap['capture']}: the industrial corpus does not reconcile")
+            # The page states a per-capture inspected share only where that share is a
+            # statement about the parser. On an eight-packet capture most bytes are
+            # Ethernet and IP headers, so the share measures the link layer, not the
+            # protocol: those captures are on the page through their findings instead.
+            if cap["packets"] < MIN_PACKETS_FOR_SHARE:
+                continue
             share = pct(classes["inspected"], whole)
             checks += 1
             if share not in page:
@@ -248,6 +260,44 @@ def main() -> int:
         checks += 1
         if iec["summary"]["iec104_apdus"] < 1:
             failures.append("the IEC 104 run parsed no APDUs")
+
+    # The DNP3 figures on the page must be the ones the committed runs produced.
+    for path in DNP3_EVALS:
+        name = os.path.basename(path)
+        if not os.path.exists(path):
+            failures.append(f"eval/{name} is missing: the page cites it for the DNP3 numbers")
+            continue
+        run = json.load(open(path, encoding="utf-8"))
+        checks += 1
+        if not run["coverage"]["reconciled"] or run["capture"]["reconciliation_delta"] != 0:
+            failures.append(f"the {name} run does not reconcile, and the page says it does")
+        tokens = [(f"{run['capture']['packets']}-packet", "packet count")]
+        operations = run["summary"]["dnp3_control_operations"]
+        if operations:
+            tokens.append((f"{operations} control operation frame"
+                           f"{'' if operations == 1 else 's'}", "control operation count"))
+        for token, why in tokens:
+            checks += 1
+            if token not in page:
+                failures.append(f"page is missing {token!r} from {name} ({why})")
+    if os.path.exists(os.path.join(ROOT, "eval", "dnp3-select-operate.json")):
+        so = json.load(open(os.path.join(ROOT, "eval", "dnp3-select-operate.json"), encoding="utf-8"))
+        titles = " ".join(f["title"] for f in so["findings"])
+        checks += 1
+        if "SELECT THEN OPERATE" not in titles:
+            failures.append("the DNP3 select/operate run does not name the two functions in order")
+        checks += 1
+        if "select-then-operate" not in page:
+            failures.append("page no longer states the DNP3 select-then-operate result")
+    if os.path.exists(os.path.join(ROOT, "eval", "dnp3-write.json")):
+        wr = json.load(open(os.path.join(ROOT, "eval", "dnp3-write.json"), encoding="utf-8"))
+        titles = " ".join(f["title"] for f in wr["findings"])
+        checks += 1
+        if "time and date" not in titles:
+            failures.append("the DNP3 write run does not name the object group it wrote to")
+        checks += 1
+        if "time and date object" not in page:
+            failures.append("page no longer states the DNP3 write result")
 
     for what, tokens in UNGUARDED:
         for token in tokens:

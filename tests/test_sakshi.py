@@ -350,5 +350,49 @@ class TestIec104(unittest.TestCase):
         self.assertTrue(any("control command" in t for t in titles), titles)
 
 
+class TestDnp3(unittest.TestCase):
+    """DNP3 (IEEE 1815): the utility master/outstation protocol."""
+
+    # a real master->outstation select, taken from the Wireshark sample capture
+    SELECT = bytes.fromhex(
+        "05641ac403000400c9b7c1c1030c0128010001000301640000007b5e6400000000005b")
+
+    def test_the_crc_matches_the_published_frame(self):
+        self.assertEqual(proto.dnp3_crc(bytes.fromhex("05640bc403000400")), 0x7aef)
+
+    def test_it_reads_a_select_and_names_the_object(self):
+        parsed = proto.parse_dnp3(self.SELECT)
+        self.assertEqual(parsed["parsed_bytes"], len(self.SELECT))
+        self.assertEqual(parsed["undecoded_bytes"], 0)
+        self.assertEqual(parsed["crc_errors"], 0)
+        frame = parsed["frames"][0]
+        self.assertEqual(frame["direction"], "master")
+        self.assertEqual(frame["destination"], 3)
+        self.assertEqual(frame["source"], 4)
+        self.assertEqual(frame["app_function_name"], "select")
+        self.assertEqual(frame["objects"][0]["group_name"], "control relay output block")
+        self.assertTrue(frame["control_operation"])
+
+    def test_a_bad_crc_leaves_the_frame_unread(self):
+        broken = bytearray(self.SELECT)
+        broken[8] ^= 0xFF          # header CRC no longer checks out
+        parsed = proto.parse_dnp3(bytes(broken))
+        self.assertEqual(parsed["frames"], [])
+        self.assertEqual(parsed["crc_errors"], 1)
+        self.assertEqual(parsed["parsed_bytes"], 0)
+
+    def test_it_refuses_what_is_not_dnp3(self):
+        self.assertFalse(proto.looks_like_dnp3(b"GET / HTTP/1.1\r\nHost: x\r\n\r\n"))
+        self.assertEqual(proto.parse_dnp3(b"\x05\x64\x00\x00")["parsed_bytes"], 0)
+
+    def test_the_select_operate_fixture_reads_both_frames_in_order(self):
+        analysis = Analysis(os.path.join(FIXTURES, "dnp3-select-operate.pcap")).run()
+        self.assertEqual(analysis.stats.reconciliation_delta(), 0)
+        functions = [e["app_function_name"] for e in analysis.dnp3]
+        self.assertEqual(functions, ["select", "operate"])
+        titles = [f.title for f in detect.build_findings(analysis)]
+        self.assertTrue(any("SELECT THEN OPERATE" in t for t in titles), titles)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

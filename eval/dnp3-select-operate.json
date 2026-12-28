@@ -1,0 +1,295 @@
+{
+ "tool": "sakshi",
+ "version": "0.1.0",
+ "capture": {
+  "path": "dnp3-select-operate.pcap",
+  "file_size": 936,
+  "format": "pcap (microsecond)",
+  "linktypes": {
+   "ETHERNET": 12
+  },
+  "packets": 12,
+  "packet_bytes": 720,
+  "missing_wire_bytes": 0,
+  "container_bytes": 216,
+  "unknown_block_bytes": 0,
+  "trailing_bytes": 0,
+  "error_bytes": 0,
+  "errors": [],
+  "reconciliation_delta": 0,
+  "first_ts": 1227729908.575446,
+  "last_ts": 1227729908.575823,
+  "interfaces": {
+   "0": {
+    "linktype": 1,
+    "snaplen": 65535
+   }
+  }
+ },
+ "coverage": {
+  "packet_bytes": 720,
+  "classes": {
+   "header": {
+    "bytes": 648,
+    "percent": 90.0
+   },
+   "inspected": {
+    "bytes": 70,
+    "percent": 9.72
+   },
+   "encrypted": {
+    "bytes": 0,
+    "percent": 0.0
+   },
+   "unread": {
+    "bytes": 2,
+    "percent": 0.28
+   },
+   "pending": {
+    "bytes": 0,
+    "percent": 0.0
+   }
+  },
+  "reasons": [
+   {
+    "reason": "dnp3_not_framed",
+    "bytes": 2,
+    "occurrences": 1,
+    "percent": 0.28,
+    "group": "unclassified",
+    "examples": [
+     "127.0.0.1:20000 <-> 127.0.0.1:64825"
+    ]
+   }
+  ],
+  "gap_bytes": 0,
+  "opaque_bytes": 0,
+  "unclassified_reason_bytes": 2,
+  "reconciled": true
+ },
+ "findings": [
+  {
+   "id": "F01",
+   "title": "DNP3 control operation: SELECT THEN OPERATE on control relay output block, outstation 3",
+   "severity": "high",
+   "score": 3.0,
+   "summary": "2 control operation frames over DNP3 from 127.0.0.1->127.0.0.1, with no authentication in the protocol.",
+   "why": "Select-before-operate exists to make an accidental operation less likely, not to prove who sent it. The frames name the outstation and the object group; whether the operation was authorised is a question for the operator.",
+   "evidence": {
+    "packets": [
+     3,
+     3
+    ],
+    "streams": [
+     "127.0.0.1:20000 <-> 127.0.0.1:64825"
+    ]
+   },
+   "columns": [
+    "master",
+    "outstation address",
+    "source",
+    "destination",
+    "function",
+    "objects",
+    "packet"
+   ],
+   "rows": [
+    [
+     "127.0.0.1",
+     "127.0.0.1",
+     "4",
+     "3",
+     "select",
+     "control relay output block",
+     "3"
+    ],
+    [
+     "127.0.0.1",
+     "127.0.0.1",
+     "4",
+     "3",
+     "operate",
+     "control relay output block",
+     "3"
+    ]
+   ],
+   "kind": "detection"
+  },
+  {
+   "id": "F02",
+   "title": "Unread traffic: 0.0% of captured bytes were not inspected",
+   "severity": "info",
+   "score": 0.0,
+   "summary": "0 of 720 packet bytes (0 B) fell into a blind spot; 0 B were encrypted by design and named as such.",
+   "why": "Every byte is accounted for. Bytes below are ones no parser read: the reasons are listed with counts so you can decide whether the blind spot matters. Top reasons: dnp3_not_framed 2 B.",
+   "evidence": {
+    "gap_bytes": 0,
+    "total_bytes": 720,
+    "percent": 0.0,
+    "reconciliation_delta": 0
+   },
+   "columns": [
+    "reason",
+    "group",
+    "bytes",
+    "share",
+    "occurrences"
+   ],
+   "rows": [
+    [
+     "dnp3_not_framed",
+     "unclassified",
+     "2",
+     "0.28%",
+     "1"
+    ]
+   ],
+   "kind": "coverage"
+  }
+ ],
+ "summary": {
+  "packets": 12,
+  "packet_bytes": 720,
+  "duration_seconds": 0.001,
+  "flows": 2,
+  "streams": 1,
+  "dns_messages": 0,
+  "tls_sessions": 0,
+  "http_requests": 0,
+  "files": 0,
+  "credentials": 0,
+  "modbus_pdus": 0,
+  "modbus_writes": 0,
+  "s7_pdus": 0,
+  "s7_downloads": 0,
+  "s7_writes": 0,
+  "iec104_apdus": 0,
+  "iec104_commands": 0,
+  "dnp3_frames": 2,
+  "dnp3_control_operations": 2,
+  "dnp3_crc_errors": 0
+ },
+ "notes": [],
+ "flows": [
+  {
+   "src": "127.0.0.1",
+   "sport": 64825,
+   "dst": "127.0.0.1",
+   "dport": 20000,
+   "proto": 6,
+   "packets": 7,
+   "bytes": 448,
+   "payload_bytes": 70,
+   "first_ts": 1227729908.575446,
+   "last_ts": 1227729908.575823,
+   "duration": 0.000377
+  },
+  {
+   "src": "127.0.0.1",
+   "sport": 20000,
+   "dst": "127.0.0.1",
+   "dport": 64825,
+   "proto": 6,
+   "packets": 5,
+   "bytes": 272,
+   "payload_bytes": 2,
+   "first_ts": 1227729908.575514,
+   "last_ts": 1227729908.575798,
+   "duration": 0.000284
+  }
+ ],
+ "dns": [],
+ "tls": [],
+ "http": [],
+ "files": [],
+ "modbus": [],
+ "s7": [],
+ "iec104": [],
+ "dnp3": [
+  {
+   "ts": 1227729908.57563,
+   "src": "127.0.0.1",
+   "dst": "127.0.0.1",
+   "sport": 20000,
+   "dport": 64825,
+   "direction": "request",
+   "link_direction": "master",
+   "source": 4,
+   "destination": 3,
+   "app_function": 3,
+   "app_function_name": "select",
+   "objects": [
+    {
+     "group": 12,
+     "variation": 1,
+     "qualifier": 40,
+     "group_name": "control relay output block",
+     "prefix": 2,
+     "range": 8,
+     "count": 1
+    }
+   ],
+   "object_names": [
+    "control relay output block"
+   ],
+   "control_operation": true,
+   "bytes": 35,
+   "crc_errors": 0,
+   "packet": 3,
+   "stream": "127.0.0.1:20000 <-> 127.0.0.1:64825"
+  },
+  {
+   "ts": 1227729908.57563,
+   "src": "127.0.0.1",
+   "dst": "127.0.0.1",
+   "sport": 20000,
+   "dport": 64825,
+   "direction": "request",
+   "link_direction": "master",
+   "source": 4,
+   "destination": 3,
+   "app_function": 4,
+   "app_function_name": "operate",
+   "objects": [
+    {
+     "group": 12,
+     "variation": 1,
+     "qualifier": 40,
+     "group_name": "control relay output block",
+     "prefix": 2,
+     "range": 8,
+     "count": 1
+    }
+   ],
+   "object_names": [
+    "control relay output block"
+   ],
+   "control_operation": true,
+   "bytes": 35,
+   "crc_errors": 0,
+   "packet": 3,
+   "stream": "127.0.0.1:20000 <-> 127.0.0.1:64825"
+  }
+ ],
+ "streams": [
+  {
+   "key": "127.0.0.1:20000 <-> 127.0.0.1:64825",
+   "app": "dnp3",
+   "bytes_client": 70,
+   "bytes_server": 2,
+   "closed_by": "end of capture",
+   "packets": [
+    3,
+    7,
+    5,
+    9
+   ],
+   "gaps": [],
+   "gap_bytes": 0,
+   "started_mid_capture": true,
+   "parsed_bytes": 68,
+   "unread_bytes": 0
+  }
+ ],
+ "credentials": []
+}

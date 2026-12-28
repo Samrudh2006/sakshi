@@ -615,6 +615,89 @@ def detect_modbus_writes(analysis):
     return findings
 
 
+def detect_dnp3_control(analysis):
+    """DNP3 carries control operations to outstations: a select-then-operate on a
+    control relay output block is a breaker being moved. It has no authentication
+    unless secure authentication is deployed, and the capture cannot say whether
+    an operator meant it.
+    """
+    findings = []
+    operations = [e for e in analysis.dnp3 if e.get("control_operation")]
+    if operations:
+        # Wire order, not alphabetical: SELECT then OPERATE is the safe handshake,
+        # and OPERATE first would be a different and more alarming story.
+        functions = []
+        for e in operations:
+            if e["app_function_name"] not in functions:
+                functions.append(e["app_function_name"])
+        groups = sorted({name for e in operations for name in (e.get("object_names") or [])})
+        stations = sorted({str(e["destination"]) for e in operations})
+        findings.append(Finding(
+            "dnp3-control-%s" % operations[0]["packet"],
+            "DNP3 control operation: %s on %s, outstation%s %s" % (
+                " then ".join(functions).upper() if len(functions) > 1 else functions[0].upper(),
+                ", ".join(groups[:2]) or "an unnamed object",
+                "" if len(stations) == 1 else "s", ", ".join(stations[:4])),
+            "high",
+            "%d control operation frame%s over DNP3 from %s, with no authentication in the "
+            "protocol." % (len(operations), "" if len(operations) == 1 else "s",
+                           ", ".join(sorted({"%s->%s" % (e["src"], e["dst"]) for e in operations})[:4])),
+            "Select-before-operate exists to make an accidental operation less likely, not to "
+            "prove who sent it. The frames name the outstation and the object group; whether the "
+            "operation was authorised is a question for the operator.",
+            evidence={"packets": [e["packet"] for e in operations[:8]],
+                      "streams": sorted({e["stream"] for e in operations})[:6]},
+            rows=[[e["src"], e["dst"], str(e["source"]), str(e["destination"]),
+                   e["app_function_name"], ", ".join(e.get("object_names") or []),
+                   str(e["packet"])] for e in operations[:20]],
+            columns=["master", "outstation address", "source", "destination", "function",
+                     "objects", "packet"]))
+    writes = [e for e in analysis.dnp3
+              if e.get("app_function") == 2 and e.get("link_direction") == "master"]
+    if writes:
+        groups = sorted({name for e in writes for name in (e.get("object_names") or [])})
+        findings.append(Finding(
+            "dnp3-write-%s" % writes[0]["packet"],
+            "DNP3 write to an outstation: %d request%s, %s" % (
+                len(writes), "" if len(writes) == 1 else "s", ", ".join(groups[:3]) or "unnamed"),
+            "medium",
+            "A write changes state at the outstation without the select/operate handshake.",
+            "A write to the time and date object moves the clock an outstation stamps its events "
+            "with; a write to an output group moves a point directly. Both are listed because the "
+            "capture cannot tell an operator from anyone else who reached port 20000.",
+            evidence={"packets": [e["packet"] for e in writes[:8]]},
+            rows=[[e["src"], e["dst"], str(e["destination"]), e["app_function_name"],
+                   ", ".join(e.get("object_names") or []), str(e["packet"])] for e in writes[:10]],
+            columns=["master", "outstation address", "destination", "function", "objects", "packet"]))
+    restarts = [e for e in analysis.dnp3 if e.get("app_function") in (13, 14, 15, 16, 18)]
+    if restarts:
+        findings.append(Finding(
+            "dnp3-restart-%s" % restarts[0]["packet"],
+            "DNP3 restart or stop command: %s" % ", ".join(
+                sorted({e["app_function_name"] for e in restarts})),
+            "high",
+            "A restart or stop-application command takes an outstation out of service.",
+            "Listed because it is the command an attacker uses to blind a station before acting "
+            "elsewhere, and because it is rare in a capture that is otherwise steady.",
+            evidence={"packets": [e["packet"] for e in restarts[:8]]},
+            rows=[[e["src"], e["dst"], str(e["destination"]), e["app_function_name"],
+                   str(e["packet"])] for e in restarts[:10]],
+            columns=["master", "outstation address", "destination", "function", "packet"]))
+    crc = [e for e in analysis.dnp3 if e.get("crc_errors")]
+    if crc:
+        findings.append(Finding(
+            "dnp3-crc-%s" % crc[0]["packet"],
+            "DNP3 frames that failed their CRC: %d" % len(crc),
+            "low",
+            "A link frame whose CRC does not check out is corrupt, truncated, or not DNP3 at all.",
+            "The frame is left unread rather than parsed, so the bytes are counted against the "
+            "blind spot instead of being reported as inspected.",
+            evidence={"packets": [e["packet"] for e in crc[:8]]},
+            rows=[[e["src"], e["dst"], str(e["packet"])] for e in crc[:10]],
+            columns=["master", "outstation", "packet"]))
+    return findings
+
+
 def detect_iec104_commands(analysis):
     """IEC 104 carries the commands that operate plant. A control command with
     cause activation is somebody operating a breaker, a tap changer or a
@@ -798,6 +881,7 @@ def build_findings(analysis):
     findings.extend(detect_modbus_writes(analysis))
     findings.extend(detect_s7_control(analysis))
     findings.extend(detect_iec104_commands(analysis))
+    findings.extend(detect_dnp3_control(analysis))
     findings.extend(detect_files(analysis))
     findings.extend(detect_dga(analysis))
     findings.extend(detect_dns_tunneling(analysis))

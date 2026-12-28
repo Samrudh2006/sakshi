@@ -1005,3 +1005,186 @@ def parse_iec104(buf):
         # reported so the caller can leave it unread rather than count it read.
         undecoded = end - pos
     return {"apdus": apdus, "parsed_bytes": pos, "undecoded_bytes": undecoded}
+
+
+# --- DNP3 (IEEE 1815, port 20000) -------------------------------------------
+# DNP3 is the protocol North American utilities use between a master and the
+# outstations in substations: measurements up, and control operations down. A
+# select-then-operate on a control relay output block is a breaker being moved,
+# and the protocol has no authentication unless secure authentication is
+# deployed. The link layer carries a CRC over the header and one over every
+# 16-byte block, so the frames can be checked as well as read.
+DNP3_START = b"\x05\x64"
+DNP3_FUNCTION_NAMES = {
+    1: "read", 2: "write", 3: "select", 4: "operate", 5: "direct operate",
+    6: "direct operate, no response", 7: "immediate freeze", 8: "immediate freeze, no response",
+    9: "freeze and clear", 10: "freeze and clear, no response", 11: "freeze at time",
+    12: "freeze at time, no response", 13: "cold restart", 14: "warm restart",
+    15: "initialise data", 16: "initialise application", 17: "start application",
+    18: "stop application", 19: "save configuration", 20: "enable unsolicited",
+    21: "disable unsolicited", 22: "assign class", 23: "delay measurement",
+    24: "record current time", 25: "open file", 26: "close file", 27: "delete file",
+    28: "get file info", 29: "authenticate file", 30: "abort file",
+    32: "authenticate request", 33: "authenticate request, no response",
+    129: "response", 130: "unsolicited response",
+}
+DNP3_CONTROL_FUNCTIONS = frozenset((3, 4, 5, 6))
+DNP3_GROUP_NAMES = {
+    1: "binary input", 3: "double-bit binary input", 10: "binary output",
+    12: "control relay output block", 13: "binary output command, time",
+    20: "counter", 21: "frozen counter", 23: "counter, time",
+    30: "analog input", 32: "frozen analog input", 34: "analog input, time",
+    40: "analog output status", 41: "analog output command",
+    42: "analog output command, float", 43: "analog output command, time",
+    50: "time and date", 51: "time and date, common time of occurrence",
+    52: "time and date, indexed", 60: "class objects", 70: "file control",
+    80: "internal indications", 110: "octet string",
+}
+
+
+def dnp3_crc(data):
+    """CRC-16/DNP: reflected polynomial 0x3D65, initial value 0, final xor 0xFFFF."""
+    crc = 0
+    for byte in data:
+        crc ^= byte
+        for _ in range(8):
+            if crc & 1:
+                crc = (crc >> 1) ^ 0xA6BC
+            else:
+                crc >>= 1
+    return crc ^ 0xFFFF
+
+
+def _u16le(buf, pos):
+    """DNP3 sends every multi-octet field least significant octet first."""
+    return buf[pos] | (buf[pos + 1] << 8)
+
+
+def looks_like_dnp3(buf, other=b""):
+    """A link frame is 05 64, a length, and a header CRC that has to check out.
+    Verifying the CRC is what keeps a stray 05 64 from claiming a stream."""
+    for candidate in (buf, other):
+        if not candidate or len(candidate) < 12:
+            continue
+        if candidate[0:2] != DNP3_START:
+            continue
+        length = candidate[2]
+        if length < 5:
+            continue
+        blocks = (length - 5 + 15) // 16
+        if 3 + length + 2 + 2 * blocks > len(candidate):
+            continue
+        if dnp3_crc(candidate[0:8]) != _u16le(candidate, 8):
+            continue
+        return True
+    return False
+
+
+def _dnp3_user_data(buf, pos, length):
+    """The user data with the 2-byte CRC stripped from after every 16-byte block."""
+    out = bytearray()
+    cursor = pos
+    limit = pos + length
+    while cursor < limit:
+        take = min(16, limit - cursor)
+        out += buf[cursor:cursor + take]
+        cursor += take + 2          # skip this block's CRC
+    return bytes(out)
+
+
+def parse_dnp3(buf):
+    """Every link frame in one direction of a stream.
+
+    Returns {"frames": [...], "parsed_bytes": n, "undecoded_bytes": n, "crc_errors": n}.
+    A frame whose CRC does not check out stops the walk: the bytes stay unread
+    rather than being counted as read.
+    """
+    frames = []
+    pos = 0
+    end = len(buf)
+    undecoded = 0
+    crc_errors = 0
+    while pos + 10 <= end:
+        if buf[pos:pos + 2] != DNP3_START:
+            undecoded = end - pos
+            break
+        length = buf[pos + 2]
+        if length < 5:
+            undecoded = end - pos
+            break
+        # LEN counts the control octet, the two addresses and the user data, and
+        # not the CRCs: the header CRC is two octets of its own and each 16-byte
+        # block of user data is followed by two more.
+        blocks = (length - 5 + 15) // 16
+        total = 3 + length + 2 + 2 * blocks
+        if pos + total > end:
+            undecoded = end - pos
+            break
+        if dnp3_crc(buf[pos:pos + 8]) != _u16le(buf, pos + 8):
+            crc_errors += 1
+            undecoded = end - pos
+            break
+        control = buf[pos + 3]
+        frame = {
+            "offset": pos, "bytes": total, "length": length,
+            # DIR set means the frame came from the master, clear from the outstation
+            "direction": "master" if control & 0x80 else "outstation",
+            "control": control, "function_code": control & 0x0F,
+            "prm": bool(control & 0x40), "fcb": bool(control & 0x20),
+            "destination": _u16le(buf, pos + 4), "source": _u16le(buf, pos + 6),
+        }
+        user = _dnp3_user_data(buf, pos + 10, length - 5)
+        if user:
+            frame["transport_fin"] = bool(user[0] & 0x80)
+            frame["transport_fir"] = bool(user[0] & 0x40)
+            frame["transport_seq"] = user[0] & 0x3F
+            app = user[1:]
+            if len(app) >= 2:
+                frame["app_control"] = app[0]
+                frame["app_fir"] = bool(app[0] & 0x80)
+                frame["app_fin"] = bool(app[0] & 0x40)
+                frame["app_seq"] = app[0] & 0x0F
+                function = app[1]
+                frame["app_function"] = function
+                frame["app_function_name"] = DNP3_FUNCTION_NAMES.get(
+                    function, "function 0x%02x" % function)
+                frame["objects"] = _dnp3_objects(app[2:])
+                frame["object_names"] = [o["group_name"] for o in frame["objects"]]
+                frame["control_operation"] = function in DNP3_CONTROL_FUNCTIONS
+        frames.append(frame)
+        pos += total
+    if not undecoded and pos < end:
+        undecoded = end - pos
+    return {"frames": frames, "parsed_bytes": pos, "undecoded_bytes": undecoded,
+            "crc_errors": crc_errors}
+
+
+def _dnp3_objects(data):
+    """The object headers in an application request: group, variation, qualifier,
+    and the count where the qualifier carries one. Object data is not walked:
+    the header is what names the point, and guessing at the body of every
+    variation is how a parser invents values it did not read."""
+    objects = []
+    pos = 0
+    while pos + 3 <= len(data) and len(objects) < 16:
+        group, variation, qualifier = data[pos], data[pos + 1], data[pos + 2]
+        pos += 3
+        # A DNP3 qualifier is two fields: the prefix code says whether each object
+        # carries an index or a size, the range code says how many objects follow.
+        prefix = (qualifier >> 4) & 0x07
+        rng = qualifier & 0x0F
+        count = None
+        width = {1: 1, 2: 2, 3: 4}.get(prefix)
+        if width and pos + width <= len(data):
+            count = int.from_bytes(data[pos:pos + width], "little")
+            pos += width
+        objects.append({"group": group, "variation": variation, "qualifier": qualifier,
+                        "group_name": DNP3_GROUP_NAMES.get(group, "group %d" % group),
+                        "prefix": prefix, "range": rng, "count": count})
+        # Object bodies are not walked: the header names the point, and inventing
+        # values out of a variation this parser has not been taught would be worse
+        # than saying where the header was.
+        if rng in (6,):
+            continue
+        break
+    return objects

@@ -35,6 +35,7 @@ class Analysis(object):
         self.modbus = []
         self.s7 = []
         self.iec104 = []
+        self.dnp3 = []
         self.stream_records = []
         self.stream_gaps = []
         self.stream_gap_bytes = 0
@@ -136,6 +137,8 @@ class Analysis(object):
             app = "s7comm"
         elif 2404 in (sport, dport) or proto.looks_like_iec104(client_buf, server_buf):
             app = "iec104"
+        elif 20000 in (sport, dport) or proto.looks_like_dnp3(client_buf, server_buf):
+            app = "dnp3"
         else:
             for port in (sport, dport):
                 if port in CLEAR_PORTS:
@@ -357,6 +360,38 @@ class Analysis(object):
                         "value": apdu.get("value"),
                         "u_function": apdu.get("u_function"),
                         "bytes": apdu["bytes"],
+                        "packet": client.packet_indices[0] if client.packet_indices else None,
+                        "stream": record["key"]})
+        elif app == "dnp3":
+            # A utility master talking to an outstation. The link layer carries a
+            # CRC over the header and over every 16-byte block, so these frames are
+            # checked as well as read; a frame that fails its CRC is not inspected
+            # bytes and is named unread.
+            client_pdus = proto.parse_dnp3(client_buf)
+            server_pdus = proto.parse_dnp3(server_buf)
+            for direction, result in ((client, client_pdus), (server, server_pdus)):
+                if result["undecoded_bytes"]:
+                    take = min(result["undecoded_bytes"], direction.parked)
+                    if take:
+                        self.ledger.resolve(take, reason="dnp3_not_framed",
+                                            where=record["key"])
+            parsed_a = client_pdus["parsed_bytes"] - client_pdus["undecoded_bytes"]
+            parsed_b = server_pdus["parsed_bytes"] - server_pdus["undecoded_bytes"]
+            for pdus, direction, src, dst in ((client_pdus, "request", key[0][0][0], key[0][1][0]),
+                                              (server_pdus, "response", key[0][1][0], key[0][0][0])):
+                for frame in pdus["frames"]:
+                    self.dnp3.append({
+                        "ts": client.first_ts, "src": src, "dst": dst,
+                        "sport": sport, "dport": dport, "direction": direction,
+                        "link_direction": frame["direction"],
+                        "source": frame["source"], "destination": frame["destination"],
+                        "app_function": frame.get("app_function"),
+                        "app_function_name": frame.get("app_function_name"),
+                        "objects": frame.get("objects"),
+                        "object_names": frame.get("object_names"),
+                        "control_operation": frame.get("control_operation"),
+                        "bytes": frame["bytes"],
+                        "crc_errors": pdus["crc_errors"],
                         "packet": client.packet_indices[0] if client.packet_indices else None,
                         "stream": record["key"]})
         elif app in ("ftp", "smtp", "pop3", "imap", "telnet"):
