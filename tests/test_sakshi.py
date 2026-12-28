@@ -304,5 +304,51 @@ class TestS7comm(unittest.TestCase):
         self.assertEqual(parsed["undecoded_bytes"], len(payload))
 
 
+class TestIec104(unittest.TestCase):
+    """IEC 60870-5-104: the utility control channel, read rather than parked."""
+
+    def test_it_reads_a_command_and_names_its_station_and_point(self):
+        # C_SC_NA_1 activation: I-format APDU, ASDU type 45, cause 6, common address 10,
+        # object address 1, value 1 (close).
+        asdu = bytes([45, 1, 6, 0, 10, 0, 1, 0, 0, 1])
+        apdu = bytes([0x68, 4 + len(asdu), 0, 0, 0, 0]) + asdu
+        parsed = proto.parse_iec104(apdu)
+        self.assertEqual(parsed["parsed_bytes"], len(apdu))
+        self.assertEqual(parsed["undecoded_bytes"], 0)
+        apdu0 = parsed["apdus"][0]
+        self.assertEqual(apdu0["format"], "I")
+        self.assertTrue(apdu0["command"])
+        self.assertEqual(apdu0["common_address"], 10)
+        self.assertEqual(apdu0["ioa"], 1)
+        self.assertEqual(apdu0["cause_name"], "activation")
+
+    def test_it_reads_the_u_format_frames(self):
+        for byte, name in ((0x07, "STARTDT act"), (0x0B, "STARTDT con"),
+                           (0x43, "TESTFR act"), (0x83, "TESTFR con")):
+            parsed = proto.parse_iec104(bytes([0x68, 4, byte, 0, 0, 0]))
+            self.assertEqual(parsed["apdus"][0]["u_function"], name)
+
+    def test_it_stops_at_a_byte_that_does_not_start_a_frame(self):
+        good = bytes([0x68, 4, 0x07, 0, 0, 0])
+        parsed = proto.parse_iec104(good + b"\x00\x01\x02")
+        self.assertEqual(parsed["parsed_bytes"], len(good))
+        self.assertEqual(parsed["undecoded_bytes"], 3)
+
+    def test_it_refuses_what_is_not_iec104(self):
+        self.assertFalse(proto.looks_like_iec104(b"GET / HTTP/1.1\r\nHost: x\r\n\r\n"))
+        self.assertEqual(proto.parse_iec104(b"\x00\x01\x02\x03")["parsed_bytes"], 0)
+
+    def test_the_fixture_is_read_reconciled_and_commands_are_found(self):
+        analysis = Analysis(os.path.join(FIXTURES, "iec104-interrogation.pcap")).run()
+        self.assertGreater(len(analysis.iec104), 100)
+        self.assertEqual(analysis.stats.reconciliation_delta(), 0)
+        classes = analysis.ledger.to_dict(analysis.stats.packet_bytes)["classes"]
+        self.assertGreater(classes["inspected"]["bytes"], 2000)
+        commands = [e for e in analysis.iec104 if e.get("command") and e.get("cause") == 6]
+        self.assertEqual(len(commands), 14)
+        titles = [f.title for f in detect.build_findings(analysis)]
+        self.assertTrue(any("control command" in t for t in titles), titles)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

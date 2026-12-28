@@ -89,12 +89,57 @@
         "unparsed_packets": 0
       },
       "flows": 7
+    },
+    {
+      "capture": "iec104-interrogation.pcap",
+      "label": "industrial",
+      "packets": 105,
+      "bytes": 8431,
+      "file_bytes": 10135,
+      "format": "pcap (microsecond)",
+      "parse_seconds": 0.001,
+      "reconciled_delta": 0,
+      "classes": {
+        "header": 5686,
+        "inspected": 2677,
+        "encrypted": 0,
+        "unread": 68,
+        "pending": 0
+      },
+      "gap_bytes": 0,
+      "gap_percent": 0.0,
+      "encrypted_percent": 0.0,
+      "stream_gap_bytes": 0,
+      "findings": [
+        {
+          "id": "F01",
+          "severity": "high",
+          "title": "IEC 104 control command: 14 activations, C_BO_NA_1 bitstring command, C_DC_NA_1 double command, C_RC_NA_1 regulating step command"
+        },
+        {
+          "id": "F02",
+          "severity": "medium",
+          "title": "IEC 104 general interrogation: 2 requests, station 10"
+        },
+        {
+          "id": "F03",
+          "severity": "info",
+          "title": "Unread traffic: 0.0% of captured bytes were not inspected"
+        }
+      ],
+      "indicators": [],
+      "baseline": {
+        "conversations": 2,
+        "packets": 105,
+        "unparsed_packets": 0
+      },
+      "flows": 2
     }
   ],
   "totals": {
-    "captures": 2,
-    "packets": 211,
-    "bytes": 16280,
+    "captures": 3,
+    "packets": 316,
+    "bytes": 24711,
     "reconciled_all": true,
     "indicators_observable": 0,
     "indicators_surfaced": 0,

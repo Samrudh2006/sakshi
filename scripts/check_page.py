@@ -36,6 +36,7 @@ ADJUDICATION = os.path.join(ROOT, "bench", "render_measurements.py")
 # shipped code; the run is committed, so the page has a source rather than a claim.
 S7_EVAL = os.path.join(ROOT, "eval", "s7comm-download.json")
 MODBUS_EVAL = os.path.join(ROOT, "eval", "modbus-write.json")
+IEC104_EVAL = os.path.join(ROOT, "eval", "iec104-interrogation.json")
 
 # The industrial corpus totals on the page come from the corpus harness, not from the
 # eval files: the eval files are one run each, and a total over a set is a different
@@ -224,6 +225,29 @@ def main() -> int:
             if share not in page:
                 failures.append(f"page does not carry {share!r}, the inspected share the corpus "
                                 f"measured for {cap['capture']}")
+
+    # The IEC 104 figures on the page must be the ones the committed run produced.
+    if not os.path.exists(IEC104_EVAL):
+        failures.append("eval/iec104-interrogation.json is missing: the page cites it for the "
+                        "IEC 104 numbers")
+    else:
+        iec = json.load(open(IEC104_EVAL, encoding="utf-8"))
+        classes = iec["coverage"]["classes"]
+        whole = sum(c["bytes"] for c in classes.values())
+        checks += 1
+        if not iec["coverage"]["reconciled"] or iec["capture"]["reconciliation_delta"] != 0:
+            failures.append("the IEC 104 run does not reconcile, and the page says it does")
+        commands = iec["summary"]["iec104_commands"]
+        for token, why in ((f"{classes['inspected']['percent']:.2f}%", "inspected share"),
+                           (f"{iec['capture']['packets']}-packet", "packet count"),
+                           (f"{commands} control-command activation"
+                            f"{'' if commands == 1 else 's'}", "control command count")):
+            checks += 1
+            if token not in page:
+                failures.append(f"page is missing {token!r} from the IEC 104 run ({why})")
+        checks += 1
+        if iec["summary"]["iec104_apdus"] < 1:
+            failures.append("the IEC 104 run parsed no APDUs")
 
     for what, tokens in UNGUARDED:
         for token in tokens:

@@ -46,6 +46,7 @@ CAPTURES = [
     # bench/results-industrial.json instead of results.json.
     ("modbus-write.pcap", None, "industrial"),
     ("s7comm-download-db1.pcap", None, "industrial"),
+    ("iec104-interrogation.pcap", None, "industrial"),
 ]
 
 

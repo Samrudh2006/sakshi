@@ -880,3 +880,128 @@ def _s7_items(param):
                       "transport": param[pos + 3]})
         pos += 12
     return items
+
+
+# --- IEC 60870-5-104 (port 2404) --------------------------------------------
+# IEC 104 is how a utility's control centre talks to the remote terminal units in
+# its substations: measurements in, and single, double and setpoint commands out.
+# The commands are the reason to parse it - a C_SC_NA_1 activation on the wire is
+# somebody operating a breaker - and the framing is simple enough that parking
+# those bytes as unread is a choice rather than a limitation.
+IEC104_TYPE_NAMES = {
+    1: "M_SP_NA_1 single-point", 3: "M_DP_NA_1 double-point", 5: "M_ST_NA_1 step position",
+    7: "M_BO_NA_1 bitstring", 9: "M_ME_NA_1 measured, normalised",
+    11: "M_ME_NB_1 measured, scaled", 13: "M_ME_NC_1 measured, float",
+    15: "M_IT_NA_1 integrated totals", 30: "M_SP_TB_1 single-point, time-tagged",
+    31: "M_DP_TB_1 double-point, time-tagged", 34: "M_ME_TD_1 normalised, time-tagged",
+    35: "M_ME_TE_1 scaled, time-tagged", 36: "M_ME_TF_1 float, time-tagged",
+    37: "M_IT_TB_1 integrated totals, time-tagged", 45: "C_SC_NA_1 single command",
+    46: "C_DC_NA_1 double command", 47: "C_RC_NA_1 regulating step command",
+    48: "C_SE_NA_1 setpoint, normalised", 49: "C_SE_NB_1 setpoint, scaled",
+    50: "C_SE_NC_1 setpoint, float", 51: "C_BO_NA_1 bitstring command", 58: "C_SC_TA_1 single command, time-tagged",
+    59: "C_DC_TA_1 double command, time-tagged", 60: "C_RC_TA_1 regulating step, time-tagged",
+    61: "C_SE_TA_1 setpoint normalised, time-tagged", 62: "C_SE_TB_1 setpoint scaled, time-tagged",
+    63: "C_SE_TC_1 setpoint float, time-tagged", 70: "M_EI_NA_1 end of initialisation",
+    100: "C_IC_NA_1 general interrogation", 101: "C_CI_NA_1 counter interrogation",
+    102: "C_RD_NA_1 read command", 103: "C_CS_NA_1 clock synchronisation",
+    104: "C_TS_NA_1 test command", 105: "C_RP_NA_1 reset process command",
+    107: "C_TS_TA_1 test command, time-tagged",
+}
+IEC104_CONTROL_TYPES = frozenset((45, 46, 47, 48, 49, 50, 51, 58, 59, 60, 61, 62, 63))
+IEC104_CAUSE_NAMES = {
+    1: "periodic", 2: "background", 3: "spontaneous", 4: "initialised", 5: "request",
+    6: "activation", 7: "activation confirmation", 8: "deactivation",
+    9: "deactivation confirmation", 10: "activation termination",
+    20: "interrogated by general interrogation", 44: "unknown type id",
+    45: "unknown cause", 46: "unknown common address", 47: "unknown object address",
+}
+IEC104_U_FORMAT = {0x07: "STARTDT act", 0x0B: "STARTDT con", 0x13: "STOPDT act",
+                   0x23: "STOPDT con", 0x43: "TESTFR act", 0x83: "TESTFR con"}
+
+
+def looks_like_iec104(buf, other=b""):
+    """An APDU is 0x68, its own length, and four control octets, and a stream
+    carries several of them back to back. Requiring the framing to walk cleanly
+    for the first few frames is what keeps a stray 0x68 from claiming a stream.
+    """
+    for candidate in (buf, other):
+        if not candidate or len(candidate) < 6:
+            continue
+        pos = 0
+        seen = 0
+        while pos + 6 <= len(candidate) and seen < 3:
+            if candidate[pos] != 0x68:
+                break
+            length = candidate[pos + 1]
+            if length < 4 or pos + 2 + length > len(candidate):
+                break
+            if (candidate[pos + 2] & 0x03) == 2:   # no such control format
+                break
+            seen += 1
+            pos += 2 + length
+        if seen:
+            return True
+    return False
+
+
+def parse_iec104(buf):
+    """Every APDU in one direction of a stream.
+
+    Returns {"apdus": [...], "parsed_bytes": n, "undecoded_bytes": n}. A byte that
+    does not start a frame stops the walk, and what is left is reported as
+    undecoded so the caller can name it unread instead of counting it inspected.
+    """
+    apdus = []
+    pos = 0
+    end = len(buf)
+    undecoded = 0
+    while pos + 6 <= end:
+        if buf[pos] != 0x68:
+            undecoded = end - pos
+            break
+        length = buf[pos + 1]
+        total = 2 + length
+        if length < 4 or pos + total > end:
+            undecoded = end - pos
+            break
+        ctl = buf[pos + 2:pos + 6]
+        entry = {"offset": pos, "bytes": total}
+        if (ctl[0] & 0x01) == 0:
+            entry["format"] = "I"
+            entry["send_seq"] = (ctl[0] | (ctl[1] << 8)) >> 1
+            entry["recv_seq"] = (ctl[2] | (ctl[3] << 8)) >> 1
+            asdu = buf[pos + 6:pos + total]
+            if len(asdu) >= 6:
+                type_id = asdu[0]
+                vsq = asdu[1]
+                cause = asdu[2] & 0x3F
+                entry.update({
+                    "type_id": type_id,
+                    "type_name": IEC104_TYPE_NAMES.get(type_id, "type %d" % type_id),
+                    "cause": cause,
+                    "cause_name": IEC104_CAUSE_NAMES.get(cause, "cause %d" % cause),
+                    "negative": bool(asdu[2] & 0x40),
+                    "test": bool(asdu[2] & 0x80),
+                    "originator": asdu[3],
+                    "common_address": asdu[4] | (asdu[5] << 8),
+                    "objects": vsq & 0x7F,
+                    "sequence": bool(vsq & 0x80),
+                    "command": type_id in IEC104_CONTROL_TYPES,
+                })
+                if len(asdu) >= 9:
+                    entry["ioa"] = asdu[6] | (asdu[7] << 8) | (asdu[8] << 16)
+                if len(asdu) >= 10:
+                    entry["value"] = asdu[9]
+        elif (ctl[0] & 0x03) == 1:
+            entry["format"] = "S"
+            entry["recv_seq"] = (ctl[2] | (ctl[3] << 8)) >> 1
+        else:
+            entry["format"] = "U"
+            entry["u_function"] = IEC104_U_FORMAT.get(ctl[0], "0x%02x" % ctl[0])
+        apdus.append(entry)
+        pos += total
+    if not undecoded and pos < end:
+        # A tail too short to hold another APDU head is not parsed bytes: it is
+        # reported so the caller can leave it unread rather than count it read.
+        undecoded = end - pos
+    return {"apdus": apdus, "parsed_bytes": pos, "undecoded_bytes": undecoded}

@@ -197,6 +197,7 @@ python bench/measure.py --captures captures --label industrial --out bench/resul
 | --- | ---: | ---: | ---: | ---: | :---: | ---: |
 | `modbus-write.pcap` | 118 | 8,269 | 6.36% | 11.40% | yes (delta 0) | 3 |
 | `s7comm-download-db1.pcap` | 93 | 8,011 | 36.41% | 0.00% | yes (delta 0) | 3 |
+| `iec104-interrogation.pcap` | 105 | 8,431 | 31.75% | 0.00% | yes (delta 0) | 3 |
 
-Across **2 captures, 211 packets and 16,280 bytes**, every file reconciles and 6 findings are raised, 3 of them high. `scripts/check_industrial_corpus.py` re-measures these two files on every commit and fails when a number here moves, so this table is a tested claim rather than a stored one.
+Across **3 captures, 316 packets and 24,711 bytes**, every file reconciles and 9 findings are raised, 4 of them high. `scripts/check_industrial_corpus.py` re-measures these two files on every commit and fails when a number here moves, so this table is a tested claim rather than a stored one.
 

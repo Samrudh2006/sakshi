@@ -242,6 +242,25 @@ def render_html(analysis, findings, redact=False):
         out.append(_table(["client", "server", "unit", "function", "operation", "address",
                            "value", "kind", "packet"], rows, limit=80))
 
+    if analysis.iec104:
+        commands = sum(1 for e in analysis.iec104 if e.get("command") and e.get("cause") == 6)
+        out.append("<h2>IEC 60870-5-104 <span class='count'>%d APDUs, %d control command%s</span></h2>"
+                   % (len(analysis.iec104), commands, "" if commands == 1 else "s"))
+        out.append("<p class='note'>A utility control channel: measurements one way, commands the "
+                   "other, with no authentication in the protocol. The common address names the "
+                   "station and the object address names the point, so a command can be read as the "
+                   "specific breaker or setpoint it moved.</p>")
+        rows = []
+        for e in analysis.iec104[:400]:
+            rows.append([e["src"], e["dst"], e["direction"], e["format"],
+                         e.get("type_name") or e.get("u_function") or "",
+                         e.get("cause_name") or "", str(e.get("common_address") or ""),
+                         str(e.get("ioa") if e.get("ioa") is not None else ""),
+                         str(e.get("value") if e.get("value") is not None else ""),
+                         str(e.get("packet", ""))])
+        out.append(_table(["client", "server", "dir", "format", "type", "cause", "common address",
+                           "object address", "value", "packet"], rows, limit=80))
+
     if analysis.s7:
         downloads = sum(1 for e in analysis.s7
                         if e["service"] in ("request download", "download block", "download ended"))
@@ -348,6 +367,9 @@ def render_json(analysis, findings, redact=False):
                                 if e["service"] in ("request download", "download block",
                                                     "download ended")),
             "s7_writes": sum(1 for e in analysis.s7 if e["service"] == "write var"),
+            "iec104_apdus": len(analysis.iec104),
+            "iec104_commands": sum(1 for e in analysis.iec104
+                                   if e.get("command") and e.get("cause") == 6),
         },
         "notes": analysis.notes,
         "flows": [f.as_dict() for f in sorted(analysis.flows.flows.values(),
@@ -361,6 +383,7 @@ def render_json(analysis, findings, redact=False):
         "files": analysis.files[:1000],
         "modbus": analysis.modbus[:2000],
         "s7": analysis.s7[:2000],
+        "iec104": analysis.iec104[:2000],
         "streams": analysis.stream_records[:1000],
     }
     if redact:

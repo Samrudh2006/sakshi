@@ -615,6 +615,73 @@ def detect_modbus_writes(analysis):
     return findings
 
 
+def detect_iec104_commands(analysis):
+    """IEC 104 carries the commands that operate plant. A control command with
+    cause activation is somebody operating a breaker, a tap changer or a
+    setpoint, and the protocol has no authentication to say who. An
+    interrogation is the reconnaissance that usually comes first.
+    """
+    findings = []
+    commands = [e for e in analysis.iec104
+                if e.get("command") and e.get("cause") == 6 and not e.get("negative")]
+    if commands:
+        types = sorted({e["type_name"] for e in commands})
+        pairs = sorted({"%s->%s" % (e["src"], e["dst"]) for e in commands})
+        findings.append(Finding(
+            "iec104-command-%s" % commands[0]["packet"],
+            "IEC 104 control command: %d activation%s, %s" % (
+                len(commands), "" if len(commands) == 1 else "s", ", ".join(types[:3])),
+            "high",
+            "%d control command%s sent over IEC 60870-5-104 from %s, with no authentication in "
+            "the protocol." % (len(commands), "" if len(commands) == 1 else "s",
+                               ", ".join(pairs[:4])),
+            "A single, double or setpoint command is how a control centre operates a switch or "
+            "changes a value the process reads. The capture shows the command, its common address "
+            "and its object address; whether the operator meant it is a question for the operator.",
+            evidence={"packets": [e["packet"] for e in commands[:8]],
+                      "streams": sorted({e["stream"] for e in commands})[:6]},
+            rows=[[e["src"], e["dst"], str(e.get("common_address")), str(e.get("ioa")),
+                   e["type_name"], str(e.get("value")), str(e["packet"])] for e in commands[:20]],
+            columns=["client", "server", "common address", "object address", "command", "value",
+                     "packet"]))
+    interrogations = [e for e in analysis.iec104
+                      if e.get("type_id") == 100 and e.get("cause") == 6]
+    if interrogations:
+        stations = sorted({str(e.get("common_address")) for e in interrogations})
+        findings.append(Finding(
+            "iec104-interrogation-%s" % interrogations[0]["packet"],
+            "IEC 104 general interrogation: %d request%s, station%s %s" % (
+                len(interrogations), "" if len(interrogations) == 1 else "s",
+                "" if len(stations) == 1 else "s", ", ".join(stations[:6])),
+            "medium",
+            "A general interrogation asks a station for every measurement it holds. It is how a "
+            "control centre starts up, and also how a client maps a substation before acting.",
+            "Context rather than a verdict: an interrogation on its own is routine, and it is "
+            "listed because it is the step that precedes the commands above when the two appear "
+            "in the same capture.",
+            evidence={"packets": [e["packet"] for e in interrogations[:8]]},
+            rows=[[e["src"], e["dst"], str(e.get("common_address")), str(e["packet"])]
+                  for e in interrogations[:10]],
+            columns=["client", "server", "common address", "packet"]))
+    clocks = [e for e in analysis.iec104
+              if e.get("type_id") == 103 and e.get("cause") == 6]
+    if clocks:
+        findings.append(Finding(
+            "iec104-clock-%s" % clocks[0]["packet"],
+            "IEC 104 clock synchronisation: %d request%s" % (
+                len(clocks), "" if len(clocks) == 1 else "s"),
+            "low",
+            "A clock synchronisation command sets the time a station stamps its events with. "
+            "Moving it moves the timeline an investigation is built on.",
+            "Listed because it is rare in a steady-state capture and it is one of the commands "
+            "that changes how the rest of the evidence reads.",
+            evidence={"packets": [e["packet"] for e in clocks[:8]]},
+            rows=[[e["src"], e["dst"], str(e.get("common_address")), str(e["packet"])]
+                  for e in clocks[:10]],
+            columns=["client", "server", "common address", "packet"]))
+    return findings
+
+
 def detect_s7_control(analysis):
     """S7 carries its control traffic in clear text and, in the older families,
     with no authentication at all. A block download rewrites the logic a PLC
@@ -730,6 +797,7 @@ def build_findings(analysis):
     findings.extend(detect_snmp(analysis))
     findings.extend(detect_modbus_writes(analysis))
     findings.extend(detect_s7_control(analysis))
+    findings.extend(detect_iec104_commands(analysis))
     findings.extend(detect_files(analysis))
     findings.extend(detect_dga(analysis))
     findings.extend(detect_dns_tunneling(analysis))

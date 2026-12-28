@@ -80,6 +80,15 @@
    "fixture": "tests/fixtures/s7comm-download-db1.pcap",
    "source": "automayt/ICS-pcap (Apache-2.0) - Siemens S7comm download to a data block",
    "sha256": "48725bd1af7b778821351cd0f50f0ee259e438074a27f8431a8a1a3351dfd3d0"
+  },
+  {
+   "file": "iec104-interrogation.pcap",
+   "label": "industrial",
+   "ground_truth": null,
+   "fixture": "tests/fixtures/iec104-interrogation.pcap",
+   "source": "Wireshark sample capture iec104.pcap (wiki.wireshark.org/SampleCaptures), shipped as a test fixture - IEC 60870-5-104 interrogation and commands",
+   "download": "https://wiki.wireshark.org/uploads/__moin_import__/attachments/SampleCaptures/iec104.pcap",
+   "sha256": "a78aa971adc51e54413a865937f1799ef57118d397cef57ccd93a358ed5b85d6"
   }
  ]
 }

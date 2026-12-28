@@ -34,6 +34,7 @@ class Analysis(object):
         self.snmp = []
         self.modbus = []
         self.s7 = []
+        self.iec104 = []
         self.stream_records = []
         self.stream_gaps = []
         self.stream_gap_bytes = 0
@@ -133,6 +134,8 @@ class Analysis(object):
             app = "modbus"
         elif 102 in (sport, dport) or proto.looks_like_s7comm(client_buf, server_buf):
             app = "s7comm"
+        elif 2404 in (sport, dport) or proto.looks_like_iec104(client_buf, server_buf):
+            app = "iec104"
         else:
             for port in (sport, dport):
                 if port in CLEAR_PORTS:
@@ -320,6 +323,40 @@ class Analysis(object):
                         "param_text": pdu.get("param_text"),
                         "error_class": pdu.get("error_class"),
                         "bytes": pdu["bytes"],
+                        "packet": client.packet_indices[0] if client.packet_indices else None,
+                        "stream": record["key"]})
+        elif app == "iec104":
+            # A utility's control channel: measurements in, commands out, and no
+            # authentication in the protocol. The APDUs are read rather than
+            # parked, and anything that does not frame is named unread.
+            client_pdus = proto.parse_iec104(client_buf)
+            server_pdus = proto.parse_iec104(server_buf)
+            for direction, result in ((client, client_pdus), (server, server_pdus)):
+                if result["undecoded_bytes"]:
+                    take = min(result["undecoded_bytes"], direction.parked)
+                    if take:
+                        self.ledger.resolve(take, reason="iec104_not_framed",
+                                            where=record["key"])
+            parsed_a = client_pdus["parsed_bytes"] - client_pdus["undecoded_bytes"]
+            parsed_b = server_pdus["parsed_bytes"] - server_pdus["undecoded_bytes"]
+            for pdus, direction, src, dst in ((client_pdus, "request", key[0][0][0], key[0][1][0]),
+                                              (server_pdus, "response", key[0][1][0], key[0][0][0])):
+                for apdu in pdus["apdus"]:
+                    self.iec104.append({
+                        "ts": client.first_ts, "src": src, "dst": dst,
+                        "sport": sport, "dport": dport, "direction": direction,
+                        "format": apdu["format"],
+                        "type_id": apdu.get("type_id"),
+                        "type_name": apdu.get("type_name"),
+                        "cause": apdu.get("cause"),
+                        "cause_name": apdu.get("cause_name"),
+                        "negative": apdu.get("negative"),
+                        "command": apdu.get("command"),
+                        "common_address": apdu.get("common_address"),
+                        "ioa": apdu.get("ioa"),
+                        "value": apdu.get("value"),
+                        "u_function": apdu.get("u_function"),
+                        "bytes": apdu["bytes"],
                         "packet": client.packet_indices[0] if client.packet_indices else None,
                         "stream": record["key"]})
         elif app in ("ftp", "smtp", "pop3", "imap", "telnet"):
