@@ -31,7 +31,8 @@ import tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CONSOLE = os.path.join(ROOT, "docs", "console.html")
-THIRD = os.path.join(ROOT, "tests", "fixtures", "modbus-write.pcap")
+# A capture the page does not carry, so the comparison has an input from outside it.
+THIRD = os.path.join(ROOT, "tests", "fixtures", "mixed-http-tls-dns.pcap")
 
 
 def samples() -> dict:
