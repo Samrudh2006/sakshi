@@ -37,6 +37,12 @@ ADJUDICATION = os.path.join(ROOT, "bench", "render_measurements.py")
 S7_EVAL = os.path.join(ROOT, "eval", "s7comm-download.json")
 MODBUS_EVAL = os.path.join(ROOT, "eval", "modbus-write.json")
 
+# The industrial corpus totals on the page come from the corpus harness, not from the
+# eval files: the eval files are one run each, and a total over a set is a different
+# claim. scripts/check_industrial_corpus.py keeps the file honest; this keeps the page
+# honest about it.
+INDUSTRIAL = os.path.join(ROOT, "bench", "results-industrial.json")
+
 UNGUARDED: list[tuple[str, list[str]]] = []
 
 
@@ -185,6 +191,39 @@ def main() -> int:
         checks += 1
         if f"{s7['summary']['s7_downloads']} PDUs" not in " ".join(f["title"] for f in s7["findings"]):
             failures.append("the S7 run's download finding does not state its PDU count")
+
+    # The industrial corpus: the page states a total over the OT captures, and the two
+    # inspected shares it already quotes from the eval files must agree with the corpus
+    # measurement. A drift here means the eval run and the corpus run describe different
+    # files, which is the failure this pair of sources exists to catch.
+    if not os.path.exists(INDUSTRIAL):
+        failures.append("bench/results-industrial.json is missing: the page cites it for the "
+                        "industrial corpus totals")
+    else:
+        ind = json.load(open(INDUSTRIAL, encoding="utf-8"))
+        it = ind["totals"]
+        checks += 1
+        if not it["reconciled_all"]:
+            failures.append("the industrial corpus does not reconcile, and the page says it does")
+        findings_total = sum(len(c.get("findings", [])) for c in ind["captures"])
+        for token, why in ((f"{it['captures']} captures", "capture count"),
+                           (f"{it['packets']:,} packets", "packet count"),
+                           (f"{it['bytes']:,} bytes", "byte count"),
+                           (f"{findings_total} findings", "finding count")):
+            checks += 1
+            if token not in page:
+                failures.append(f"page is missing {token!r} from the industrial corpus ({why})")
+        for cap in ind["captures"]:
+            classes = cap["classes"]
+            whole = sum(classes.values())
+            checks += 1
+            if whole != cap["bytes"] or cap["reconciled_delta"] != 0:
+                failures.append(f"{cap['capture']}: the industrial corpus does not reconcile")
+            share = pct(classes["inspected"], whole)
+            checks += 1
+            if share not in page:
+                failures.append(f"page does not carry {share!r}, the inspected share the corpus "
+                                f"measured for {cap['capture']}")
 
     for what, tokens in UNGUARDED:
         for token in tokens:

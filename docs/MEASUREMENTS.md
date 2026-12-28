@@ -185,3 +185,18 @@ Totals: **10 true positive, 0 false positive, 3 undetermined** across six malwar
 
 Measured on one core of the machine that ran the benchmark. The rate follows the protocol mix, not the file size alone.
 
+## 6. The industrial corpus
+
+The Modbus and S7comm parsers are measured by this same script, on their own corpus, with `--label industrial`. Both captures ship with the repository under `tests/fixtures/` (Apache-2.0, published by automayt/ICS-pcap), so this section needs no download and no key, and it cannot disappear behind a publisher's outage:
+
+```
+python bench/measure.py --captures captures --label industrial --out bench/results-industrial.json
+```
+
+| capture | packets | captured bytes | inspected | unread (gap) | file reconciled | findings |
+| --- | ---: | ---: | ---: | ---: | :---: | ---: |
+| `modbus-write.pcap` | 118 | 8,269 | 6.36% | 11.40% | yes (delta 0) | 3 |
+| `s7comm-download-db1.pcap` | 93 | 8,011 | 36.41% | 0.00% | yes (delta 0) | 3 |
+
+Across **2 captures, 211 packets and 16,280 bytes**, every file reconciles and 6 findings are raised, 3 of them high. `scripts/check_industrial_corpus.py` re-measures these two files on every commit and fails when a number here moves, so this table is a tested claim rather than a stored one.
+

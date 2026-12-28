@@ -362,6 +362,7 @@ nav .src{position:static;top:auto;right:auto;width:auto;border-top:0;margin:0;
       <div><h3>Evidence</h3><p>Every finding carries packet numbers, stream keys, hashes or byte offsets.</p></div>
     </div>
       <p class="src"><b>method</b>docs/METHOD.md, the parser's own format table, eval/modbus-write.json for the Modbus numbers and eval/s7comm-download.json for the S7 numbers (real captures, scanned by the shipped code)</p>
+      <p class="src"><b>measured</b>both industrial captures go through the same corpus harness as the malware set, so the parsers are measured the same way everything else is: 2 captures, 211 packets, 16,280 bytes, every byte classed and both files reconciled to the byte, with 6 findings (bench/results-industrial.json, re-measured by scripts/check_industrial_corpus.py on every commit)</p>
   </section>
 
   <section id="mechanisms">

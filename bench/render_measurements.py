@@ -197,6 +197,37 @@ L.append("")
 L.append("Measured on one core of the machine that ran the benchmark. The rate follows the "
          "protocol mix, not the file size alone.\n")
 
+IND = os.path.join(HERE, "results-industrial.json")
+if os.path.exists(IND):
+    ind = json.load(open(IND, encoding="utf-8"))
+    it = ind["totals"]
+    L.append("## 6. The industrial corpus\n")
+    L.append("The Modbus and S7comm parsers are measured by this same script, on their own "
+             "corpus, with `--label industrial`. Both captures ship with the repository under "
+             "`tests/fixtures/` (Apache-2.0, published by automayt/ICS-pcap), so this section "
+             "needs no download and no key, and it cannot disappear behind a publisher's "
+             "outage:\n")
+    L.append("```\npython bench/measure.py --captures captures --label industrial "
+             "--out bench/results-industrial.json\n```\n")
+    L.append("| capture | packets | captured bytes | inspected | unread (gap) | file reconciled | findings |")
+    L.append("| --- | ---: | ---: | ---: | ---: | :---: | ---: |")
+    for c in ind["captures"]:
+        whole = max(1, sum(c["classes"].values()))
+        L.append("| `%s` | %s | %s | %.2f%% | %.2f%% | %s | %d |"
+                 % (c["capture"], fmt(c["packets"]), fmt(c["bytes"]),
+                    100.0 * c["classes"]["inspected"] / whole, c["gap_percent"],
+                    "yes (delta 0)" if c["reconciled_delta"] == 0 else "NO",
+                    len(c.get("findings", []))))
+    L.append("")
+    findings_total = sum(len(c.get("findings", [])) for c in ind["captures"])
+    L.append("Across **%d captures, %s packets and %s bytes**, every file reconciles and %d "
+             "findings are raised, %d of them high. `scripts/check_industrial_corpus.py` "
+             "re-measures these two files on every commit and fails when a number here moves, "
+             "so this table is a tested claim rather than a stored one.\n"
+             % (it["captures"], fmt(it["packets"]), fmt(it["bytes"]), findings_total,
+                sum(1 for c in ind["captures"] for f in c.get("findings", [])
+                    if f["severity"] == "high")))
+
 out = os.path.join(ROOT, "docs", "MEASUREMENTS.md")
 text = "\n".join(L) + "\n"
 if "--check" in sys.argv:
