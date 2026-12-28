@@ -10,6 +10,7 @@ from .analyzer import Analysis
 from .detect import build_findings
 from . import detect
 from . import report
+from .export import conn_tsv
 
 SEV_LABEL = {"high": "HIGH", "medium": "MED ", "low": "LOW ", "info": "INFO"}
 
@@ -199,6 +200,24 @@ def diff(args):
     return 0
 
 
+def export(args):
+    if not os.path.exists(args.capture):
+        print("sakshi: no such file: %s" % args.capture, file=sys.stderr)
+        return 2
+    analysis = Analysis(args.capture).run()
+    if analysis.stats.format == "unknown":
+        print("sakshi: %s: not a capture file" % args.capture, file=sys.stderr)
+        return 2
+    text = conn_tsv(analysis)
+    if args.out:
+        with open(args.out, "w", encoding="utf-8") as fh:
+            fh.write(text)
+        print("sakshi export  %d flows -> %s" % (len(text.splitlines()) - 2, args.out))
+    else:
+        sys.stdout.write(text)
+    return 0
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(
         prog="sakshi",
@@ -232,6 +251,13 @@ def main(argv=None):
     p_diff.add_argument("--fail-on", choices=["high", "medium", "low", "info"], default=None,
                         help="exit 1 if the later capture has a new finding at or above this severity")
     p_diff.set_defaults(func=diff)
+
+    p_exp = sub.add_parser("export", help="write what the capture said in a format another tool reads")
+    p_exp.add_argument("capture", help="path to a .pcap or .pcapng file")
+    p_exp.add_argument("--format", choices=["conn"], default="conn",
+                       help="conn writes Zeek conn.log columns as TSV (default: conn)")
+    p_exp.add_argument("-o", "--out", default=None, help="write here instead of stdout")
+    p_exp.set_defaults(func=export)
 
     args = parser.parse_args(argv)
     if not getattr(args, "func", None):

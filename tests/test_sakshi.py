@@ -18,6 +18,7 @@ sys.path.insert(0, ROOT)
 from sakshi import capture, detect, ledger as L, proto, report  # noqa: E402
 from sakshi.analyzer import Analysis  # noqa: E402
 from sakshi.cli import main as cli_main  # noqa: E402
+from sakshi.export import FIELDS, conn_rows, conn_state, conn_tsv  # noqa: E402
 
 FIXTURES = os.path.join(HERE, "fixtures")
 MIXED = os.path.join(FIXTURES, "mixed-http-tls-dns.pcap")
@@ -541,3 +542,64 @@ class TestOpcUa(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
+
+class TestConnExport(unittest.TestCase):
+    """The conn log must say only what the capture said, and say it the same way twice."""
+
+    FIXTURE = os.path.join(FIXTURES, "modbus-write.pcap")
+
+    def _analysis(self):
+        return Analysis(self.FIXTURE).run()
+
+    def test_the_header_is_zeek_conn_log_columns(self):
+        text = conn_tsv(self._analysis())
+        lines = text.splitlines()
+        self.assertEqual(lines[0], "#separator \\x09")
+        self.assertEqual(lines[1], "#fields\t" + "\t".join(FIELDS))
+        self.assertEqual(len(FIELDS), 21)
+
+    def test_one_row_per_flow_and_every_row_has_every_column(self):
+        analysis = self._analysis()
+        rows = conn_tsv(analysis).splitlines()[2:]
+        self.assertEqual(len(rows), len(analysis.flows))
+        for row in rows:
+            self.assertEqual(len(row.split("\t")), len(FIELDS))
+
+    def test_the_uid_is_the_same_on_every_run_and_unique_per_flow(self):
+        first = [r["uid"] for r in conn_rows(self._analysis())]
+        second = [r["uid"] for r in conn_rows(self._analysis())]
+        self.assertEqual(first, second)
+        self.assertEqual(len(set(first)), len(first))
+        for uid in first:
+            self.assertTrue(uid.startswith("C"))
+            self.assertEqual(len(uid), 18)
+
+    def test_it_writes_unknown_where_it_did_not_measure(self):
+        # The scanner counts bytes per flow, not per direction, so a directional
+        # column is unknown rather than zero.
+        row = conn_rows(self._analysis())[0]
+        self.assertEqual(row["orig_bytes"], "-")
+        self.assertEqual(row["resp_bytes"], "-")
+        self.assertEqual(row["service"], "-")
+        self.assertNotEqual(row["orig_pkts"], "-")
+
+    def test_the_connection_state_comes_from_the_flags(self):
+        class Flags(object):
+            syn = synack = fin = rst = False
+
+        def flags(**kw):
+            f = Flags()
+            for k, v in kw.items():
+                setattr(f, k, v)
+            return f
+
+        self.assertEqual(conn_state(flags(syn=True, synack=True, fin=True)), "SF")
+        self.assertEqual(conn_state(flags(syn=True, synack=True)), "S1")
+        self.assertEqual(conn_state(flags(syn=True)), "S0")
+        self.assertEqual(conn_state(flags(syn=True, rst=True)), "RSTO")
+        self.assertEqual(conn_state(flags(rst=True)), "RSTR")
+        self.assertEqual(conn_state(flags(fin=True)), "F1")
+        self.assertEqual(conn_state(flags()), "OTH")
+        analysis = self._analysis()
+        states = {conn_state(f) for f in analysis.flows.flows.values()}
+        self.assertTrue(states.issubset({"S0", "S1", "SF", "RSTO", "RSTR", "F1", "OTH"}))

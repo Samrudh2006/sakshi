@@ -351,6 +351,12 @@ def main() -> int:
         if "SecurityPolicy None" not in page:
             failures.append("page does not name the OPC UA SecurityPolicy None finding")
 
+    # The export command is a capability the page states; if it is dropped from the
+    # code the sentence has to go too, so the page is checked for it.
+    checks += 1
+    if "sakshi export --format conn" not in page:
+        failures.append("page no longer states the conn.log export")
+
     for what, tokens in UNGUARDED:
         for token in tokens:
             checks += 1
