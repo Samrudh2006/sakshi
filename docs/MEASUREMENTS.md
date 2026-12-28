@@ -203,6 +203,7 @@ python bench/measure.py --captures captures --label industrial --out bench/resul
 | `dnp3-write.pcap` | 8 | 458 | 5.46% | 0.00% | yes (delta 0) | 2 |
 | `bacnet-array-elements.pcap` | 40 | 2,675 | 37.20% | 0.00% | yes (delta 0) | 1 |
 | `bacnet-ip-mstp-mix.pcap` | 2,411 | 79,453 | 2.39% | 52.59% | yes (delta 0) | 1 |
+| `opcua-securitypolicy-none.pcap` | 90 | 45,052 | 86.73% | 0.00% | yes (delta 0) | 3 |
 
-Across **8 captures, 2,795 packets and 108,468 bytes**, every file reconciles and 16 findings are raised, 5 of them high. `scripts/check_industrial_corpus.py` re-measures these two files on every commit and fails when a number here moves, so this table is a tested claim rather than a stored one.
+Across **9 captures, 2,885 packets and 153,520 bytes**, every file reconciles and 19 findings are raised, 6 of them high. `scripts/check_industrial_corpus.py` re-measures these two files on every commit and fails when a number here moves, so this table is a tested claim rather than a stored one.
 

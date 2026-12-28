@@ -28,7 +28,8 @@ FIXTURES = ["tests/fixtures/modbus-write.pcap", "tests/fixtures/s7comm-download-
             "tests/fixtures/dnp3-read.pcap", "tests/fixtures/dnp3-select-operate.pcap",
             "tests/fixtures/dnp3-write.pcap",
             "tests/fixtures/bacnet-array-elements.pcap",
-            "tests/fixtures/bacnet-ip-mstp-mix.pcap"]
+            "tests/fixtures/bacnet-ip-mstp-mix.pcap",
+            "tests/fixtures/opcua-securitypolicy-none.pcap"]
 KEYS = ("capture", "label", "packets", "bytes", "file_bytes", "format", "reconciled_delta",
         "gap_bytes", "gap_percent", "encrypted_percent", "stream_gap_bytes", "flows")
 TOTAL_KEYS = ("captures", "packets", "bytes", "reconciled_all")

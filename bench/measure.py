@@ -52,6 +52,7 @@ CAPTURES = [
     ("dnp3-write.pcap", None, "industrial"),
     ("bacnet-array-elements.pcap", None, "industrial"),
     ("bacnet-ip-mstp-mix.pcap", None, "industrial"),
+    ("opcua-securitypolicy-none.pcap", None, "industrial"),
 ]
 
 

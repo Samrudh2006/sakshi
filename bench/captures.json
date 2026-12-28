@@ -134,6 +134,15 @@
    "source": "EmreEkin/ICS-Pcaps (GitHub) - BACnet/IP mixed with MS/TP frames on the same capture, shipped as a test fixture",
    "download": "https://raw.githubusercontent.com/EmreEkin/ICS-Pcaps/master/BacNET/bacnet-ip-mstp-mix.pcap",
    "sha256": "0c4bfd74c3d55f92f7c2fd05631acee76e2796ea000a07140decf58cee7d46a7"
+  },
+  {
+   "file": "opcua-securitypolicy-none.pcap",
+   "label": "industrial",
+   "ground_truth": null,
+   "fixture": "tests/fixtures/opcua-securitypolicy-none.pcap",
+   "source": "ITI/ICS-Security-Tools (GitHub) - OPC UA client opening a secure channel with SecurityPolicy None, shipped as a test fixture",
+   "download": "https://raw.githubusercontent.com/ITI/ICS-Security-Tools/master/pcaps/OPC/opc-ua-ap-method-wireshark-freeze.pcap",
+   "sha256": "2a7bc18fc97829db65d04be564ef8db4d4e3950d0b0b07f77197449fbc9300de"
   }
  ]
 }

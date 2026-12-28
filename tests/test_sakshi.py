@@ -488,5 +488,56 @@ class TestBacnet(unittest.TestCase):
         self.assertIn("read property", services)
 
 
+class TestOpcUa(unittest.TestCase):
+    """OPC UA: framing and the security policy, over TCP 4840."""
+
+    # the hello from the real capture: header, protocol version, buffer sizes,
+    # max message, max chunk count, and the endpoint url
+    HEL = bytes.fromhex(
+        "48454c464f000000" "00000000ffff0000ffff0000a00f000000000000" "2f000000"
+        "6f70632e7463703a2f2f766d2d78702d73746576656e3a31323030312f55412f537461636b54657374536572766572")
+
+    def test_it_reads_a_hello(self):
+        parsed = proto.parse_opcua(self.HEL)
+        self.assertEqual(parsed["undecoded_bytes"], 0)
+        msg = parsed["messages"][0]
+        self.assertEqual(msg["type_name"], "hello")
+        self.assertEqual(msg["chunk"], "final")
+        self.assertEqual(msg["receive_buffer"], 65535)
+        self.assertEqual(msg["max_message"], 4000)
+        # zero means the sender accepts chunks of any count
+        self.assertEqual(msg["max_chunk_count"], 0)
+        self.assertIn("StackTestServer", msg["endpoint"])
+
+    def test_it_reads_the_security_policy_of_an_open_channel(self):
+        # the first open secure channel in the real capture
+        raw = bytes.fromhex(
+            "4f504e4684000000" "00000000" "2f000000"
+            "687474703a2f2f6f7063666f756e646174696f6e2e6f72672f55412f5365637572697479506f6c696379234e6f6e65"
+            "ffffffff" "ffffffff" "01000000" "01000000" "0100" "be010000" "00003c7d0c5c2bca"
+            "0101000000ff030000ffffffff0000000000000000000000000000000100000000000000808d5b00")
+        msg = proto.parse_opcua(raw)["messages"][0]
+        self.assertEqual(msg["type_name"], "open secure channel")
+        self.assertEqual(msg["size"], 132)
+        self.assertEqual(msg["security_policy"],
+                         "http://opcfoundation.org/UA/SecurityPolicy#None")
+        self.assertTrue(msg["security_policy_none"])
+        self.assertEqual(msg["sender_certificate_bytes"], 0)
+        self.assertEqual(msg["request_id"], 1)
+
+    def test_it_refuses_what_is_not_opcua(self):
+        self.assertFalse(proto.looks_like_opcua(b"GET / HTTP/1.1\r\n\r\n"))
+        self.assertEqual(proto.parse_opcua(b"XXXXXXXX")["parsed_bytes"], 0)
+
+    def test_the_fixture_is_read_reconciled_and_raises_the_none_policy_finding(self):
+        analysis = Analysis(os.path.join(FIXTURES, "opcua-securitypolicy-none.pcap")).run()
+        self.assertEqual(analysis.stats.reconciliation_delta(), 0)
+        self.assertGreater(len(analysis.opcua), 10)
+        classes = analysis.ledger.to_dict(analysis.stats.packet_bytes)["classes"]
+        self.assertGreater(classes["inspected"]["bytes"], 30000)
+        titles = [f.title for f in detect.build_findings(analysis)]
+        self.assertTrue(any("SecurityPolicy None" in t for t in titles), titles)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

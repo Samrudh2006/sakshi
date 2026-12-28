@@ -636,6 +636,44 @@ def detect_modbus_writes(analysis):
     return findings
 
 
+def detect_opcua_session(analysis):
+    """What an OPC UA capture can say without a key is which security policy the
+    session got. SecurityPolicy None means the channel is plaintext and the
+    application has no authenticated peer at the transport level.
+    """
+    findings = []
+    none_policy = [e for e in analysis.opcua if e.get("security_policy_none")]
+    if none_policy:
+        endpoints = sorted({e["endpoint"] for e in none_policy if e.get("endpoint")})
+        findings.append(Finding(
+            "opcua-none-policy-%s" % none_policy[0]["packet"],
+            "OPC UA secure channel opened with SecurityPolicy None",
+            "high",
+            "%d OpenSecureChannel request%s with SecurityPolicy None from %s."
+            % (len(none_policy), "" if len(none_policy) == 1 else "s",
+               ", ".join(sorted({"%s->%s" % (e["src"], e["dst"]) for e in none_policy})[:4])),
+            "SecurityPolicy None is the OPC UA setting with no signing and no encryption: anything "
+            "that can reach port 4840 can read the session and change what it says. The capture "
+            "cannot tell whether the server meant it, which is exactly why it is worth reporting.",
+            evidence={"packets": _cited(none_policy)},
+            rows=[[e["src"], e["dst"], e.get("security_policy") or "",
+                   str(e.get("secure_channel_id")), str(e["packet"])] for e in none_policy[:20]],
+            columns=["client", "server", "security policy", "secure channel", "packet"]))
+    errors = [e for e in analysis.opcua if e.get("type") == "ERR"]
+    if errors:
+        findings.append(Finding(
+            "opcua-error-%s" % errors[0]["packet"],
+            "OPC UA error messages: %d" % len(errors),
+            "low",
+            "The server answered with an ERR message, which is how a rejected handshake looks.",
+            "Listed because a rejected handshake is what a scanner or a wrong endpoint produces, "
+            "and it is the context a later successful session is read in.",
+            evidence={"packets": _cited(errors)},
+            rows=[[e["src"], e["dst"], str(e["packet"])] for e in errors[:10]],
+            columns=["client", "server", "packet"]))
+    return findings
+
+
 def detect_bacnet_control(analysis):
     """BACnet commands plant: a WriteProperty moves a setpoint, and
     DeviceCommunicationControl or ReinitializeDevice takes a controller off the
@@ -965,6 +1003,7 @@ def build_findings(analysis):
     findings.extend(detect_iec104_commands(analysis))
     findings.extend(detect_dnp3_control(analysis))
     findings.extend(detect_bacnet_control(analysis))
+    findings.extend(detect_opcua_session(analysis))
     findings.extend(detect_files(analysis))
     findings.extend(detect_dga(analysis))
     findings.extend(detect_dns_tunneling(analysis))

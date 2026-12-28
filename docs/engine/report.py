@@ -266,6 +266,26 @@ def render_html(analysis, findings, redact=False):
         out.append(_table(["client", "server", "dir", "format", "type", "cause", "common address",
                            "object address", "value", "packet"], rows, limit=80))
 
+    if analysis.opcua:
+        opens = [e for e in analysis.opcua if e.get("security_policy")]
+        none_policy = sum(1 for e in opens if e.get("security_policy_none"))
+        out.append("<h2>OPC UA <span class='count'>%d messages, %d secure channel%s, %d with "
+                   "SecurityPolicy None</span></h2>"
+                   % (len(analysis.opcua), len(opens), "" if len(opens) == 1 else "s", none_policy))
+        out.append("<p class='note'>A plant's supervisory traffic. The framing and the security "
+                   "header are read here; the service payload is not, and the report says which "
+                   "policy the session got, because that is the part a capture can state without a "
+                   "key.</p>")
+        rows = []
+        for e in analysis.opcua[:400]:
+            rows.append([e["src"], e["dst"], e["type_name"], e["chunk"], str(e["size"]),
+                         str(e.get("secure_channel_id") if e.get("secure_channel_id") is not None else ""),
+                         e.get("security_policy") or "",
+                         str(e.get("request_id") if e.get("request_id") is not None else ""),
+                         str(e.get("packet", ""))])
+        out.append(_table(["client", "server", "message", "chunk", "bytes", "channel",
+                           "security policy", "request", "packet"], rows, limit=80))
+
     if analysis.bacnet:
         writes = sum(1 for e in analysis.bacnet if e.get("write"))
         out.append("<h2>BACnet/IP <span class='count'>%d datagrams, %d write%s</span></h2>"
@@ -414,6 +434,10 @@ def render_json(analysis, findings, redact=False):
             "dnp3_crc_errors": sum(e.get("crc_errors") or 0 for e in analysis.dnp3),
             "bacnet_datagrams": len(analysis.bacnet),
             "bacnet_writes": sum(1 for e in analysis.bacnet if e.get("write")),
+            "opcua_messages": len(analysis.opcua),
+            "opcua_secure_channels": sum(1 for e in analysis.opcua if e.get("security_policy")),
+            "opcua_none_policy": sum(1 for e in analysis.opcua
+                                     if e.get("security_policy_none")),
         },
         "notes": analysis.notes,
         "flows": [f.as_dict() for f in sorted(analysis.flows.flows.values(),
@@ -430,6 +454,7 @@ def render_json(analysis, findings, redact=False):
         "iec104": analysis.iec104[:2000],
         "dnp3": analysis.dnp3[:2000],
         "bacnet": analysis.bacnet[:2000],
+        "opcua": analysis.opcua[:2000],
         "streams": analysis.stream_records[:1000],
     }
     if redact:

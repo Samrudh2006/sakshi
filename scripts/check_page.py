@@ -38,6 +38,8 @@ S7_EVAL = os.path.join(ROOT, "eval", "s7comm-download.json")
 MODBUS_EVAL = os.path.join(ROOT, "eval", "modbus-write.json")
 IEC104_EVAL = os.path.join(ROOT, "eval", "iec104-interrogation.json")
 BACNET_EVAL = os.path.join(ROOT, "eval", "bacnet-array-elements.json")
+# The OPC UA figures on the page come from the same kind of committed run.
+OPCUA_EVAL = os.path.join(ROOT, "eval", "opcua-securitypolicy-none.json")
 DNP3_EVALS = [os.path.join(ROOT, "eval", name) for name in
               ("dnp3-read.json", "dnp3-select-operate.json", "dnp3-write.json")]
 
@@ -322,6 +324,32 @@ def main() -> int:
                 failures.append(f"the BACnet run does not decode {service!r}")
             if service.lower() not in page.lower():
                 failures.append(f"page does not name the BACnet service {service!r}")
+
+    # The OPC UA figures on the page must be the ones the committed run produced.
+    if not os.path.exists(OPCUA_EVAL):
+        failures.append("eval/opcua-securitypolicy-none.json is missing: the page cites it for "
+                        "the OPC UA numbers")
+    else:
+        opc = json.load(open(OPCUA_EVAL, encoding="utf-8"))
+        oc = opc["coverage"]["classes"]
+        checks += 1
+        if not opc["coverage"]["reconciled"] or opc["capture"]["reconciliation_delta"] != 0:
+            failures.append("the OPC UA run does not reconcile, and the page says it does")
+        for token, why in ((f"{oc['inspected']['percent']:.2f}%", "inspected share"),
+                           (f"{opc['capture']['packets']}-packet", "packet count"),
+                           (f"{opc['summary']['opcua_messages']} messages", "message count"),
+                           (f"{opc['summary']['opcua_secure_channels']} secure channels",
+                            "secure channel count")):
+            checks += 1
+            if token not in page:
+                failures.append(f"page is missing {token!r} from the OPC UA run ({why})")
+        checks += 1
+        if not any("SecurityPolicy None" in f["title"] for f in opc["findings"]):
+            failures.append("the OPC UA run raises no SecurityPolicy None finding, and the page "
+                            "says it does")
+        checks += 1
+        if "SecurityPolicy None" not in page:
+            failures.append("page does not name the OPC UA SecurityPolicy None finding")
 
     for what, tokens in UNGUARDED:
         for token in tokens:

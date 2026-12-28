@@ -7,7 +7,7 @@
       "bytes": 8269,
       "file_bytes": 10181,
       "format": "pcap (microsecond)",
-      "parse_seconds": 0.002,
+      "parse_seconds": 0.001,
       "reconciled_delta": 0,
       "classes": {
         "header": 6452,
@@ -257,7 +257,7 @@
       "bytes": 2675,
       "file_bytes": 3339,
       "format": "pcap (microsecond)",
-      "parse_seconds": 0.0,
+      "parse_seconds": 0.001,
       "reconciled_delta": 0,
       "classes": {
         "header": 1680,
@@ -319,12 +319,57 @@
         "unparsed_packets": 2339
       },
       "flows": 6
+    },
+    {
+      "capture": "opcua-securitypolicy-none.pcap",
+      "label": "industrial",
+      "packets": 90,
+      "bytes": 45052,
+      "file_bytes": 46516,
+      "format": "pcap (microsecond)",
+      "parse_seconds": 0.001,
+      "reconciled_delta": 0,
+      "classes": {
+        "header": 5980,
+        "inspected": 39072,
+        "encrypted": 0,
+        "unread": 0,
+        "pending": 0
+      },
+      "gap_bytes": 0,
+      "gap_percent": 0.0,
+      "encrypted_percent": 0.0,
+      "stream_gap_bytes": 0,
+      "findings": [
+        {
+          "id": "F01",
+          "severity": "high",
+          "title": "OPC UA secure channel opened with SecurityPolicy None"
+        },
+        {
+          "id": "F02",
+          "severity": "low",
+          "title": "OPC UA error messages: 2"
+        },
+        {
+          "id": "F03",
+          "severity": "info",
+          "title": "Unread traffic: 0.0% of captured bytes were not inspected"
+        }
+      ],
+      "indicators": [],
+      "baseline": {
+        "conversations": 4,
+        "packets": 90,
+        "unparsed_packets": 0
+      },
+      "flows": 4
     }
   ],
   "totals": {
-    "captures": 8,
-    "packets": 2795,
-    "bytes": 108468,
+    "captures": 9,
+    "packets": 2885,
+    "bytes": 153520,
     "reconciled_all": true,
     "indicators_observable": 0,
     "indicators_surfaced": 0,

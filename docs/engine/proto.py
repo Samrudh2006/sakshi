@@ -1433,3 +1433,128 @@ def parse_bacnet_ip(payload):
                 return {"frame": None, "parsed_bytes": 0, "undecoded_bytes": end,
                         "reason": "service_data_not_tagged"}
     return {"frame": frame, "parsed_bytes": end, "undecoded_bytes": 0, "reason": None}
+
+
+# --- OPC UA (TCP 4840) ------------------------------------------------------
+# OPC UA is how a plant's supervisory system talks to its servers: browse, read,
+# write, call methods. The transport is a chunked binary protocol whose first
+# decision is a security policy, and the policy a session actually got is one of
+# the few things a capture can state about it without a key. A session opened
+# with SecurityPolicy None is plaintext and unauthenticated at the channel, which
+# is the finding an OT analyst looks for first.
+OPCUA_MESSAGE_TYPES = {b"HEL": "hello", b"ACK": "acknowledge", b"ERR": "error",
+                       b"OPN": "open secure channel", b"MSG": "message", b"CLO": "close"}
+OPCUA_CHUNK_TYPES = {ord("F"): "final", ord("C"): "intermediate", ord("A"): "abort"}
+OPCUA_NONE_POLICIES = ("http://opcfoundation.org/UA/SecurityPolicy#None",)
+
+
+def looks_like_opcua(buf, other=b""):
+    """An OPC UA TCP message is a three-letter type, a chunk letter, and a
+    little-endian size that fits the buffer. A conversation starts with HEL."""
+    for candidate in (buf, other):
+        if not candidate or len(candidate) < 8:
+            continue
+        if candidate[:3] not in OPCUA_MESSAGE_TYPES:
+            continue
+        if candidate[3] not in OPCUA_CHUNK_TYPES:
+            continue
+        size = int.from_bytes(candidate[4:8], "little")
+        if not 8 <= size <= 0x7FFFFFFF:
+            continue
+        return True
+    return False
+
+
+def _opcua_string(buf, pos):
+    """A length-prefixed OPC UA string: 4-byte length, -1 for null."""
+    if pos + 4 > len(buf):
+        return None
+    length = int.from_bytes(buf[pos:pos + 4], "little")
+    if length == 0xFFFFFFFF:
+        return {"value": None, "end": pos + 4}
+    if length < 0 or pos + 4 + length > len(buf):
+        return None
+    return {"value": buf[pos + 4:pos + 4 + length].decode("utf-8", "replace"),
+            "end": pos + 4 + length}
+
+
+def parse_opcua(buf):
+    """Every OPC UA message in one direction of a stream.
+
+    Returns {"messages": [...], "parsed_bytes": n, "undecoded_bytes": n}. What is
+    read is the framing and the security header; the service payload behind it is
+    reported separately, because calling it inspected would be a lie and calling
+    it unread would be one too when the channel is encrypted.
+    """
+    messages = []
+    pos = 0
+    end = len(buf)
+    undecoded = 0
+    while pos + 8 <= end:
+        if buf[pos:pos + 3] not in OPCUA_MESSAGE_TYPES or buf[pos + 3] not in OPCUA_CHUNK_TYPES:
+            undecoded = end - pos
+            break
+        size = int.from_bytes(buf[pos + 4:pos + 8], "little")
+        if size < 8 or pos + size > end:
+            undecoded = end - pos
+            break
+        entry = {"type": buf[pos:pos + 3].decode("ascii", "replace"),
+                 "type_name": OPCUA_MESSAGE_TYPES[buf[pos:pos + 3]],
+                 "chunk": OPCUA_CHUNK_TYPES[buf[pos + 3]],
+                 "size": size, "offset": pos}
+        body = pos + 8
+        header_end = body
+        if entry["type"] in ("HEL", "ACK"):
+            if body + 20 <= pos + size:
+                entry["protocol_version"] = int.from_bytes(buf[body:body + 4], "little")
+                entry["receive_buffer"] = int.from_bytes(buf[body + 4:body + 8], "little")
+                entry["send_buffer"] = int.from_bytes(buf[body + 8:body + 12], "little")
+                entry["max_message"] = int.from_bytes(buf[body + 12:body + 16], "little")
+                entry["max_chunk_count"] = int.from_bytes(buf[body + 16:body + 20], "little")
+                header_end = body + 20
+                if entry["type"] == "HEL":
+                    string = _opcua_string(buf, header_end)
+                    if string:
+                        entry["endpoint"] = string["value"]
+                        header_end = string["end"]
+        elif entry["type"] == "ERR":
+            if body + 8 <= pos + size:
+                entry["error"] = int.from_bytes(buf[body:body + 4], "little")
+                entry["reason"] = buf[body + 4:pos + size].decode("utf-8", "replace")
+                header_end = pos + size
+        elif entry["type"] in ("OPN", "MSG"):
+            if body + 8 > pos + size:
+                undecoded = end - pos
+                break
+            entry["secure_channel_id"] = int.from_bytes(buf[body:body + 4], "little")
+            cursor = body + 4
+            if entry["type"] == "OPN":
+                policy = _opcua_string(buf, cursor)
+                if policy:
+                    entry["security_policy"] = policy["value"]
+                    entry["security_policy_none"] = policy["value"] in OPCUA_NONE_POLICIES
+                    cursor = policy["end"]
+                    sender = _opcua_string(buf, cursor)
+                    if sender:
+                        entry["sender_certificate_bytes"] = (len(sender["value"] or "")
+                                                             if sender["value"] else 0)
+                        cursor = sender["end"]
+                    thumb = _opcua_string(buf, cursor)
+                    if thumb:
+                        cursor = thumb["end"]
+            else:
+                entry["token_id"] = int.from_bytes(buf[cursor:cursor + 4], "little")
+                cursor += 4
+            if cursor + 8 <= pos + size:
+                entry["sequence_number"] = int.from_bytes(buf[cursor:cursor + 4], "little")
+                entry["request_id"] = int.from_bytes(buf[cursor + 4:cursor + 8], "little")
+                cursor += 8
+            entry["body_bytes"] = max(0, pos + size - cursor)
+            header_end = cursor
+        entry["header_bytes"] = max(0, header_end - pos)
+        entry["payload_bytes"] = max(0, size - entry["header_bytes"])
+        messages.append(entry)
+        pos += size
+    if not undecoded and pos < end:
+        undecoded = end - pos
+    return {"messages": messages, "parsed_bytes": pos, "undecoded_bytes": undecoded}

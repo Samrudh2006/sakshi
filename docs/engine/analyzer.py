@@ -37,6 +37,7 @@ class Analysis(object):
         self.iec104 = []
         self.dnp3 = []
         self.bacnet = []
+        self.opcua = []
         self.stream_records = []
         self.stream_gaps = []
         self.stream_gap_bytes = 0
@@ -154,6 +155,8 @@ class Analysis(object):
             app = "iec104"
         elif 20000 in (sport, dport) or proto.looks_like_dnp3(client_buf, server_buf):
             app = "dnp3"
+        elif 4840 in (sport, dport) or proto.looks_like_opcua(client_buf, server_buf):
+            app = "opcua"
         else:
             for port in (sport, dport):
                 if port in CLEAR_PORTS:
@@ -407,6 +410,36 @@ class Analysis(object):
                         "control_operation": frame.get("control_operation"),
                         "bytes": frame["bytes"],
                         "crc_errors": pdus["crc_errors"],
+                        "packet": client.packet_indices[0] if client.packet_indices else None,
+                        "stream": record["key"]})
+        elif app == "opcua":
+            # The framing and the security header are read; the service payload is
+            # not, and it is named for what it is: plaintext behind a None policy,
+            # or opaque behind a real one.
+            client_pdus = proto.parse_opcua(client_buf)
+            server_pdus = proto.parse_opcua(server_buf)
+            for direction, result in ((client, client_pdus), (server, server_pdus)):
+                if result["undecoded_bytes"]:
+                    take = min(result["undecoded_bytes"], direction.parked)
+                    if take:
+                        self.ledger.resolve(take, reason="opcua_not_framed", where=record["key"])
+            parsed_a = client_pdus["parsed_bytes"] - client_pdus["undecoded_bytes"]
+            parsed_b = server_pdus["parsed_bytes"] - server_pdus["undecoded_bytes"]
+            for pdus, direction, src, dst in ((client_pdus, "request", key[0][0][0], key[0][1][0]),
+                                              (server_pdus, "response", key[0][1][0], key[0][0][0])):
+                for msg in pdus["messages"]:
+                    self.opcua.append({
+                        "ts": client.first_ts, "src": src, "dst": dst,
+                        "sport": sport, "dport": dport, "direction": direction,
+                        "type": msg["type"], "type_name": msg["type_name"],
+                        "chunk": msg["chunk"], "size": msg["size"],
+                        "secure_channel_id": msg.get("secure_channel_id"),
+                        "security_policy": msg.get("security_policy"),
+                        "security_policy_none": msg.get("security_policy_none"),
+                        "endpoint": msg.get("endpoint"),
+                        "request_id": msg.get("request_id"),
+                        "header_bytes": msg["header_bytes"],
+                        "payload_bytes": msg["payload_bytes"],
                         "packet": client.packet_indices[0] if client.packet_indices else None,
                         "stream": record["key"]})
         elif app in ("ftp", "smtp", "pop3", "imap", "telnet"):
