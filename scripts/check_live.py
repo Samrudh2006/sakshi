@@ -59,7 +59,15 @@ def figures(text: str) -> list:
 
 
 def fetch(url: str, timeout: int = 20) -> str:
-    request = urllib.request.Request(url, headers={"User-Agent": "sakshi-check-live"})
+    # Ask the CDN for a fresh copy. Without these headers a cache in front of the
+    # runner can answer with the page as it was minutes ago, and the guard then
+    # reports a stale deploy that is not stale - a false alarm that teaches
+    # everyone to ignore it.
+    request = urllib.request.Request(url, headers={
+        "User-Agent": "sakshi-check-live",
+        "Cache-Control": "no-cache",
+        "Pragma": "no-cache",
+    })
     with urllib.request.urlopen(request, timeout=timeout) as response:
         return response.read().decode("utf-8", "replace")
 
@@ -104,6 +112,16 @@ def main(argv=None) -> int:
         if served_figures == wanted:
             print("unverified: Pages is serving docs/index.html from %s, and no figure "
                   "changed between it and this checkout (%s)" % (rev, head))
+            return 0
+        # Before calling this a stale deploy, ask once more past the cache: a
+        # query string is a different cache key, and Pages serves the same page for it.
+        try:
+            retry = fetch(args.url + ("&" if "?" in args.url else "?") + "v=" + head)
+        except (urllib.error.URLError, OSError, ValueError):
+            retry = ""
+        if retry and text_of(retry) == text_of(committed):
+            print("the served page matches this checkout (%d figures compared, read past a "
+                  "cache)" % len(figures(text_of(committed))))
             return 0
         missing = [f for f in wanted if f not in served_figures]
         extra = [f for f in served_figures if f not in wanted]
