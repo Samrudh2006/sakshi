@@ -12,8 +12,13 @@ Three outcomes, and the middle one is the point:
   ok          the served page matches this checkout
   stale       the served page is an older committed version of docs/index.html and a
               figure changed between it and this checkout - exit 1
-  unverified  the served page matches no committed revision (Pages is probably still
-              deploying), or the fetch failed - exit 0, with the reason printed
+  unverified  the served page matches no committed revision, or the fetch failed - exit 0,
+              with the reason printed
+
+A deploy takes about a minute, and CI runs about a minute after a push, so a page
+that differs is usually a page that has not finished deploying. The guard polls for
+--wait seconds (default 120) before it calls that stale, because a build that goes
+red on every push that touches the page teaches everyone to ignore the build.
 
 A guard that goes red while Pages is mid-deploy teaches everyone to ignore it, and a
 guard that cannot fetch anything is not a matching page, so those two are reported
@@ -30,6 +35,7 @@ import os
 import re
 import subprocess
 import sys
+import time
 import urllib.error
 import urllib.request
 
@@ -87,6 +93,8 @@ def at_revision(rev: str) -> str:
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description="compare the served page to this checkout")
     parser.add_argument("--url", default=LIVE)
+    parser.add_argument("--wait", type=int, default=120,
+                        help="seconds to keep polling while a deploy is in flight (default 120)")
     args = parser.parse_args(argv)
 
     try:
@@ -96,6 +104,13 @@ def main(argv=None) -> int:
         return 0
 
     committed = open(PAGE, encoding="utf-8").read()
+    deadline = time.time() + max(0, args.wait)
+    while text_of(served) != text_of(committed) and time.time() < deadline:
+        time.sleep(15)
+        try:
+            served = fetch(args.url)
+        except (urllib.error.URLError, OSError, ValueError):
+            break
     if text_of(served) == text_of(committed):
         print("the served page matches this checkout (%d figures compared)"
               % len(figures(text_of(committed))))
