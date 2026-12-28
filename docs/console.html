@@ -37,6 +37,7 @@ button:disabled{opacity:.45;cursor:default}
 .verdict{display:none;flex-wrap:wrap;gap:26px;border:1px solid var(--line);border-radius:3px;background:#fffdf8;padding:14px 16px;margin:14px 0}
 .verdict.on{display:flex}
 .verdict b{display:block;font-family:var(--mono);font-size:22px;letter-spacing:-.02em}
+.verdict .sub{display:block;font-family:var(--mono);font-size:10.5px;color:var(--muted);margin-top:2px}
 .verdict .lab{display:block;font-family:var(--mono);font-size:10.5px;text-transform:uppercase;letter-spacing:.09em;color:var(--muted);margin-bottom:4px}
 .verdict .bad b{color:var(--hot)}
 .verdict .good b{color:var(--ok)}
@@ -150,7 +151,12 @@ footer{border-top:1px solid var(--line);padding:16px 0 40px;font-family:var(--mo
   function showVerdict(text){
     var c = text.match(/coverage\s+([\d.]+)% inspected, ([\d.]+)% encrypted, ([\d.]+)% unread/);
     var rec = /reconciled\s+yes/.test(text);
-    var findings = (text.match(/^\s+(HIGH|MED|LOW)\s+/gm) || []).length;
+    // INFO lines are coverage notes, not findings: counting them would inflate the
+    // number, and hiding them entirely would make the counter disagree with the
+    // corpus, which lists them. The counter shows the findings and names the rest.
+    var severities = text.match(/^\s+(HIGH|MED|LOW|INFO)\s+/gm) || [];
+    var findings = severities.filter(function (line) { return !/INFO/.test(line); }).length;
+    var infos = severities.length - findings;
     var html = "";
     if (c) {
       html += '<div class="' + (parseFloat(c[3]) > 0 ? "bad" : "good") + '"><span class="lab">unread</span><b>' + c[3] + "%</b></div>";
@@ -158,7 +164,8 @@ footer{border-top:1px solid var(--line);padding:16px 0 40px;font-family:var(--mo
       html += '<div><span class="lab">encrypted</span><b>' + c[2] + "%</b></div>";
     }
     html += '<div class="' + (rec ? "good" : "bad") + '"><span class="lab">reconciled</span><b>' + (rec ? "yes" : "NO") + "</b></div>";
-    html += '<div><span class="lab">findings</span><b>' + findings + "</b></div>";
+    html += '<div><span class="lab">findings</span><b>' + findings + "</b>" +
+            (infos ? '<span class="sub">+' + infos + " info</span>" : "") + "</div>";
     verdictEl.innerHTML = html;
     verdictEl.className = "verdict on";
   }
