@@ -70,6 +70,7 @@
  "findings": [
   {
    "id": "F01",
+   "key": "dnp3-write-3",
    "title": "DNP3 write to an outstation: 1 request, time and date",
    "severity": "medium",
    "score": 2.0,
@@ -102,6 +103,7 @@
   },
   {
    "id": "F02",
+   "key": "coverage",
    "title": "Unread traffic: 0.0% of captured bytes were not inspected",
    "severity": "info",
    "score": 0.0,
@@ -152,7 +154,9 @@
   "iec104_commands": 0,
   "dnp3_frames": 1,
   "dnp3_control_operations": 0,
-  "dnp3_crc_errors": 0
+  "dnp3_crc_errors": 0,
+  "bacnet_datagrams": 0,
+  "bacnet_writes": 0
  },
  "notes": [],
  "flows": [
@@ -224,6 +228,7 @@
    "stream": "127.0.0.1:20000 <-> 127.0.0.1:37712"
   }
  ],
+ "bacnet": [],
  "streams": [
   {
    "key": "127.0.0.1:20000 <-> 127.0.0.1:37712",

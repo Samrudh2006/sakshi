@@ -7,12 +7,15 @@ SEVERITY_ORDER = {"high": 3, "medium": 2, "low": 1, "info": 0}
 
 
 class Finding(object):
-    __slots__ = ("id", "title", "severity", "score", "summary", "why", "evidence",
+    __slots__ = ("id", "key", "title", "severity", "score", "summary", "why", "evidence",
                  "rows", "columns", "kind")
 
     def __init__(self, fid, title, severity, summary, why, evidence=None, rows=None,
                  columns=None, kind="detection", score=0.0):
+        # id is the display label (F01, F02...) and is reassigned after sorting; key
+        # is what this finding is, and it stays put so two captures can be compared.
         self.id = fid
+        self.key = fid
         self.title = title
         self.severity = severity
         self.summary = summary
@@ -25,7 +28,7 @@ class Finding(object):
 
     def as_dict(self):
         return {
-            "id": self.id, "title": self.title, "severity": self.severity,
+            "id": self.id, "key": self.key, "title": self.title, "severity": self.severity,
             "score": round(self.score, 3), "summary": self.summary, "why": self.why,
             "evidence": self.evidence, "columns": self.columns, "rows": self.rows,
             "kind": self.kind,

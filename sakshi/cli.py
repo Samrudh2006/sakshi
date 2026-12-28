@@ -112,7 +112,11 @@ def _finding_key(f):
     "cleartext-http" finding for different hosts."""
     ev = f.evidence or {}
     subject = ev.get("host") or ev.get("qname") or ev.get("sni") or ev.get("indicator") or ""
-    return (f.id, str(subject))
+    # The detector's own name for the finding, not the F01 display label: the label
+    # is assigned after sorting, so two captures were compared finding-by-position
+    # and a DNP3 control operation in one read as the same finding as a DNP3 write
+    # in the other.
+    return (getattr(f, "key", f.id), str(subject))
 
 
 def _hosts(analysis):

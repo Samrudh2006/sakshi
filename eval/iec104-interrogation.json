@@ -75,6 +75,7 @@
  "findings": [
   {
    "id": "F01",
+   "key": "iec104-command-3",
    "title": "IEC 104 control command: 14 activations, C_BO_NA_1 bitstring command, C_DC_NA_1 double command, C_RC_NA_1 regulating step command",
    "severity": "high",
    "score": 3.0,
@@ -82,13 +83,6 @@
    "why": "A single, double or setpoint command is how a control centre operates a switch or changes a value the process reads. The capture shows the command, its common address and its object address; whether the operator meant it is a question for the operator.",
    "evidence": {
     "packets": [
-     3,
-     3,
-     3,
-     3,
-     3,
-     3,
-     3,
      3
     ],
     "streams": [
@@ -236,6 +230,7 @@
   },
   {
    "id": "F02",
+   "key": "iec104-interrogation-3",
    "title": "IEC 104 general interrogation: 2 requests, station 10",
    "severity": "medium",
    "score": 2.0,
@@ -243,7 +238,6 @@
    "why": "Context rather than a verdict: an interrogation on its own is routine, and it is listed because it is the step that precedes the commands above when the two appear in the same capture.",
    "evidence": {
     "packets": [
-     3,
      3
     ]
    },
@@ -271,6 +265,7 @@
   },
   {
    "id": "F03",
+   "key": "coverage",
    "title": "Unread traffic: 0.0% of captured bytes were not inspected",
    "severity": "info",
    "score": 0.0,
@@ -318,7 +313,12 @@
   "s7_downloads": 0,
   "s7_writes": 0,
   "iec104_apdus": 115,
-  "iec104_commands": 14
+  "iec104_commands": 14,
+  "dnp3_frames": 0,
+  "dnp3_control_operations": 0,
+  "dnp3_crc_errors": 0,
+  "bacnet_datagrams": 0,
+  "bacnet_writes": 0
  },
  "notes": [],
  "flows": [
@@ -2887,6 +2887,8 @@
    "stream": "10.20.100.108:2404 <-> 10.20.102.1:46413"
   }
  ],
+ "dnp3": [],
+ "bacnet": [],
  "streams": [
   {
    "key": "10.20.100.108:2404 <-> 10.20.102.1:46413",

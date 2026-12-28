@@ -86,6 +86,7 @@
  "findings": [
   {
    "id": "F01",
+   "key": "coverage",
    "title": "Unread traffic: 52.6% of captured bytes were not inspected",
    "severity": "medium",
    "score": 2.0,
@@ -126,7 +127,7 @@
  "summary": {
   "packets": 2411,
   "packet_bytes": 79453,
-  "duration_seconds": 0.01,
+  "duration_seconds": 0.013,
   "flows": 6,
   "streams": 0,
   "dns_messages": 0,

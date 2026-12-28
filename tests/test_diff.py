@@ -58,6 +58,31 @@ class DiffTests(unittest.TestCase):
         self.assertEqual(result.returncode, 2)
         self.assertIn("no such file", result.stderr)
 
+    def test_findings_are_compared_by_what_they_are_not_by_their_label(self):
+        """F01 is a display label assigned after sorting, so two captures were being
+        compared finding-by-position: a DNP3 control operation in one read as the same
+        finding as a DNP3 write in the other, because both happened to be F01."""
+        select_operate = os.path.join(FIXTURES, "dnp3-select-operate.pcap")
+        write = os.path.join(FIXTURES, "dnp3-write.pcap")
+        result = run("diff", select_operate, write)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("1 only in before, 1 only in after", result.stdout)
+        self.assertIn("DNP3 control operation", result.stdout)
+        self.assertIn("DNP3 write to an outstation", result.stdout)
+
+    def test_the_coverage_line_is_the_same_finding_in_both_captures(self):
+        select_operate = os.path.join(FIXTURES, "dnp3-select-operate.pcap")
+        write = os.path.join(FIXTURES, "dnp3-write.pcap")
+        out = os.path.join(tempfile.mkdtemp(), "d.json")
+        result = run("diff", "--json", out, select_operate, write)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        payload = json.load(open(out, encoding="utf-8"))
+        self.assertEqual(payload["common"], 1, "only the coverage line is common")
+        self.assertEqual(len(payload["new"]), 1)
+        self.assertEqual(len(payload["gone"]), 1)
+        self.assertIn("DNP3 write", payload["new"][0]["title"])
+        self.assertIn("DNP3 control operation", payload["gone"][0]["title"])
+
 
 if __name__ == "__main__":
     unittest.main()

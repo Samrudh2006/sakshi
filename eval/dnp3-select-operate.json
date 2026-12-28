@@ -70,6 +70,7 @@
  "findings": [
   {
    "id": "F01",
+   "key": "dnp3-control-3",
    "title": "DNP3 control operation: SELECT THEN OPERATE on control relay output block, outstation 3",
    "severity": "high",
    "score": 3.0,
@@ -77,7 +78,6 @@
    "why": "Select-before-operate exists to make an accidental operation less likely, not to prove who sent it. The frames name the outstation and the object group; whether the operation was authorised is a question for the operator.",
    "evidence": {
     "packets": [
-     3,
      3
     ],
     "streams": [
@@ -117,6 +117,7 @@
   },
   {
    "id": "F02",
+   "key": "coverage",
    "title": "Unread traffic: 0.0% of captured bytes were not inspected",
    "severity": "info",
    "score": 0.0,
@@ -167,7 +168,9 @@
   "iec104_commands": 0,
   "dnp3_frames": 2,
   "dnp3_control_operations": 2,
-  "dnp3_crc_errors": 0
+  "dnp3_crc_errors": 0,
+  "bacnet_datagrams": 0,
+  "bacnet_writes": 0
  },
  "notes": [],
  "flows": [
@@ -271,6 +274,7 @@
    "stream": "127.0.0.1:20000 <-> 127.0.0.1:64825"
   }
  ],
+ "bacnet": [],
  "streams": [
   {
    "key": "127.0.0.1:20000 <-> 127.0.0.1:64825",

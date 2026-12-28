@@ -59,6 +59,7 @@
  "findings": [
   {
    "id": "F01",
+   "key": "coverage",
    "title": "Unread traffic: 0.0% of captured bytes were not inspected",
    "severity": "info",
    "score": 0.0,
