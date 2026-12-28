@@ -1,4 +1,6 @@
 {
  "self_test_floor": 8,
- "note": "the number of broken figures the self-test proves today; raising it is welcome, lowering it is a red build"
+ "note": "the number of broken figures the self-test proves today; raising it is welcome, lowering it is a red build",
+ "ci_parity_note": "No declarations today: every check CI runs is already run by the runner, and this block exists so the next check added cannot be invisible. An entry here means a check CI runs that this runner cannot, and it has to carry the reason.",
+ "ci_parity_exceptions": {}
 }
