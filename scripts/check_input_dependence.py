@@ -92,6 +92,16 @@ def main() -> int:
                         "would report a finished scan")
     if "below, as a download" not in html:
         failures.append("docs/console.html prints the in-tab report path instead of the download")
+    # "Use now" has to land on a run, not on a page that waits for a second press.
+    if "URLSearchParams(location.search)" not in html or 'get("run")' not in html:
+        failures.append("docs/console.html does not read a ?run= parameter, so the landing "
+                        "page's Use now lands on a console that has not started")
+    page = open(os.path.join(ROOT, "docs", "index.html"), encoding="utf-8").read()
+    if 'href="./console.html?run=1"' not in page:
+        failures.append("docs/index.html's Use now link does not ask the console to run")
+    if "console.html?run=1" in page and 'href="./console.html"' in page.replace('href="./console.html?run=1"', ""):
+        failures.append("docs/index.html links the console twice, once without the run flag")
+
     if "not wired up" in html:
         failures.append("docs/console.html still says dropping a file is not wired up")
 

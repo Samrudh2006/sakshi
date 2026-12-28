@@ -314,6 +314,16 @@ footer{border-top:1px solid var(--line);padding:16px 0 40px;font-family:var(--mo
     paint();
   })();
   runBtn.disabled = false;
+  // ?run=1 is the landing page's "Use now": it arrives meaning "show me a run",
+  // so the default capture is scanned on arrival instead of asking for a second
+  // press. A plain visit still loads nothing until the visitor asks for a scan.
+  try {
+    var wantRun = new URLSearchParams(location.search).get("run");
+    if (wantRun && wantRun !== "0") {
+      var first = sel.value;
+      runScan(/\.(pcap|pcapng|cap)$/i.test(first) ? first : first + ".pcap");
+    }
+  } catch (e) {}
   dropEl.addEventListener("pointerdown", ensureEngine);
   dropEl.addEventListener("dragenter", ensureEngine);
   dropEl.addEventListener("keydown", ensureEngine);
