@@ -36,6 +36,7 @@ class Analysis(object):
         self.s7 = []
         self.iec104 = []
         self.dnp3 = []
+        self.bacnet = []
         self.stream_records = []
         self.stream_gaps = []
         self.stream_gap_bytes = 0
@@ -48,6 +49,7 @@ class Analysis(object):
 
     def _udp(self, frame):
         payload = frame.payload
+        frame_ts = frame.pkt.ts
         n = len(payload)
         if n == 0:
             return
@@ -74,6 +76,19 @@ class Analysis(object):
             self.tls.append({"kind": "quic", "ts": frame.pkt.ts, "src": frame.src,
                              "dst": frame.dst, "sport": sport, "dport": dport,
                              "sni": None, "ja3": None, "packets": [frame.pkt.index]})
+            return
+        if 47808 in (sport, dport) or proto.looks_like_bacnet_ip(payload):
+            parsed = proto.parse_bacnet_ip(payload)
+            datagram = parsed["frame"]
+            if datagram is None:
+                led.resolve(n, reason=parsed["reason"] or "bacnet_not_decoded", where=where)
+            else:
+                led.resolve(parsed["parsed_bytes"], L.INSPECTED)
+                if n > parsed["parsed_bytes"]:
+                    led.resolve(n - parsed["parsed_bytes"], reason="bacnet_trailing_bytes")
+                datagram.update({"ts": frame_ts, "src": frame.src, "dst": frame.dst,
+                                 "sport": sport, "dport": dport, "packet": frame.pkt.index})
+                self.bacnet.append(datagram)
             return
         if 161 in (sport, dport) or 162 in (sport, dport):
             community = proto.parse_snmp_community(payload)

@@ -7,7 +7,7 @@
       "bytes": 8269,
       "file_bytes": 10181,
       "format": "pcap (microsecond)",
-      "parse_seconds": 0.001,
+      "parse_seconds": 0.002,
       "reconciled_delta": 0,
       "classes": {
         "header": 6452,
@@ -249,12 +249,82 @@
         "unparsed_packets": 0
       },
       "flows": 2
+    },
+    {
+      "capture": "bacnet-array-elements.pcap",
+      "label": "industrial",
+      "packets": 40,
+      "bytes": 2675,
+      "file_bytes": 3339,
+      "format": "pcap (microsecond)",
+      "parse_seconds": 0.0,
+      "reconciled_delta": 0,
+      "classes": {
+        "header": 1680,
+        "inspected": 995,
+        "encrypted": 0,
+        "unread": 0,
+        "pending": 0
+      },
+      "gap_bytes": 0,
+      "gap_percent": 0.0,
+      "encrypted_percent": 0.0,
+      "stream_gap_bytes": 0,
+      "findings": [
+        {
+          "id": "F01",
+          "severity": "info",
+          "title": "Unread traffic: 0.0% of captured bytes were not inspected"
+        }
+      ],
+      "indicators": [],
+      "baseline": {
+        "conversations": 3,
+        "packets": 40,
+        "unparsed_packets": 0
+      },
+      "flows": 3
+    },
+    {
+      "capture": "bacnet-ip-mstp-mix.pcap",
+      "label": "industrial",
+      "packets": 2411,
+      "bytes": 79453,
+      "file_bytes": 118053,
+      "format": "pcap (microsecond)",
+      "parse_seconds": 0.009,
+      "reconciled_delta": 0,
+      "classes": {
+        "header": 35770,
+        "inspected": 1896,
+        "encrypted": 0,
+        "unread": 41787,
+        "pending": 0
+      },
+      "gap_bytes": 41787,
+      "gap_percent": 52.593,
+      "encrypted_percent": 0.0,
+      "stream_gap_bytes": 0,
+      "findings": [
+        {
+          "id": "F01",
+          "severity": "medium",
+          "title": "Unread traffic: 52.6% of captured bytes were not inspected"
+        }
+      ],
+      "indicators": [],
+      "baseline": {
+        "conversations": 4,
+        "packets": 2411,
+        "unparsed_packets": 2339
+      },
+      "flows": 6
     }
   ],
   "totals": {
-    "captures": 6,
-    "packets": 344,
-    "bytes": 26340,
+    "captures": 8,
+    "packets": 2795,
+    "bytes": 108468,
     "reconciled_all": true,
     "indicators_observable": 0,
     "indicators_surfaced": 0,

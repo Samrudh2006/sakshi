@@ -437,5 +437,56 @@ class TestIndustrialReportSections(unittest.TestCase):
         self.assertEqual(command[0].severity, "high")
 
 
+class TestBacnet(unittest.TestCase):
+    """BACnet/IP: building automation, tagged service data, UDP 47808."""
+
+    # who-is broadcast, taken from the real capture: BVLC 0x0b, NPDU version 1,
+    # control 0x20 with a global-broadcast destination and a hop count, then APDU.
+    WHO_IS = bytes.fromhex("810b000c0120ffff00ff1008")
+
+    def test_it_reads_a_who_is_broadcast(self):
+        parsed = proto.parse_bacnet_ip(self.WHO_IS)
+        frame = parsed["frame"]
+        self.assertIsNotNone(frame)
+        self.assertEqual(parsed["undecoded_bytes"], 0)
+        self.assertEqual(frame["bvlc_name"], "Original-Broadcast-NPDU")
+        self.assertEqual(frame["pdu_type"], "unconfirmed-request")
+        self.assertEqual(frame["service_name"], "who-is")
+        self.assertEqual(frame["hop_count"], 0xff)
+
+    def test_it_reads_the_device_out_of_an_i_am(self):
+        # an i-am with the device object in application tag 12, as this capture sends it
+        raw = bytes.fromhex("810b001401001000c4020009612201e091032118")
+        frame = proto.parse_bacnet_ip(raw)["frame"]
+        self.assertIsNotNone(frame)
+        self.assertEqual(frame["service_name"], "i-am")
+        self.assertEqual(frame["object"]["type_name"], "device")
+        self.assertEqual(frame["object"]["instance"], 2401)
+
+    def test_a_confirmed_request_names_its_object(self):
+        raw = bytes.fromhex("810a0016012465910172ff0003010c0c02015062194b")
+        frame = proto.parse_bacnet_ip(raw)["frame"]
+        self.assertIsNotNone(frame)
+        self.assertEqual(frame["pdu_type"], "confirmed-request")
+        self.assertEqual(frame["service_name"], "read property")
+        self.assertEqual(frame["object"]["type_name"], "device")
+        self.assertEqual(frame["hop_count"], 0xff)
+
+    def test_a_datagram_that_is_not_bacnet_is_refused(self):
+        self.assertFalse(proto.looks_like_bacnet_ip(b"GET / HTTP/1.1\r\n\r\n"))
+        self.assertIsNone(proto.parse_bacnet_ip(b"\x81\x0a\x00\x10\x01\x00")["frame"])
+
+    def test_the_fixture_is_read_and_reconciled(self):
+        analysis = Analysis(os.path.join(FIXTURES, "bacnet-array-elements.pcap")).run()
+        self.assertEqual(analysis.stats.reconciliation_delta(), 0)
+        self.assertGreater(len(analysis.bacnet), 30)
+        classes = analysis.ledger.to_dict(analysis.stats.packet_bytes)["classes"]
+        self.assertGreater(classes["inspected"]["bytes"], 900)
+        services = {e.get("service_name") for e in analysis.bacnet}
+        self.assertIn("who-is", services)
+        self.assertIn("i-am", services)
+        self.assertIn("read property", services)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

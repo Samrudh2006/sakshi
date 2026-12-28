@@ -37,6 +37,7 @@ ADJUDICATION = os.path.join(ROOT, "bench", "render_measurements.py")
 S7_EVAL = os.path.join(ROOT, "eval", "s7comm-download.json")
 MODBUS_EVAL = os.path.join(ROOT, "eval", "modbus-write.json")
 IEC104_EVAL = os.path.join(ROOT, "eval", "iec104-interrogation.json")
+BACNET_EVAL = os.path.join(ROOT, "eval", "bacnet-array-elements.json")
 DNP3_EVALS = [os.path.join(ROOT, "eval", name) for name in
               ("dnp3-read.json", "dnp3-select-operate.json", "dnp3-write.json")]
 
@@ -298,6 +299,29 @@ def main() -> int:
         checks += 1
         if "time and date object" not in page:
             failures.append("page no longer states the DNP3 write result")
+
+    # The BACnet figures on the page must be the ones the committed run produced.
+    if not os.path.exists(BACNET_EVAL):
+        failures.append("eval/bacnet-array-elements.json is missing: the page cites it for the "
+                        "BACnet numbers")
+    else:
+        bac = json.load(open(BACNET_EVAL, encoding="utf-8"))
+        classes = bac["coverage"]["classes"]
+        checks += 1
+        if not bac["coverage"]["reconciled"] or bac["capture"]["reconciliation_delta"] != 0:
+            failures.append("the BACnet run does not reconcile, and the page says it does")
+        services = {e.get("service_name") for e in bac["bacnet"]}
+        for token, why in ((f"{classes['inspected']['percent']:.2f}%", "inspected share"),
+                           (f"{bac['capture']['packets']}-packet", "packet count")):
+            checks += 1
+            if token not in page:
+                failures.append(f"page is missing {token!r} from the BACnet run ({why})")
+        for service in ("who-is", "i-am", "read property"):
+            checks += 1
+            if service not in services:
+                failures.append(f"the BACnet run does not decode {service!r}")
+            if service.lower() not in page.lower():
+                failures.append(f"page does not name the BACnet service {service!r}")
 
     for what, tokens in UNGUARDED:
         for token in tokens:

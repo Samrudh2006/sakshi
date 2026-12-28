@@ -266,6 +266,24 @@ def render_html(analysis, findings, redact=False):
         out.append(_table(["client", "server", "dir", "format", "type", "cause", "common address",
                            "object address", "value", "packet"], rows, limit=80))
 
+    if analysis.bacnet:
+        writes = sum(1 for e in analysis.bacnet if e.get("write"))
+        out.append("<h2>BACnet/IP <span class='count'>%d datagrams, %d write%s</span></h2>"
+                   % (len(analysis.bacnet), writes, "" if writes == 1 else "s"))
+        out.append("<p class='note'>Building automation: HVAC, access control, lighting. A "
+                   "WriteProperty moves a setpoint or a relay, and the base standard carries no "
+                   "authentication. The service data is tagged, so the object a request names is "
+                   "read from its tag rather than from a fixed offset.</p>")
+        rows = []
+        for e in analysis.bacnet[:400]:
+            obj = e.get("object") or {}
+            rows.append([e["src"], e["dst"], e.get("bvlc_name") or "",
+                         e.get("pdu_type") or "", e.get("service_name") or "",
+                         ("%s %s" % (obj.get("type_name"), obj.get("instance"))) if obj else "",
+                         str(e.get("packet", ""))])
+        out.append(_table(["host", "device", "bvll", "pdu", "service", "object", "packet"],
+                          rows, limit=80))
+
     if analysis.dnp3:
         ops = sum(1 for e in analysis.dnp3 if e.get("control_operation"))
         out.append("<h2>DNP3 <span class='count'>%d frames, %d control operation%s</span></h2>"
@@ -394,6 +412,8 @@ def render_json(analysis, findings, redact=False):
             "dnp3_frames": len(analysis.dnp3),
             "dnp3_control_operations": sum(1 for e in analysis.dnp3 if e.get("control_operation")),
             "dnp3_crc_errors": sum(e.get("crc_errors") or 0 for e in analysis.dnp3),
+            "bacnet_datagrams": len(analysis.bacnet),
+            "bacnet_writes": sum(1 for e in analysis.bacnet if e.get("write")),
         },
         "notes": analysis.notes,
         "flows": [f.as_dict() for f in sorted(analysis.flows.flows.values(),
@@ -409,6 +429,7 @@ def render_json(analysis, findings, redact=False):
         "s7": analysis.s7[:2000],
         "iec104": analysis.iec104[:2000],
         "dnp3": analysis.dnp3[:2000],
+        "bacnet": analysis.bacnet[:2000],
         "streams": analysis.stream_records[:1000],
     }
     if redact:

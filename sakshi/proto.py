@@ -1188,3 +1188,248 @@ def _dnp3_objects(data):
             continue
         break
     return objects
+
+
+# --- BACnet/IP (UDP 47808) --------------------------------------------------
+# BACnet is the building-automation protocol: HVAC, access control, lighting. A
+# WriteProperty on an analog output is a setpoint moved, and a ReinitializeDevice
+# is a controller restarted. It runs over UDP with no authentication in the base
+# standard, and until this parser existed every one of those datagrams landed in
+# the unread column.
+#
+# The service data is tagged, not fixed-offset, and the tags are not always the
+# ones a first reading expects: this capture's i-am carries the device object as
+# an application tag 12 rather than context tag 0. Fields are therefore read by
+# tag class and length, and anything that does not fit is left unread rather than
+# guessed at.
+BACNET_BVLC_FUNCTIONS = {
+    0x00: "BVLC-Result", 0x01: "Write-BDT", 0x02: "Read-BDT", 0x03: "Read-BDT-Ack",
+    0x04: "Forwarded-NPDU", 0x05: "Register-Foreign-Device", 0x06: "Read-FDT",
+    0x07: "Read-FDT-Ack", 0x08: "Delete-FDT-Entry", 0x09: "Distribute-Broadcast-To-Network",
+    0x0A: "Original-Unicast-NPDU", 0x0B: "Original-Broadcast-NPDU",
+}
+BACNET_PDU_TYPES = {0x00: "confirmed-request", 0x10: "unconfirmed-request",
+                    0x20: "simple-ack", 0x30: "complex-ack", 0x40: "segment-ack",
+                    0x50: "error", 0x60: "reject", 0x70: "abort"}
+BACNET_CONFIRMED_SERVICES = {
+    0: "acknowledge alarm", 1: "confirmed COV notification", 2: "confirmed event notification",
+    3: "get alarm summary", 4: "get enrollment summary", 5: "subscribe COV",
+    6: "atomic read file", 7: "atomic write file", 8: "add list element",
+    9: "remove list element", 10: "create object", 11: "delete object",
+    12: "read property", 13: "read property conditional", 14: "read property multiple",
+    15: "write property", 16: "write property multiple", 17: "device communication control",
+    18: "confirmed private transfer", 19: "confirmed text message",
+    20: "reinitialize device", 21: "vt open", 22: "vt close", 23: "vt data",
+    24: "authenticate", 25: "request key", 26: "read range",
+    27: "life safety operation", 28: "subscribe COV property", 29: "get event information",
+}
+BACNET_UNCONFIRMED_SERVICES = {
+    0: "i-am", 1: "i-have", 2: "unconfirmed COV notification",
+    3: "unconfirmed event notification", 4: "unconfirmed private transfer",
+    5: "unconfirmed text message", 6: "time synchronisation", 7: "who-has",
+    8: "who-is", 9: "UTC time synchronisation", 10: "write group",
+}
+BACNET_OBJECT_TYPES = {
+    0: "analog input", 1: "analog output", 2: "analog value", 3: "binary input",
+    4: "binary output", 5: "binary value", 8: "device", 13: "multi-state input",
+    14: "multi-state output", 15: "multi-state value", 17: "schedule", 19: "calendar",
+    20: "trend log", 23: "accumulator", 24: "pulse converter", 25: "event enrollment",
+    29: "file", 32: "notification class", 62: "loop", 64: "program",
+}
+# Services that change something at the device. A write moves a point; the two
+# control services take a device out of service or restart it.
+BACNET_WRITE_SERVICES = frozenset((7, 8, 9, 10, 15, 16))
+BACNET_CONTROL_SERVICES = frozenset((17, 20))
+# Services whose first field is the object they act on.
+BACNET_OBJECT_SERVICES = frozenset((6, 7, 8, 9, 10, 12, 14, 15, 16, 26, 28))
+BACNET_APPLICATION_OBJECT_ID = 12
+
+
+def _bacnet_tag(buf, pos):
+    """One BACnet tag header: tag number, class, value length and value start.
+
+    Lengths 5, 6 and 254 mean the real length follows in one, two or four octets;
+    7 is reserved. Anything that does not fit the buffer returns None, and the
+    caller leaves the datagram unread.
+    """
+    if pos >= len(buf):
+        return None
+    tag = buf[pos] >> 4
+    is_context = bool(buf[pos] & 0x08)
+    lvt = buf[pos] & 0x07
+    pos += 1
+    if lvt <= 4:
+        length = lvt
+    elif lvt == 5:
+        if pos >= len(buf):
+            return None
+        length = buf[pos]
+        pos += 1
+    elif lvt == 6:
+        if pos + 1 >= len(buf):
+            return None
+        length = _u16(buf, pos)
+        pos += 2
+    else:
+        return None
+    if pos + length > len(buf):
+        return None
+    return tag, is_context, length, pos
+
+
+def _bacnet_object_id(buf, pos):
+    """A BACnet object identifier: 10 bits of type, 22 of instance.
+
+    The standard puts it in context tag 0, and real devices also send it in
+    application tag 12; both are four octets wide, and both are accepted here.
+    """
+    parsed = _bacnet_tag(buf, pos)
+    if not parsed:
+        return None
+    tag, is_context, length, value_pos = parsed
+    if length != 4:
+        return None
+    if not ((is_context and tag == 0) or (not is_context and tag == BACNET_APPLICATION_OBJECT_ID)):
+        return None
+    value = int.from_bytes(buf[value_pos:value_pos + 4], "big")
+    obj_type = value >> 22
+    return {"type": obj_type,
+            "type_name": BACNET_OBJECT_TYPES.get(obj_type, "type %d" % obj_type),
+            "instance": value & 0x3FFFFF,
+            "end": value_pos + 4}
+
+
+def looks_like_bacnet_ip(payload, other=b""):
+    """BACnet/IP starts 0x81 with a BVLC function the standard defines, a length
+    that matches the datagram, and an NPDU version of 1 behind it."""
+    for candidate in (payload, other):
+        if not candidate or len(candidate) < 7:
+            continue
+        if candidate[0] != 0x81 or candidate[1] not in BACNET_BVLC_FUNCTIONS:
+            continue
+        if _u16(candidate, 2) != len(candidate):
+            continue
+        if candidate[4] != 0x01:
+            continue
+        return True
+    return False
+
+
+def parse_bacnet_ip(payload):
+    """One BACnet/IP datagram: BVLC, NPDU (with any routed addresses), APDU.
+
+    Returns {"frame": {...} or None, "parsed_bytes": n, "undecoded_bytes": n,
+    "reason": str}. A datagram that is not NPDU version 1, that does not walk to
+    its own length, or whose service data is not tagged the way the standard
+    says, is left unread and the reason is named.
+    """
+    end = len(payload)
+    if end < 4 or payload[0] != 0x81 or payload[1] not in BACNET_BVLC_FUNCTIONS:
+        return {"frame": None, "parsed_bytes": 0, "undecoded_bytes": end,
+                "reason": "not_bacnet_ip"}
+    bvlc_length = _u16(payload, 2)
+    if bvlc_length != end:
+        return {"frame": None, "parsed_bytes": 0, "undecoded_bytes": end,
+                "reason": "bvlc_length_mismatch"}
+    frame = {"bvlc_function": payload[1],
+             "bvlc_name": BACNET_BVLC_FUNCTIONS[payload[1]],
+             "bytes": bvlc_length}
+    pos = 4
+    if payload[1] not in (0x04, 0x09, 0x0A, 0x0B):
+        # A BVLC message with no NPDU behind it: the broadcast distribution table
+        # and the foreign device registrations. The datagram is read as what it
+        # is, rather than reported as a broken NPDU.
+        frame["bvlc_only"] = True
+        return {"frame": frame, "parsed_bytes": end, "undecoded_bytes": 0, "reason": None}
+    if payload[1] == 0x04:
+        # Forwarded-NPDU carries the originating B/IP address and port first.
+        if pos + 6 > end:
+            return {"frame": None, "parsed_bytes": 0, "undecoded_bytes": end,
+                    "reason": "bvlc_truncated"}
+        frame["originator"] = "%d.%d.%d.%d:%d" % (payload[4], payload[5], payload[6], payload[7],
+                                                  _u16(payload, 8))
+        pos += 6
+    version, control = payload[pos], payload[pos + 1]
+    if version != 0x01:
+        # The MSTP half of a mixed capture arrives on the same port and is not an
+        # NPDU: it is named rather than parsed as if it were.
+        return {"frame": None, "parsed_bytes": 0, "undecoded_bytes": end,
+                "reason": "npdu_version_%d" % version}
+    frame["npdu_version"] = version
+    frame["npdu_control"] = control
+    pos += 2
+    if control & 0x20:
+        if pos + 3 > end:
+            return {"frame": None, "parsed_bytes": 0, "undecoded_bytes": end,
+                    "reason": "npdu_truncated"}
+        frame["destination_network"] = _u16(payload, pos)
+        dlen = payload[pos + 2]
+        pos += 3 + dlen
+        if pos > end:
+            return {"frame": None, "parsed_bytes": 0, "undecoded_bytes": end,
+                    "reason": "npdu_truncated"}
+    if control & 0x08:
+        if pos + 3 > end:
+            return {"frame": None, "parsed_bytes": 0, "undecoded_bytes": end,
+                    "reason": "npdu_truncated"}
+        frame["source_network"] = _u16(payload, pos)
+        slen = payload[pos + 2]
+        pos += 3 + slen
+        if pos > end:
+            return {"frame": None, "parsed_bytes": 0, "undecoded_bytes": end,
+                    "reason": "npdu_truncated"}
+    if control & 0x20:
+        # the hop count comes after both address blocks, not after the destination
+        if pos >= end:
+            return {"frame": None, "parsed_bytes": 0, "undecoded_bytes": end,
+                    "reason": "npdu_truncated"}
+        frame["hop_count"] = payload[pos]
+        pos += 1
+    if control & 0x80:
+        frame["network_message"] = True
+        return {"frame": frame, "parsed_bytes": end, "undecoded_bytes": 0, "reason": None}
+    if pos >= end:
+        return {"frame": None, "parsed_bytes": 0, "undecoded_bytes": end,
+                "reason": "apdu_missing"}
+    pdu_type = payload[pos] & 0xF0
+    frame["pdu_type"] = BACNET_PDU_TYPES.get(pdu_type, "pdu 0x%02x" % pdu_type)
+    pos += 1
+    if pdu_type == 0x00:
+        # confirmed-request: [type|flags][max-segs|max-resp][invoke id][service]
+        if pos + 2 > end:
+            return {"frame": None, "parsed_bytes": 0, "undecoded_bytes": end,
+                    "reason": "apdu_truncated"}
+        frame["max_resp"] = payload[pos] & 0x0F
+        pos += 1
+        frame["invoke_id"] = payload[pos]
+        pos += 1
+    elif pdu_type in (0x20, 0x30, 0x50, 0x60, 0x70):
+        if pos >= end:
+            return {"frame": None, "parsed_bytes": 0, "undecoded_bytes": end,
+                    "reason": "apdu_truncated"}
+        frame["invoke_id"] = payload[pos]
+        pos += 1
+    if pdu_type in (0x00, 0x10, 0x20, 0x30, 0x50):
+        if pos >= end:
+            return {"frame": None, "parsed_bytes": 0, "undecoded_bytes": end,
+                    "reason": "apdu_truncated"}
+        service = payload[pos]
+        pos += 1
+        table = (BACNET_CONFIRMED_SERVICES if pdu_type in (0x00, 0x20, 0x30, 0x50)
+                 else BACNET_UNCONFIRMED_SERVICES)
+        frame["service"] = service
+        frame["service_name"] = table.get(service, "service %d" % service)
+        frame["confirmed"] = pdu_type == 0x00
+        frame["request"] = pdu_type == 0x00
+        frame["write"] = pdu_type == 0x00 and service in BACNET_WRITE_SERVICES
+        frame["control_service"] = pdu_type == 0x00 and service in BACNET_CONTROL_SERVICES
+        if (pdu_type == 0x00 and service in BACNET_OBJECT_SERVICES) or \
+                (pdu_type == 0x10 and service == 0):
+            obj = _bacnet_object_id(payload, pos)
+            if obj is not None:
+                frame["object"] = obj
+                pos = obj["end"]
+            elif pdu_type == 0x00 and service in BACNET_OBJECT_SERVICES:
+                return {"frame": None, "parsed_bytes": 0, "undecoded_bytes": end,
+                        "reason": "service_data_not_tagged"}
+    return {"frame": frame, "parsed_bytes": end, "undecoded_bytes": 0, "reason": None}

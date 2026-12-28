@@ -633,6 +633,67 @@ def detect_modbus_writes(analysis):
     return findings
 
 
+def detect_bacnet_control(analysis):
+    """BACnet commands plant: a WriteProperty moves a setpoint, and
+    DeviceCommunicationControl or ReinitializeDevice takes a controller off the
+    network or restarts it. The base standard has no authentication.
+    """
+    findings = []
+    writes = [e for e in analysis.bacnet if e.get("write")]
+    if writes:
+        objects = sorted({"%s %d" % (e["object"]["type_name"], e["object"]["instance"])
+                          for e in writes if e.get("object")})
+        services = sorted({e["service_name"] for e in writes})
+        findings.append(Finding(
+            "bacnet-write-%s" % writes[0]["packet"],
+            "BACnet write to a device: %d request%s, %s" % (
+                len(writes), "" if len(writes) == 1 else "s", ", ".join(services[:2])),
+            "high",
+            "%d write service%s sent over BACnet/IP to %s, with no authentication in the base "
+            "standard." % (len(writes), "" if len(writes) == 1 else "s",
+                           ", ".join(objects[:4]) or "an unnamed object"),
+            "A WriteProperty on an analog or binary output is a setpoint or a relay moved. The "
+            "capture names the object it wrote; whether anyone meant it is a question for the "
+            "building operator.",
+            evidence={"packets": _cited(writes)},
+            rows=[[e["src"], e["dst"], e["service_name"],
+                   (e.get("object") or {}).get("type_name", ""),
+                   str((e.get("object") or {}).get("instance", "")),
+                   str(e["packet"])] for e in writes[:20]],
+            columns=["host", "device", "service", "object type", "instance", "packet"]))
+    control = [e for e in analysis.bacnet if e.get("control_service")]
+    if control:
+        services = sorted({e["service_name"] for e in control})
+        findings.append(Finding(
+            "bacnet-control-%s" % control[0]["packet"],
+            "BACnet device control: %d request%s, %s" % (
+                len(control), "" if len(control) == 1 else "s", ", ".join(services)),
+            "high",
+            "A device communication control or reinitialise request was sent over BACnet/IP.",
+            "These are the two commands that take a controller off the network or restart it: "
+            "they are how a station is blinded before something else happens to it.",
+            evidence={"packets": _cited(control)},
+            rows=[[e["src"], e["dst"], e["service_name"], str(e["packet"])] for e in control[:10]],
+            columns=["host", "device", "service", "packet"]))
+    clock = [e for e in analysis.bacnet
+             if e.get("service_name") in ("time synchronisation", "UTC time synchronisation")
+             and e.get("pdu_type") == "unconfirmed-request"]
+    if clock:
+        findings.append(Finding(
+            "bacnet-clock-%s" % clock[0]["packet"],
+            "BACnet time synchronisation: %d broadcast%s" % (
+                len(clock), "" if len(clock) == 1 else "s"),
+            "low",
+            "A time synchronisation broadcast sets the clock every device on the network stamps "
+            "its events with.",
+            "Listed because moving the clock moves the timeline a building investigation is built "
+            "on, and because it is rare in a capture that is otherwise steady.",
+            evidence={"packets": _cited(clock)},
+            rows=[[e["src"], e["dst"], e["service_name"], str(e["packet"])] for e in clock[:10]],
+            columns=["host", "device", "service", "packet"]))
+    return findings
+
+
 def detect_dnp3_control(analysis):
     """DNP3 carries control operations to outstations: a select-then-operate on a
     control relay output block is a breaker being moved. It has no authentication
@@ -900,6 +961,7 @@ def build_findings(analysis):
     findings.extend(detect_s7_control(analysis))
     findings.extend(detect_iec104_commands(analysis))
     findings.extend(detect_dnp3_control(analysis))
+    findings.extend(detect_bacnet_control(analysis))
     findings.extend(detect_files(analysis))
     findings.extend(detect_dga(analysis))
     findings.extend(detect_dns_tunneling(analysis))
