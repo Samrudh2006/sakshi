@@ -30,25 +30,46 @@ INDUSTRIAL = "bench/results-industrial.json"
 MODBUS = "eval/modbus-write.json"
 OPCUA = "eval/opcua-securitypolicy-none.json"
 
-# (name, file, keys, format, note). The first key is the figure itself; a second
-# key is published beside it and summed only when the note says so.
+# (name, file, keys, format, note, hub_name). hub_name is the label the soc-suite hub
+# publishes the same number under, so a reader can join the two without guessing which
+# of its labels means which of ours. A figure with no hub label carries hub_name None.
 FIGURES = [
-    ("Captures measured", MALWARE, ["totals.captures"], "int",
-     "six malware exercises and two benign captures, all public"),
-    ("Packets measured", MALWARE, ["totals.packets"], "int", "every packet in the eight captures"),
-    ("Bytes measured", MALWARE, ["totals.bytes"], "int", "captured bytes, every one classed"),
-    ("Published indicators surfaced", MALWARE, ["totals.indicators_surfaced"], "int",
-     "33 domains and 5 IPs from the publishers' own answer files"),
-    ("Domains surfaced", MALWARE, ["totals.domains_surfaced"], "int", "of the 33 the answers name"),
-    ("IP addresses surfaced", MALWARE, ["totals.ips_surfaced"], "int", "of the 5 the answers name"),
-    ("Industrial captures", INDUSTRIAL, ["totals.captures"], "int",
-     "OT captures shipped as fixtures, so they reproduce without a publisher"),
-    ("Industrial packets", INDUSTRIAL, ["totals.packets"], "int", "across the nine OT captures"),
-    ("Industrial bytes", INDUSTRIAL, ["totals.bytes"], "int", "across the nine OT captures"),
-    ("Modbus capture inspected", MODBUS, ["coverage.classes.inspected.percent"], "pct",
-     "share of the 118-packet Modbus capture's bytes a parser read"),
-    ("OPC UA capture inspected", OPCUA, ["coverage.classes.inspected.percent"], "pct",
-     "share of the 90-packet OPC UA capture's bytes a parser read"),
+    dict(name="Captures measured", file=MALWARE, keys=["totals.captures"], format="int",
+         note="six malware exercises and two benign captures, all public",
+         hub_name="Captures scored"),
+    dict(name="Packets measured", file=MALWARE, keys=["totals.packets"], format="int",
+         note="every packet in the eight captures", hub_name="Packets reconciled"),
+    dict(name="Bytes measured", file=MALWARE, keys=["totals.bytes"], format="int",
+         note="captured bytes, every one classed", hub_name=None),
+    dict(name="Published indicators surfaced", file=MALWARE,
+         keys=["totals.indicators_surfaced"], format="int",
+         note="33 domains and 5 IPs from the publishers' own answer files", hub_name=None),
+    dict(name="Observable indicators surfaced", file=MALWARE,
+         keys=["totals.indicators_surfaced", "totals.indicators_observable"], format="of",
+         note="the same 38, written the way the hub writes it: surfaced of observable",
+         hub_name="Observable indicators surfaced"),
+    dict(name="Domains surfaced", file=MALWARE, keys=["totals.domains_surfaced"], format="int",
+         note="of the 33 the answers name", hub_name=None),
+    dict(name="IP addresses surfaced", file=MALWARE, keys=["totals.ips_surfaced"], format="int",
+         note="of the 5 the answers name", hub_name=None),
+    dict(name="Benign captures in the bench", file=MALWARE,
+         count={"path": "captures", "field": "label", "equals": "benign"}, format="int",
+         note="hao123-com_packet-injection.pcap and id1-cn_packet-injection.pcap, both "
+              "carrying no malware answers to score against",
+         hub_name="Benign captures in the bench"),
+    dict(name="Industrial captures", file=INDUSTRIAL, keys=["totals.captures"], format="int",
+         note="OT captures shipped as fixtures, so they reproduce without a publisher",
+         hub_name=None),
+    dict(name="Industrial packets", file=INDUSTRIAL, keys=["totals.packets"], format="int",
+         note="across the nine OT captures", hub_name=None),
+    dict(name="Industrial bytes", file=INDUSTRIAL, keys=["totals.bytes"], format="int",
+         note="across the nine OT captures", hub_name=None),
+    dict(name="Modbus capture inspected", file=MODBUS,
+         keys=["coverage.classes.inspected.percent"], format="pct",
+         note="share of the 118-packet Modbus capture's bytes a parser read", hub_name=None),
+    dict(name="OPC UA capture inspected", file=OPCUA,
+         keys=["coverage.classes.inspected.percent"], format="pct",
+         note="share of the 90-packet OPC UA capture's bytes a parser read", hub_name=None),
 ]
 
 
@@ -70,19 +91,38 @@ def formatted(number, style: str) -> str:
     return "{:,}".format(int(number))
 
 
+def counted(document, spec: dict) -> int:
+    """How many entries under spec['path'] carry spec['field'] == spec['equals']."""
+    return sum(1 for item in resolve(document, spec["path"])
+               if item.get(spec["field"]) == spec["equals"])
+
+
 def build() -> dict:
     figures = []
-    for name, rel, keys, style, note in FIGURES:
-        document = read_json(rel)
-        computed = [resolve(document, key) for key in keys]
+    for spec in FIGURES:
+        document = read_json(spec["file"])
+        keys = spec.get("keys") or []
+        style = spec["format"]
+        if "count" in spec:
+            computed = [counted(document, spec["count"])]
+            keys = []
+        else:
+            computed = [resolve(document, key) for key in keys]
+        if style == "of":
+            value = "%s of %s" % (formatted(computed[0], "int"), formatted(computed[1], "int"))
+            total = computed[0]
+        else:
+            value = formatted(computed[0], style)
+            total = computed[0] if len(computed) == 1 else sum(computed)
         figures.append({
-            "name": name,
-            "value": formatted(computed[0], style),
-            "file": rel,
+            "name": spec["name"],
+            "value": value,
+            "file": spec["file"],
             "keys": keys,
-            "computed": computed[0] if len(computed) == 1 else sum(computed),
+            "computed": total,
             "format": style,
-            "note": note,
+            "note": spec["note"],
+            "hub_name": spec.get("hub_name"),
             "derivable": True,
         })
     return {
@@ -112,6 +152,9 @@ def check() -> int:
         if match.get("value") != figure["value"]:
             problems.append("%r publishes %s; %s says %s"
                             % (figure["name"], match.get("value"), figure["file"], figure["value"]))
+        if match.get("hub_name") != figure["hub_name"]:
+            problems.append("%r carries hub_name %r; the generator says %r"
+                            % (figure["name"], match.get("hub_name"), figure["hub_name"]))
         if match.get("file") != figure["file"] or match.get("keys") != figure["keys"]:
             problems.append("%r cites %s %s; the generator reads %s %s"
                             % (figure["name"], match.get("file"), match.get("keys"),

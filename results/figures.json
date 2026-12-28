@@ -12,6 +12,7 @@
    "computed": 8,
    "format": "int",
    "note": "six malware exercises and two benign captures, all public",
+   "hub_name": "Captures scored",
    "derivable": true
   },
   {
@@ -24,6 +25,7 @@
    "computed": 177737,
    "format": "int",
    "note": "every packet in the eight captures",
+   "hub_name": "Packets reconciled",
    "derivable": true
   },
   {
@@ -36,6 +38,7 @@
    "computed": 175978815,
    "format": "int",
    "note": "captured bytes, every one classed",
+   "hub_name": null,
    "derivable": true
   },
   {
@@ -48,6 +51,21 @@
    "computed": 38,
    "format": "int",
    "note": "33 domains and 5 IPs from the publishers' own answer files",
+   "hub_name": null,
+   "derivable": true
+  },
+  {
+   "name": "Observable indicators surfaced",
+   "value": "38 of 38",
+   "file": "bench/results.json",
+   "keys": [
+    "totals.indicators_surfaced",
+    "totals.indicators_observable"
+   ],
+   "computed": 38,
+   "format": "of",
+   "note": "the same 38, written the way the hub writes it: surfaced of observable",
+   "hub_name": "Observable indicators surfaced",
    "derivable": true
   },
   {
@@ -60,6 +78,7 @@
    "computed": 33,
    "format": "int",
    "note": "of the 33 the answers name",
+   "hub_name": null,
    "derivable": true
   },
   {
@@ -72,6 +91,18 @@
    "computed": 5,
    "format": "int",
    "note": "of the 5 the answers name",
+   "hub_name": null,
+   "derivable": true
+  },
+  {
+   "name": "Benign captures in the bench",
+   "value": "2",
+   "file": "bench/results.json",
+   "keys": [],
+   "computed": 2,
+   "format": "int",
+   "note": "hao123-com_packet-injection.pcap and id1-cn_packet-injection.pcap, both carrying no malware answers to score against",
+   "hub_name": "Benign captures in the bench",
    "derivable": true
   },
   {
@@ -84,6 +115,7 @@
    "computed": 9,
    "format": "int",
    "note": "OT captures shipped as fixtures, so they reproduce without a publisher",
+   "hub_name": null,
    "derivable": true
   },
   {
@@ -96,6 +128,7 @@
    "computed": 2885,
    "format": "int",
    "note": "across the nine OT captures",
+   "hub_name": null,
    "derivable": true
   },
   {
@@ -108,6 +141,7 @@
    "computed": 153520,
    "format": "int",
    "note": "across the nine OT captures",
+   "hub_name": null,
    "derivable": true
   },
   {
@@ -120,6 +154,7 @@
    "computed": 6.36,
    "format": "pct",
    "note": "share of the 118-packet Modbus capture's bytes a parser read",
+   "hub_name": null,
    "derivable": true
   },
   {
@@ -132,6 +167,7 @@
    "computed": 86.73,
    "format": "pct",
    "note": "share of the 90-packet OPC UA capture's bytes a parser read",
+   "hub_name": null,
    "derivable": true
   }
  ]
