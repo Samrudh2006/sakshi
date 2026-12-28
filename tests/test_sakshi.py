@@ -394,5 +394,48 @@ class TestDnp3(unittest.TestCase):
         self.assertTrue(any("SELECT THEN OPERATE" in t for t in titles), titles)
 
 
+class TestIndustrialReportSections(unittest.TestCase):
+    """Every industrial protocol that is parsed has to appear in the report.
+
+    A section that stops rendering looks exactly like a capture with nothing in
+    it, and this repository has already shipped that bug once (the flows column
+    in the measurements). Each protocol is checked for its heading, its table and
+    its JSON list, on the real fixture it was measured on.
+    """
+
+    CASES = (
+        ("modbus-write.pcap", "Modbus/TCP", "modbus"),
+        ("s7comm-download-db1.pcap", "S7comm", "s7"),
+        ("iec104-interrogation.pcap", "IEC 60870-5-104", "iec104"),
+        ("dnp3-select-operate.pcap", "DNP3", "dnp3"),
+    )
+
+    def test_each_protocol_renders_its_section_and_its_json(self):
+        import json
+        for fixture, heading, key in self.CASES:
+            with self.subTest(protocol=heading):
+                analysis = Analysis(os.path.join(FIXTURES, fixture)).run()
+                findings = detect.build_findings(analysis)
+                html = report.render_html(analysis, findings)
+                self.assertIn(heading, html, "%s section is missing from the report" % heading)
+                self.assertIn("class='tw'", html,
+                              "the tables must stay inside a scroll box on a phone")
+                payload = json.loads(report.render_json(analysis, findings))
+                self.assertTrue(payload.get(key), "%s list is empty in the JSON report" % key)
+                self.assertGreater(payload["summary"]["%s_apdus" % key]
+                                   if key == "iec104" else len(payload[key]), 0)
+
+    def test_the_industrial_sections_carry_their_own_evidence(self):
+        analysis = Analysis(os.path.join(FIXTURES, "dnp3-select-operate.pcap")).run()
+        findings = detect.build_findings(analysis)
+        command = [f for f in findings if "control operation" in f.title]
+        self.assertEqual(len(command), 1)
+        cited = command[0].evidence.get("packets")
+        self.assertTrue(cited, "the DNP3 finding cites no packets")
+        self.assertEqual(len(cited), len(set(cited)),
+                         "a finding cites the same packet twice: %r" % (cited,))
+        self.assertEqual(command[0].severity, "high")
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

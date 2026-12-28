@@ -572,6 +572,24 @@ def coverage_finding(analysis):
         score=0.0)
 
 
+def _cited(entries, limit=8):
+    """The packet numbers a finding cites, each once, in the order they were seen.
+
+    Two frames of one command can arrive in the same packet (a select and an
+    operate read out of one segment), and a finding that lists "packets: 3, 3"
+    reads like a mistake rather than evidence.
+    """
+    seen = []
+    for entry in entries:
+        packet = entry.get("packet")
+        if packet is None or packet in seen:
+            continue
+        seen.append(packet)
+        if len(seen) >= limit:
+            break
+    return seen
+
+
 def detect_modbus_writes(analysis):
     """A write to a controller is a setpoint change, and the protocol carries no
     authentication to say who sent it. Reads are context; writes are the finding.
@@ -593,7 +611,7 @@ def detect_modbus_writes(analysis):
             "Modbus/TCP has no authentication and no encryption: anything that can reach port 502 "
             "can change a setpoint. The write itself is the event; whether it was authorised is a "
             "question for the operator, not for this capture.",
-            evidence={"packets": [e["packet"] for e in writes[:8]],
+            evidence={"packets": _cited(writes),
                       "streams": sorted({e["stream"] for e in writes})[:6]},
             rows=[[e["src"], e["dst"], str(e["unit"]), str(e["function"]), e["name"],
                    str(e.get("address")), str(e.get("value")), str(e["packet"])]
@@ -608,7 +626,7 @@ def detect_modbus_writes(analysis):
             "write was refused rather than applied." % (len(exceptions), "" if len(exceptions) == 1 else "s"),
             "An exception response is the device saying no. It is kept because a burst of them is how a "
             "misconfigured or probing client looks on an OT network.",
-            evidence={"packets": [e["packet"] for e in exceptions[:8]]},
+            evidence={"packets": _cited(exceptions)},
             rows=[[e["src"], e["dst"], str(e["unit"]), str(e["function"]), str(e["packet"])]
                   for e in exceptions[:10]],
             columns=["client", "server", "unit", "function", "packet"]))
@@ -645,7 +663,7 @@ def detect_dnp3_control(analysis):
             "Select-before-operate exists to make an accidental operation less likely, not to "
             "prove who sent it. The frames name the outstation and the object group; whether the "
             "operation was authorised is a question for the operator.",
-            evidence={"packets": [e["packet"] for e in operations[:8]],
+            evidence={"packets": _cited(operations),
                       "streams": sorted({e["stream"] for e in operations})[:6]},
             rows=[[e["src"], e["dst"], str(e["source"]), str(e["destination"]),
                    e["app_function_name"], ", ".join(e.get("object_names") or []),
@@ -665,7 +683,7 @@ def detect_dnp3_control(analysis):
             "A write to the time and date object moves the clock an outstation stamps its events "
             "with; a write to an output group moves a point directly. Both are listed because the "
             "capture cannot tell an operator from anyone else who reached port 20000.",
-            evidence={"packets": [e["packet"] for e in writes[:8]]},
+            evidence={"packets": _cited(writes)},
             rows=[[e["src"], e["dst"], str(e["destination"]), e["app_function_name"],
                    ", ".join(e.get("object_names") or []), str(e["packet"])] for e in writes[:10]],
             columns=["master", "outstation address", "destination", "function", "objects", "packet"]))
@@ -679,7 +697,7 @@ def detect_dnp3_control(analysis):
             "A restart or stop-application command takes an outstation out of service.",
             "Listed because it is the command an attacker uses to blind a station before acting "
             "elsewhere, and because it is rare in a capture that is otherwise steady.",
-            evidence={"packets": [e["packet"] for e in restarts[:8]]},
+            evidence={"packets": _cited(restarts)},
             rows=[[e["src"], e["dst"], str(e["destination"]), e["app_function_name"],
                    str(e["packet"])] for e in restarts[:10]],
             columns=["master", "outstation address", "destination", "function", "packet"]))
@@ -692,7 +710,7 @@ def detect_dnp3_control(analysis):
             "A link frame whose CRC does not check out is corrupt, truncated, or not DNP3 at all.",
             "The frame is left unread rather than parsed, so the bytes are counted against the "
             "blind spot instead of being reported as inspected.",
-            evidence={"packets": [e["packet"] for e in crc[:8]]},
+            evidence={"packets": _cited(crc)},
             rows=[[e["src"], e["dst"], str(e["packet"])] for e in crc[:10]],
             columns=["master", "outstation", "packet"]))
     return findings
@@ -721,7 +739,7 @@ def detect_iec104_commands(analysis):
             "A single, double or setpoint command is how a control centre operates a switch or "
             "changes a value the process reads. The capture shows the command, its common address "
             "and its object address; whether the operator meant it is a question for the operator.",
-            evidence={"packets": [e["packet"] for e in commands[:8]],
+            evidence={"packets": _cited(commands),
                       "streams": sorted({e["stream"] for e in commands})[:6]},
             rows=[[e["src"], e["dst"], str(e.get("common_address")), str(e.get("ioa")),
                    e["type_name"], str(e.get("value")), str(e["packet"])] for e in commands[:20]],
@@ -742,7 +760,7 @@ def detect_iec104_commands(analysis):
             "Context rather than a verdict: an interrogation on its own is routine, and it is "
             "listed because it is the step that precedes the commands above when the two appear "
             "in the same capture.",
-            evidence={"packets": [e["packet"] for e in interrogations[:8]]},
+            evidence={"packets": _cited(interrogations)},
             rows=[[e["src"], e["dst"], str(e.get("common_address")), str(e["packet"])]
                   for e in interrogations[:10]],
             columns=["client", "server", "common address", "packet"]))
@@ -758,7 +776,7 @@ def detect_iec104_commands(analysis):
             "Moving it moves the timeline an investigation is built on.",
             "Listed because it is rare in a steady-state capture and it is one of the commands "
             "that changes how the rest of the evidence reads.",
-            evidence={"packets": [e["packet"] for e in clocks[:8]]},
+            evidence={"packets": _cited(clocks)},
             rows=[[e["src"], e["dst"], str(e.get("common_address")), str(e["packet"])]
                   for e in clocks[:10]],
             columns=["client", "server", "common address", "packet"]))
@@ -788,7 +806,7 @@ def detect_s7_control(analysis):
                                             ", ".join(pairs[:4])),
             "Downloading a block replaces logic the PLC executes. S7 has no transport security: "
             "whether the download was authorised is a question for the operator, not for this capture.",
-            evidence={"packets": [e["packet"] for e in downloads[:8]],
+            evidence={"packets": _cited(downloads),
                       "streams": sorted({e["stream"] for e in downloads})[:6]},
             rows=[[e["src"], e["dst"], e["direction"], str(e["service"]),
                    e.get("param_text") or "", str(e.get("packet", ""))] for e in downloads[:20]],
@@ -810,7 +828,7 @@ def detect_s7_control(analysis):
             "P_PROGRAM starts or stops the CPU and _INSE or _DELE changes the module list. A "
             "controller that stops is a process that stops, so the command is worth reading next "
             "to whoever was allowed to send it.",
-            evidence={"packets": [e["packet"] for e in controls[:8]]},
+            evidence={"packets": _cited(controls)},
             rows=[[e["src"], e["dst"], e["direction"], e["pi_service"],
                    e.get("pi_meaning") or "", e.get("param_text") or "", str(e.get("packet", ""))]
                   for e in controls[:20]],
@@ -853,7 +871,7 @@ def detect_s7_control(analysis):
             "The legacy S7 password exchange is obfuscation, not encryption, and it travels on "
             "the same unprotected connection as everything else. The exchange is kept as an event "
             "and the credential itself is not decoded here.",
-            evidence={"packets": [e["packet"] for e in passwords[:8]]},
+            evidence={"packets": _cited(passwords)},
             rows=[[e["src"], e["dst"], e["direction"], str(e.get("packet", ""))]
                   for e in passwords[:10]],
             columns=["client", "server", "direction", "packet"]))
@@ -868,7 +886,7 @@ def detect_s7_control(analysis):
             "The client wrote the controller's clock from %s." % clock[0]["src"],
             "Moving a PLC's clock is how a log that is compared across devices stops lining up. "
             "On its own it is housekeeping; next to a download it is worth reading in order.",
-            evidence={"packets": [e["packet"] for e in clock[:8]]},
+            evidence={"packets": _cited(clock)},
             rows=[[e["src"], e["dst"], e["direction"], str(e.get("packet", ""))] for e in clock[:10]],
             columns=["client", "server", "direction", "packet"]))
     return findings
