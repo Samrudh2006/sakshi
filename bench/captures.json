@@ -1,5 +1,5 @@
 {
- "_comment": "Every capture this project is measured on, with the publisher's download URL and the sha256 this project measured with. bench/fetch_captures.py fetches and verifies; a file that no longer matches its sha256 is reported rather than silently used.",
+ "_comment": "Every capture this project is measured on, with the publisher's download URL (or, for a capture that ships with the repository, its fixture path) and the sha256 this project measured with. bench/fetch_captures.py fetches and verifies; a file that no longer matches its sha256 is reported rather than silently used.",
  "captures": [
   {
    "file": "2026-08-10-traffic.pcap",
@@ -64,6 +64,22 @@
    "download": "https://media.netresec.com/pcap/id1-cn_packet-injection.pcap",
    "zip_password": "",
    "sha256": "8d23820714f17246adff959decaed406e243a1ea8a28250439d0337ad6050288"
+  },
+  {
+   "file": "modbus-write.pcap",
+   "label": "industrial",
+   "ground_truth": null,
+   "fixture": "tests/fixtures/modbus-write.pcap",
+   "source": "automayt/ICS-pcap (Apache-2.0) - Modbus/TCP traffic, shipped as a test fixture",
+   "sha256": "94942b3d014810710f50836c95d3faf6df6e6370a6560bae541397c1df50213d"
+  },
+  {
+   "file": "s7comm-download-db1.pcap",
+   "label": "industrial",
+   "ground_truth": null,
+   "fixture": "tests/fixtures/s7comm-download-db1.pcap",
+   "source": "automayt/ICS-pcap (Apache-2.0) - Siemens S7comm download to a data block",
+   "sha256": "48725bd1af7b778821351cd0f50f0ee259e438074a27f8431a8a1a3351dfd3d0"
   }
  ]
 }

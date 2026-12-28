@@ -29,12 +29,14 @@ import argparse
 import hashlib
 import json
 import os
+import shutil
 import sys
 import time
 import urllib.request
 import zipfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(HERE)
 MANIFEST = os.path.join(HERE, "captures.json")
 UA = {"User-Agent": "sakshi/1.0 (+https://github.com/Samrudh2006/sakshi; research)"}
 POLITE_SECONDS = 1.0
@@ -75,7 +77,23 @@ def fetch_one(entry: dict, dest: str, check_only: bool) -> dict:
     if check_only:
         return {"file": entry["file"], "status": "missing"}
 
-    url = entry["download"]
+    fixture = entry.get("fixture")
+    if fixture:
+        # A capture that ships with the repository: the file is committed under
+        # tests/fixtures, so measuring it needs no publisher and no key. It is
+        # still sha256-checked, because a fixture edited in place would move a
+        # published number without anyone noticing.
+        src = os.path.join(ROOT, fixture)
+        if not os.path.exists(src):
+            return {"file": entry["file"], "status": "fixture-missing", "fixture": fixture}
+        shutil.copyfile(src, target)
+        got = sha256(target)
+        status = "ok" if (not want or got == want) else "sha256-mismatch"
+        return {"file": entry["file"], "status": status, "sha256": got, "want": want}
+
+    url = entry.get("download")
+    if not url:
+        return {"file": entry["file"], "status": "no-source"}
     tmp = target + ".part"
     print("fetch %s" % url)
     _get(url, tmp)

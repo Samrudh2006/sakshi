@@ -40,6 +40,12 @@ CAPTURES = [
      "2026-12-10-IOCs-for-Macfinger-ClickFix-pushes-DowntheDRAIN-infostealer", "malware"),
     ("hao123-com_packet-injection.pcap", None, "benign"),
     ("id1-cn_packet-injection.pcap", None, "benign"),
+    # The industrial captures are measured as their own corpus: they come from
+    # the repository's own fixtures rather than a publisher download, so they
+    # cannot go missing behind a publisher's outage, and their numbers live in
+    # bench/results-industrial.json instead of results.json.
+    ("modbus-write.pcap", None, "industrial"),
+    ("s7comm-download-db1.pcap", None, "industrial"),
 ]
 
 
@@ -121,6 +127,11 @@ def main():
     ap.add_argument("--captures", default=None,
                     help="directory holding the captures (default: $SAKSHI_CAPTURES, then ./captures)")
     ap.add_argument("--out", default=os.path.join(HERE, "results.json"))
+    ap.add_argument("--label", action="append", default=None,
+                    help="measure only captures carrying this label (repeatable). The default is "
+                         "every published capture; the industrial corpus is measured on its own "
+                         "(bench/results-industrial.json), because it is served from the "
+                         "repository's fixtures rather than a publisher's download")
     args = ap.parse_args()
     if args.captures:
         os.environ["SAKSHI_CAPTURES"] = args.captures
@@ -137,7 +148,12 @@ def main():
     results = {"captures": [], "totals": {}}
     counters = {"obs": 0, "surf": 0, "dom_obs": 0, "dom_surf": 0, "ip_obs": 0, "ip_surf": 0}
     missing = []
+    wanted = set(args.label) if args.label else None
     for name, notes, label in CAPTURES:
+        if wanted is None and label == "industrial":
+            continue
+        if wanted is not None and label not in wanted:
+            continue
         path = capture_path(name, directory)
         if not os.path.exists(path):
             missing.append(name)

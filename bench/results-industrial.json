@@ -1,0 +1,108 @@
+{
+  "captures": [
+    {
+      "capture": "modbus-write.pcap",
+      "label": "industrial",
+      "packets": 118,
+      "bytes": 8269,
+      "file_bytes": 10181,
+      "format": "pcap (microsecond)",
+      "parse_seconds": 0.001,
+      "reconciled_delta": 0,
+      "classes": {
+        "header": 6452,
+        "inspected": 526,
+        "encrypted": 0,
+        "unread": 1291,
+        "pending": 0
+      },
+      "gap_bytes": 943,
+      "gap_percent": 11.404,
+      "encrypted_percent": 0.0,
+      "stream_gap_bytes": 0,
+      "findings": [
+        {
+          "id": "F01",
+          "severity": "high",
+          "title": "Modbus write to a controller: 6 operations, unit 10"
+        },
+        {
+          "id": "F02",
+          "severity": "medium",
+          "title": "Unread traffic: 11.4% of captured bytes were not inspected"
+        },
+        {
+          "id": "F03",
+          "severity": "low",
+          "title": "Modbus exception responses: 14"
+        }
+      ],
+      "indicators": [],
+      "baseline": {
+        "conversations": 12,
+        "packets": 118,
+        "unparsed_packets": 0
+      },
+      "flows": 12
+    },
+    {
+      "capture": "s7comm-download-db1.pcap",
+      "label": "industrial",
+      "packets": 93,
+      "bytes": 8011,
+      "file_bytes": 9523,
+      "format": "pcap (microsecond)",
+      "parse_seconds": 0.001,
+      "reconciled_delta": 0,
+      "classes": {
+        "header": 5078,
+        "inspected": 2917,
+        "encrypted": 0,
+        "unread": 16,
+        "pending": 0
+      },
+      "gap_bytes": 0,
+      "gap_percent": 0.0,
+      "encrypted_percent": 0.0,
+      "stream_gap_bytes": 0,
+      "findings": [
+        {
+          "id": "F01",
+          "severity": "high",
+          "title": "PLC control command: _INSE"
+        },
+        {
+          "id": "F02",
+          "severity": "high",
+          "title": "Program block downloaded to a PLC: 5 PDUs, block _0A00001P"
+        },
+        {
+          "id": "F03",
+          "severity": "info",
+          "title": "Unread traffic: 0.0% of captured bytes were not inspected"
+        }
+      ],
+      "indicators": [],
+      "baseline": {
+        "conversations": 7,
+        "packets": 93,
+        "unparsed_packets": 0
+      },
+      "flows": 7
+    }
+  ],
+  "totals": {
+    "captures": 2,
+    "packets": 211,
+    "bytes": 16280,
+    "reconciled_all": true,
+    "indicators_observable": 0,
+    "indicators_surfaced": 0,
+    "domains_observable": 0,
+    "domains_surfaced": 0,
+    "ips_observable": 0,
+    "ips_surfaced": 0
+  },
+  "captures_dir": "/tmp/ind",
+  "missing": []
+}

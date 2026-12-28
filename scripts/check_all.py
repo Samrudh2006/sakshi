@@ -85,7 +85,7 @@ def _tree_state() -> str:
 # stops one being dropped from the repository. It counts guards that ran, and
 # deliberately not the test-suite line, which is not a guard file: setting it by
 # counting every ok line is how a floor ends up one too high and fails on its author.
-GUARD_FLOOR = 11
+GUARD_FLOOR = 12
 
 
 def run_all(verbose: bool = True) -> int:
