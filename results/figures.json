@@ -197,6 +197,32 @@
    "derivable": true
   },
   {
+   "name": "Kerberos captures",
+   "value": "3",
+   "file": "bench/results-kerberos.json",
+   "keys": [
+    "totals.captures"
+   ],
+   "computed": 3,
+   "format": "int",
+   "note": "real Kerberos exchanges from Zeek's test traces, shipped as fixtures",
+   "hub_name": null,
+   "derivable": true
+  },
+  {
+   "name": "Kerberos packets",
+   "value": "232",
+   "file": "bench/results-kerberos.json",
+   "keys": [
+    "totals.packets"
+   ],
+   "computed": 232,
+   "format": "int",
+   "note": "across the three Kerberos fixtures",
+   "hub_name": null,
+   "derivable": true
+  },
+  {
    "name": "Modbus capture inspected",
    "value": "6.36%",
    "file": "eval/modbus-write.json",

@@ -1,0 +1,292 @@
+{
+  "tool": "sakshi",
+  "version": "0.1.0",
+  "capture": {
+    "path": "kerberos-tgs.pcap",
+    "file_size": 1447,
+    "format": "pcap (microsecond)",
+    "linktypes": {
+      "ETHERNET": 2
+    },
+    "packets": 2,
+    "packet_bytes": 1391,
+    "missing_wire_bytes": 0,
+    "container_bytes": 56,
+    "unknown_block_bytes": 0,
+    "trailing_bytes": 0,
+    "error_bytes": 0,
+    "errors": [],
+    "reconciliation_delta": 0,
+    "first_ts": 1429583645.478441,
+    "last_ts": 1429583645.478881,
+    "interfaces": {
+      "0": {
+        "linktype": 1,
+        "snaplen": 65535
+      }
+    }
+  },
+  "coverage": {
+    "packet_bytes": 1391,
+    "classes": {
+      "header": {
+        "bytes": 84,
+        "percent": 6.04
+      },
+      "inspected": {
+        "bytes": 1307,
+        "percent": 93.96
+      },
+      "encrypted": {
+        "bytes": 0,
+        "percent": 0
+      },
+      "unread": {
+        "bytes": 0,
+        "percent": 0
+      },
+      "pending": {
+        "bytes": 0,
+        "percent": 0
+      }
+    },
+    "reasons": [],
+    "gap_bytes": 0,
+    "opaque_bytes": 0,
+    "unclassified_reason_bytes": 0,
+    "reconciled": true
+  },
+  "findings": [
+    {
+      "id": "F01",
+      "key": "krb-rc4-0",
+      "title": "RC4-HMAC offered in 1 Kerberos request",
+      "severity": "medium",
+      "score": 2,
+      "summary": "rc4-hmac is in the encryption types of 1 request, alongside or instead of AES.",
+      "why": "RC4 tickets are what Kerberoasting cracks offline, and RC4 is what a domain that never raised its functional level still issues. A client asking for it is either old or choosing it deliberately.",
+      "evidence": {
+        "packets": [
+          0
+        ]
+      },
+      "columns": [
+        "client",
+        "kdc",
+        "message",
+        "encryption types",
+        "packet"
+      ],
+      "rows": [
+        [
+          "192.168.1.31",
+          "192.168.1.32",
+          "TGS-REQ",
+          "aes256-cts, aes128-cts, des3-cbc-sha1, rc4-hmac",
+          "0"
+        ]
+      ],
+      "kind": "detection"
+    },
+    {
+      "id": "F02",
+      "key": "krb-requests-0",
+      "title": "Kerberos requests: 1 to VLADG.NET",
+      "severity": "info",
+      "score": 0,
+      "summary": "Principals: none. Services: krbtgt/VLADG.NET.",
+      "why": "The realm and the service a ticket was asked for say which part of the estate the capture is looking at; the principal says who was asking.",
+      "evidence": {
+        "packets": [
+          0
+        ]
+      },
+      "columns": [
+        "client",
+        "kdc",
+        "message",
+        "principal",
+        "service",
+        "encryption types",
+        "packet"
+      ],
+      "rows": [
+        [
+          "192.168.1.31",
+          "192.168.1.32",
+          "TGS-REQ",
+          "",
+          "krbtgt/VLADG.NET",
+          "aes256-cts, aes128-cts, des3-cbc-sha1, rc4-hmac",
+          "0"
+        ]
+      ],
+      "kind": "detection"
+    },
+    {
+      "id": "F03",
+      "key": "coverage",
+      "title": "Unread traffic: 0.0% of captured bytes were not inspected",
+      "severity": "info",
+      "score": 0,
+      "summary": "0 of 1391 packet bytes (0 B) fell into a blind spot; 0 B were encrypted by design and named as such.",
+      "why": "Every byte is accounted for. Bytes below are ones no parser read: the reasons are listed with counts so you can decide whether the blind spot matters.",
+      "evidence": {
+        "gap_bytes": 0,
+        "total_bytes": 1391,
+        "percent": 0,
+        "reconciliation_delta": 0
+      },
+      "columns": [
+        "reason",
+        "group",
+        "bytes",
+        "share",
+        "occurrences"
+      ],
+      "rows": [],
+      "kind": "coverage"
+    }
+  ],
+  "summary": {
+    "packets": 2,
+    "packet_bytes": 1391,
+    "duration_seconds": 0.001,
+    "flows": 2,
+    "streams": 0,
+    "dns_messages": 0,
+    "tls_sessions": 0,
+    "http_requests": 0,
+    "files": 0,
+    "credentials": 0,
+    "modbus_pdus": 0,
+    "modbus_writes": 0,
+    "s7_pdus": 0,
+    "s7_downloads": 0,
+    "s7_writes": 0,
+    "iec104_apdus": 0,
+    "iec104_commands": 0,
+    "dnp3_frames": 0,
+    "dnp3_control_operations": 0,
+    "dnp3_crc_errors": 0,
+    "bacnet_datagrams": 0,
+    "bacnet_writes": 0,
+    "opcua_messages": 0,
+    "opcua_secure_channels": 0,
+    "opcua_none_policy": 0,
+    "smb_messages": 0,
+    "smb_smb1_messages": 0,
+    "smb_shares": 0,
+    "smb_accounts": 0,
+    "smb_ntlmv1": 0,
+    "rdp_connection_requests": 0,
+    "rdp_accounts_offered": 0,
+    "rdp_standard_security": 0,
+    "kerberos_messages": 2,
+    "kerberos_realms": 1,
+    "kerberos_principals": 0,
+    "kerberos_errors": 0,
+    "kerberos_rc4": 1
+  },
+  "notes": [],
+  "flows": [
+    {
+      "src": "192.168.1.31",
+      "sport": 64889,
+      "dst": "192.168.1.32",
+      "dport": 88,
+      "proto": 17,
+      "packets": 1,
+      "bytes": 715,
+      "payload_bytes": 673,
+      "first_ts": 1429583645.478441,
+      "last_ts": 1429583645.478441,
+      "duration": 0
+    },
+    {
+      "src": "192.168.1.32",
+      "sport": 88,
+      "dst": "192.168.1.31",
+      "dport": 64889,
+      "proto": 17,
+      "packets": 1,
+      "bytes": 676,
+      "payload_bytes": 634,
+      "first_ts": 1429583645.478881,
+      "last_ts": 1429583645.478881,
+      "duration": 0
+    }
+  ],
+  "dns": [],
+  "tls": [],
+  "http": [],
+  "files": [],
+  "modbus": [],
+  "s7": [],
+  "iec104": [],
+  "dnp3": [],
+  "bacnet": [],
+  "opcua": [],
+  "smb": [],
+  "rdp": [],
+  "kerberos": [
+    {
+      "kind": 12,
+      "kind_name": "TGS-REQ",
+      "error_code": null,
+      "error_name": null,
+      "client": null,
+      "server": {
+        "realm": null,
+        "name": "krbtgt/VLADG.NET"
+      },
+      "realm": "VLADG.NET",
+      "etypes": [
+        18,
+        17,
+        16,
+        23
+      ],
+      "etype_names": [
+        "aes256-cts",
+        "aes128-cts",
+        "des3-cbc-sha1",
+        "rc4-hmac"
+      ],
+      "size": 673,
+      "ts": 1429583645.478441,
+      "src": "192.168.1.31",
+      "dst": "192.168.1.32",
+      "sport": 64889,
+      "dport": 88,
+      "transport": "UDP",
+      "packet": 0,
+      "stream": null
+    },
+    {
+      "kind": 13,
+      "kind_name": "TGS-REP",
+      "error_code": null,
+      "error_name": null,
+      "client": {
+        "realm": null,
+        "name": null
+      },
+      "server": null,
+      "realm": null,
+      "etypes": [],
+      "etype_names": [],
+      "size": 634,
+      "ts": 1429583645.478881,
+      "src": "192.168.1.32",
+      "dst": "192.168.1.31",
+      "sport": 88,
+      "dport": 64889,
+      "transport": "UDP",
+      "packet": 1,
+      "stream": null
+    }
+  ],
+  "streams": [],
+  "credentials": []
+}

@@ -409,6 +409,28 @@ def main() -> int:
         if "standard RDP security" not in page:
             failures.append("page no longer names standard RDP security")
 
+    # The Kerberos figures on the page must be the ones the committed run produced.
+    KRB_EVAL = os.path.join(ROOT, "eval", "kerberos-kinit.json")
+    if not os.path.exists(KRB_EVAL):
+        failures.append("eval/kerberos-kinit.json is missing: the page cites it for the Kerberos "
+                        "numbers")
+    else:
+        krb = json.load(open(KRB_EVAL, encoding="utf-8"))
+        kc = krb["coverage"]["classes"]
+        checks += 1
+        if not krb["coverage"]["reconciled"] or krb["capture"]["reconciliation_delta"] != 0:
+            failures.append("the Kerberos run does not reconcile, and the page says it does")
+        for token, why in ((f"{kc['inspected']['percent']:.2f}%", "inspected share"),
+                           (f"{krb['capture']['packets']}-packet", "packet count"),
+                           (f"{krb['summary']['kerberos_principals']} principals", "principal count"),
+                           (f"{krb['summary']['kerberos_rc4']} requests", "RC4 request count")):
+            checks += 1
+            if token not in page:
+                failures.append(f"page is missing {token!r} from the Kerberos run ({why})")
+        checks += 1
+        if not any("pre-authentication failed" in f["title"] for f in krb["findings"]):
+            failures.append("the Kerberos run raises no pre-authentication finding")
+
     for what, tokens in UNGUARDED:
         for token in tokens:
             checks += 1

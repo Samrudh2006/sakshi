@@ -40,6 +40,7 @@ class Analysis(object):
         self.opcua = []
         self.smb = []
         self.rdp = []
+        self.kerberos = []
         self.stream_records = []
         self.stream_gaps = []
         self.stream_gap_bytes = 0
@@ -73,6 +74,17 @@ class Analysis(object):
                 msg["transport"] = "UDP"
                 self.dns.append(msg)
                 return
+        if 88 in (sport, dport) and proto.looks_like_kerberos(payload, tcp=False):
+            parsed = proto.parse_kerberos(payload, tcp=False)
+            led.resolve(parsed["parsed_bytes"], L.INSPECTED)
+            if n > parsed["parsed_bytes"]:
+                led.resolve(n - parsed["parsed_bytes"], reason="kerberos_not_framed")
+            for msg in parsed["messages"]:
+                msg.update({"ts": frame.pkt.ts, "src": frame.src, "dst": frame.dst,
+                            "sport": sport, "dport": dport, "transport": "UDP",
+                            "packet": frame.pkt.index, "stream": None})
+                self.kerberos.append(msg)
+            return
         if 443 in (sport, dport) and proto.looks_like_quic(payload, sport, dport):
             led.resolve(n)
             led.unread_encrypted("quic_encrypted", n, where)
@@ -159,6 +171,8 @@ class Analysis(object):
             app = "dnp3"
         elif 4840 in (sport, dport) or proto.looks_like_opcua(client_buf, server_buf):
             app = "opcua"
+        elif 88 in (sport, dport) or proto.looks_like_kerberos(client_buf, tcp=True):
+            app = "kerberos"
         elif 3389 in (sport, dport) or proto.looks_like_rdp(client_buf) \
                 or proto.looks_like_rdp(server_buf):
             app = "rdp"
@@ -521,6 +535,27 @@ class Analysis(object):
                         "protocol_bits": msg.get("protocol_bits"),
                         "packet": client.packet_indices[0] if client.packet_indices else None,
                         "stream": record["key"]})
+        elif app == "kerberos":
+            # AS-REQ, TGS-REQ and the KDC's answers, over the TCP framing Kerberos
+            # uses there: a four-byte length in front of each message.
+            client_msgs = proto.parse_kerberos(client_buf, tcp=True)
+            server_msgs = proto.parse_kerberos(server_buf, tcp=True)
+            for result, direction in ((client_msgs, client), (server_msgs, server)):
+                if result["undecoded_bytes"]:
+                    take = min(result["undecoded_bytes"], direction.parked)
+                    if take:
+                        self.ledger.resolve(take, reason="kerberos_not_framed",
+                                            where=record["key"])
+            parsed_a = client_msgs["parsed_bytes"]
+            parsed_b = server_msgs["parsed_bytes"]
+            for result, direction, src, dst in ((client_msgs, "request", key[0][0][0], key[0][1][0]),
+                                                (server_msgs, "response", key[0][1][0], key[0][0][0])):
+                for msg in result["messages"]:
+                    msg.update({"ts": client.first_ts, "src": src, "dst": dst,
+                                "sport": sport, "dport": dport, "transport": "TCP",
+                                "packet": client.packet_indices[0] if client.packet_indices else None,
+                                "stream": record["key"]})
+                    self.kerberos.append(msg)
         elif app in ("ftp", "smtp", "pop3", "imap", "telnet"):
             if app == "ftp":
                 found = proto.parse_ftp(client_buf) + proto.parse_ftp(server_buf)

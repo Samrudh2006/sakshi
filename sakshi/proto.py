@@ -1880,3 +1880,192 @@ def parse_rdp(data):
         result["parsed_bytes"] = pos
         result["undecoded_bytes"] = len(data) - pos
     return result
+
+
+# ------------------------------------------------------------------- Kerberos
+
+KRB_MESSAGE_TAGS = {
+    10: "AS-REQ", 11: "AS-REP", 12: "TGS-REQ", 13: "TGS-REP",
+    14: "AP-REQ", 15: "AP-REP", 20: "KRB-SAFE", 21: "KRB-PRIV",
+    22: "KRB-CRED", 30: "KRB-ERROR",
+}
+
+KRB_ERRORS = {
+    6: "client principal unknown", 7: "server principal unknown",
+    12: "policy rejects the request", 18: "client credentials revoked",
+    23: "pre-authentication failed", 24: "pre-authentication failed",
+    25: "pre-authentication required", 52: "response too big for UDP",
+}
+
+KRB_ETYPES = {
+    1: "des-cbc-crc", 3: "des-cbc-md5", 16: "des3-cbc-sha1", 17: "aes128-cts",
+    18: "aes256-cts", 23: "rc4-hmac", 24: "rc4-hmac-exp",
+}
+
+
+def looks_like_kerberos(data, tcp=True):
+    """Kerberos over TCP is length-prefixed; over UDP it starts with the tag."""
+    if tcp:
+        if len(data) < 6:
+            return False
+        length = int.from_bytes(data[0:4], "big")
+        if length < 4 or length > 16 * 1024 * 1024:
+            return False
+        tag = data[4]
+        return (tag & 0xE0) == 0x60 and (tag & 0x1F) in KRB_MESSAGE_TAGS
+    if len(data) < 2:
+        return False
+    return (data[0] & 0xE0) == 0x60 and (data[0] & 0x1F) in KRB_MESSAGE_TAGS
+
+
+def _der(buf, pos):
+    """One ASN.1 TLV: its tag, where its value starts and ends, and what follows."""
+    if pos + 2 > len(buf):
+        return None
+    tag = buf[pos]
+    index = pos + 1
+    first = buf[index]
+    index += 1
+    if first & 0x80:
+        count = first & 0x7F
+        if count == 0 or count > 4 or index + count > len(buf):
+            return None
+        length = int.from_bytes(buf[index:index + count], "big")
+        index += count
+    else:
+        length = first
+    end = index + length
+    if end > len(buf):
+        return None
+    return {"tag": tag, "start": index, "end": end, "next": end}
+
+
+def _explicit(buf, node):
+    """The SEQUENCE inside an explicitly tagged field, or the node itself."""
+    inner = _der(buf, node["start"])
+    if inner is not None and inner["tag"] == 0x30:
+        return inner
+    return node
+
+
+def _der_children(buf, node):
+    out = []
+    pos = node["start"]
+    while pos < node["end"]:
+        child = _der(buf, pos)
+        if child is None:
+            break
+        out.append(child)
+        pos = child["next"]
+    return out
+
+
+def _der_int(buf, node):
+    return int.from_bytes(buf[node["start"]:node["end"]], "big") if node["end"] > node["start"] else 0
+
+
+def _der_text(buf, node):
+    chunk = buf[node["start"]:node["end"]]
+    if not isinstance(chunk, (bytes, bytearray)):
+        chunk = bytes(chunk)
+    return chunk.decode("latin-1", "replace")
+
+
+def _principal(buf, node):
+    """A Kerberos principal: a realm plus the name components it is built from."""
+    parts = []
+    realm = None
+    for child in _der_children(buf, _explicit(buf, node)):
+        if child["tag"] == 0xA1:                      # name-string
+            for name in _der_children(buf, _explicit(buf, child)):
+                if name["tag"] in (0x1B, 0x1C, 0x16):
+                    parts.append(_der_text(buf, name))
+        elif child["tag"] == 0xA2:                    # realm
+            inner = _der(buf, child["start"])
+            if inner is not None and inner["tag"] in (0x1B, 0x1C, 0x16):
+                realm = _der_text(buf, inner)
+    return {"realm": realm, "name": "/".join(parts) or None}
+
+
+def _kerberos_message(buf, start, limit):
+    top = _der(buf, start)
+    if top is None:
+        return None
+    if (top["tag"] & 0xE0) != 0x60:
+        return None
+    kind = top["tag"] & 0x1F
+    if kind not in KRB_MESSAGE_TAGS:
+        return None
+    message = {"kind": kind, "kind_name": KRB_MESSAGE_TAGS[kind], "error_code": None,
+               "error_name": None, "client": None, "server": None, "realm": None,
+               "etypes": [], "etype_names": [], "size": top["next"] - start}
+    body = _der(buf, top["start"])
+    if body is None or body["tag"] != 0x30:
+        return message
+    for child in _der_children(buf, body):
+        if child["tag"] == 0xA4:                       # req-body
+            inner = _der(buf, child["start"])
+            if inner is None:
+                continue
+            for field in _der_children(buf, inner):
+                if field["tag"] == 0xA1:               # cname
+                    principal = _principal(buf, field)
+                    message["client"] = principal
+                elif field["tag"] == 0xA2:             # realm
+                    leaf = _der(buf, field["start"])
+                    if leaf is not None:
+                        message["realm"] = _der_text(buf, leaf)
+                elif field["tag"] == 0xA3:             # sname
+                    message["server"] = _principal(buf, field)
+                elif field["tag"] == 0xA8:             # etype
+                    for etype in _der_children(buf, _explicit(buf, field)):
+                        if etype["tag"] == 0x02:
+                            value = _der_int(buf, etype)
+                            message["etypes"].append(value)
+                            message["etype_names"].append(KRB_ETYPES.get(value, str(value)))
+        elif child["tag"] == 0xA6 and kind == 30:      # error-code, KRB-ERROR only
+            leaf = _der(buf, child["start"])
+            if leaf is not None:
+                message["error_code"] = _der_int(buf, leaf)
+                message["error_name"] = KRB_ERRORS.get(message["error_code"],
+                                                       str(message["error_code"]))
+        elif child["tag"] == 0xA4 and kind == 30:      # sname in a KRB-ERROR
+            message["server"] = _principal(buf, child)
+        elif child["tag"] == 0xA9 and kind == 30:      # realm in a KRB-ERROR
+            leaf = _der(buf, child["start"])
+            if leaf is not None:
+                message["realm"] = _der_text(buf, leaf)
+    if message["realm"] is None and message["client"]:
+        message["realm"] = message["client"].get("realm")
+    return message
+
+
+def parse_kerberos(data, tcp=True):
+    """Every Kerberos message in one payload, over TCP or UDP."""
+    result = {"messages": [], "parsed_bytes": 0, "undecoded_bytes": len(data),
+              "transport": "tcp" if tcp else "udp"}
+    if not looks_like_kerberos(data, tcp):
+        return result
+    pos = 0
+    while pos < len(data):
+        if tcp:
+            if pos + 4 > len(data):
+                break
+            length = int.from_bytes(data[pos:pos + 4], "big")
+            if length <= 0 or pos + 4 + length > len(data):
+                break
+            message = _kerberos_message(data, pos + 4, pos + 4 + length)
+            if message is None:
+                break
+            result["messages"].append(message)
+            pos += 4 + length
+        else:
+            message = _kerberos_message(data, pos, len(data))
+            if message is None:
+                break
+            result["messages"].append(message)
+            pos += message["size"]
+    if result["messages"]:
+        result["parsed_bytes"] = pos
+        result["undecoded_bytes"] = len(data) - pos
+    return result

@@ -1,0 +1,153 @@
+{
+  "captures": [
+    {
+      "capture": "kerberos-kinit.pcap",
+      "label": "kerberos",
+      "packets": 229,
+      "bytes": 90970,
+      "file_bytes": 94658,
+      "format": "pcap (microsecond)",
+      "parse_seconds": 0.007,
+      "reconciled_delta": 0,
+      "classes": {
+        "header": 10806,
+        "inspected": 80164,
+        "encrypted": 0,
+        "unread": 0,
+        "pending": 0
+      },
+      "gap_bytes": 0,
+      "gap_percent": 0.0,
+      "encrypted_percent": 0.0,
+      "stream_gap_bytes": 0,
+      "findings": [
+        {
+          "id": "F01",
+          "severity": "medium",
+          "title": "Kerberos pre-authentication failed: 2"
+        },
+        {
+          "id": "F02",
+          "severity": "medium",
+          "title": "Kerberos principal unknown: 19"
+        },
+        {
+          "id": "F03",
+          "severity": "medium",
+          "title": "RC4-HMAC offered in 94 Kerberos requests"
+        },
+        {
+          "id": "F04",
+          "severity": "info",
+          "title": "Kerberos requests: 94 to VLADG.NET"
+        },
+        {
+          "id": "F05",
+          "severity": "info",
+          "title": "Unread traffic: 0.0% of captured bytes were not inspected"
+        }
+      ],
+      "indicators": [],
+      "baseline": {
+        "conversations": 188,
+        "packets": 229,
+        "unparsed_packets": 0
+      },
+      "flows": 188
+    },
+    {
+      "capture": "kerberos-tgs.pcap",
+      "label": "kerberos",
+      "packets": 2,
+      "bytes": 1391,
+      "file_bytes": 1447,
+      "format": "pcap (microsecond)",
+      "parse_seconds": 0.0,
+      "reconciled_delta": 0,
+      "classes": {
+        "header": 84,
+        "inspected": 1307,
+        "encrypted": 0,
+        "unread": 0,
+        "pending": 0
+      },
+      "gap_bytes": 0,
+      "gap_percent": 0.0,
+      "encrypted_percent": 0.0,
+      "stream_gap_bytes": 0,
+      "findings": [
+        {
+          "id": "F01",
+          "severity": "medium",
+          "title": "RC4-HMAC offered in 1 Kerberos request"
+        },
+        {
+          "id": "F02",
+          "severity": "info",
+          "title": "Kerberos requests: 1 to VLADG.NET"
+        },
+        {
+          "id": "F03",
+          "severity": "info",
+          "title": "Unread traffic: 0.0% of captured bytes were not inspected"
+        }
+      ],
+      "indicators": [],
+      "baseline": {
+        "conversations": 2,
+        "packets": 2,
+        "unparsed_packets": 0
+      },
+      "flows": 2
+    },
+    {
+      "capture": "kerberos-preauth-error.pcap",
+      "label": "kerberos",
+      "packets": 1,
+      "bytes": 64,
+      "file_bytes": 104,
+      "format": "pcap (microsecond)",
+      "parse_seconds": 0.0,
+      "reconciled_delta": 0,
+      "classes": {
+        "header": 42,
+        "inspected": 22,
+        "encrypted": 0,
+        "unread": 0,
+        "pending": 0
+      },
+      "gap_bytes": 0,
+      "gap_percent": 0.0,
+      "encrypted_percent": 0.0,
+      "stream_gap_bytes": 0,
+      "findings": [
+        {
+          "id": "F01",
+          "severity": "info",
+          "title": "Unread traffic: 0.0% of captured bytes were not inspected"
+        }
+      ],
+      "indicators": [],
+      "baseline": {
+        "conversations": 1,
+        "packets": 1,
+        "unparsed_packets": 0
+      },
+      "flows": 1
+    }
+  ],
+  "totals": {
+    "captures": 3,
+    "packets": 232,
+    "bytes": 92425,
+    "reconciled_all": true,
+    "indicators_observable": 0,
+    "indicators_surfaced": 0,
+    "domains_observable": 0,
+    "domains_surfaced": 0,
+    "ips_observable": 0,
+    "ips_surfaced": 0
+  },
+  "captures_dir": "/tmp/ind",
+  "missing": []
+}

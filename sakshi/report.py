@@ -286,6 +286,26 @@ def render_html(analysis, findings, redact=False):
         out.append(_table(["client", "server", "message", "chunk", "bytes", "channel",
                            "security policy", "request", "packet"], rows, limit=80))
 
+    if analysis.kerberos:
+        errors = [e for e in analysis.kerberos if e["kind_name"] == "KRB-ERROR"]
+        realms = sorted({e.get("realm") for e in analysis.kerberos if e.get("realm")})
+        out.append("<h2>Kerberos <span class='count'>%d message%s, %d error%s, realm %s</span></h2>"
+                   % (len(analysis.kerberos), "" if len(analysis.kerberos) == 1 else "s",
+                      len(errors), "" if len(errors) == 1 else "s",
+                      ", ".join(realms) or "unknown"))
+        out.append("<p class='note'>Active Directory authentication. The KDC answers in the "
+                   "clear, so the request, the principal, the service it asked for, the "
+                   "encryption types offered and the error code are all read here.</p>")
+        rows = []
+        for e in analysis.kerberos[:400]:
+            rows.append([e["src"], e["dst"], e["transport"], e["kind_name"],
+                         (e.get("client") or {}).get("name") or "",
+                         (e.get("server") or {}).get("name") or "",
+                         ", ".join(e.get("etype_names") or []), e.get("error_name") or "",
+                         str(e.get("packet", ""))])
+        out.append(_table(["client", "kdc", "transport", "message", "principal", "service",
+                           "encryption types", "error", "packet"], rows, limit=80))
+
     if analysis.rdp:
         requests = [e for e in analysis.rdp if e["x224"] == "connection request"]
         accounts = sorted({e["account"] for e in requests if e.get("account")})
@@ -492,6 +512,14 @@ def render_json(analysis, findings, redact=False):
             "rdp_accounts_offered": len({e["account"] for e in analysis.rdp if e.get("account")}),
             "rdp_standard_security": sum(1 for e in analysis.rdp
                                          if "standard RDP security" in (e["protocols"] or [])),
+            "kerberos_messages": len(analysis.kerberos),
+            "kerberos_realms": len({e["realm"] for e in analysis.kerberos if e.get("realm")}),
+            "kerberos_principals": len({(e.get("client") or {}).get("name")
+                                        for e in analysis.kerberos
+                                        if (e.get("client") or {}).get("name")}),
+            "kerberos_errors": sum(1 for e in analysis.kerberos
+                                   if e["kind_name"] == "KRB-ERROR"),
+            "kerberos_rc4": sum(1 for e in analysis.kerberos if 23 in (e.get("etypes") or [])),
         },
         "notes": analysis.notes,
         "flows": [f.as_dict() for f in sorted(analysis.flows.flows.values(),
@@ -511,6 +539,7 @@ def render_json(analysis, findings, redact=False):
         "opcua": analysis.opcua[:2000],
         "smb": analysis.smb[:2000],
         "rdp": analysis.rdp[:2000],
+        "kerberos": analysis.kerberos[:2000],
         "streams": analysis.stream_records[:1000],
     }
     if redact:

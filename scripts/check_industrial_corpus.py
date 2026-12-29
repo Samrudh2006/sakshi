@@ -35,7 +35,9 @@ FIXTURES = ["tests/fixtures/modbus-write.pcap", "tests/fixtures/s7comm-download-
             "tests/fixtures/smb2-smbghost-probe.pcap",
             "tests/fixtures/rdp-downgrade.pcap", "tests/fixtures/rdp-to-tls.pcap",
             "tests/fixtures/rdp-standard-security.pcap",
-            "tests/fixtures/rdp-no-cookie.pcap"]
+            "tests/fixtures/rdp-no-cookie.pcap",
+            "tests/fixtures/kerberos-kinit.pcap", "tests/fixtures/kerberos-tgs.pcap",
+            "tests/fixtures/kerberos-preauth-error.pcap"]
 KEYS = ("capture", "label", "packets", "bytes", "file_bytes", "format", "reconciled_delta",
         "gap_bytes", "gap_percent", "encrypted_percent", "stream_gap_bytes", "flows")
 TOTAL_KEYS = ("captures", "packets", "bytes", "reconciled_all")

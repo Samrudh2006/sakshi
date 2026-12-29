@@ -1,0 +1,177 @@
+{
+  "tool": "sakshi",
+  "version": "0.1.0",
+  "capture": {
+    "path": "kerberos-preauth-error.pcap",
+    "file_size": 104,
+    "format": "pcap (microsecond)",
+    "linktypes": {
+      "ETHERNET": 1
+    },
+    "packets": 1,
+    "packet_bytes": 64,
+    "missing_wire_bytes": 0,
+    "container_bytes": 40,
+    "unknown_block_bytes": 0,
+    "trailing_bytes": 0,
+    "error_bytes": 0,
+    "errors": [],
+    "reconciliation_delta": 0,
+    "first_ts": 1700000000,
+    "last_ts": 1700000000,
+    "interfaces": {
+      "0": {
+        "linktype": 1,
+        "snaplen": 65535
+      }
+    }
+  },
+  "coverage": {
+    "packet_bytes": 64,
+    "classes": {
+      "header": {
+        "bytes": 42,
+        "percent": 65.62
+      },
+      "inspected": {
+        "bytes": 22,
+        "percent": 34.38
+      },
+      "encrypted": {
+        "bytes": 0,
+        "percent": 0
+      },
+      "unread": {
+        "bytes": 0,
+        "percent": 0
+      },
+      "pending": {
+        "bytes": 0,
+        "percent": 0
+      }
+    },
+    "reasons": [],
+    "gap_bytes": 0,
+    "opaque_bytes": 0,
+    "unclassified_reason_bytes": 0,
+    "reconciled": true
+  },
+  "findings": [
+    {
+      "id": "F01",
+      "key": "coverage",
+      "title": "Unread traffic: 0.0% of captured bytes were not inspected",
+      "severity": "info",
+      "score": 0,
+      "summary": "0 of 64 packet bytes (0 B) fell into a blind spot; 0 B were encrypted by design and named as such.",
+      "why": "Every byte is accounted for. Bytes below are ones no parser read: the reasons are listed with counts so you can decide whether the blind spot matters.",
+      "evidence": {
+        "gap_bytes": 0,
+        "total_bytes": 64,
+        "percent": 0,
+        "reconciliation_delta": 0
+      },
+      "columns": [
+        "reason",
+        "group",
+        "bytes",
+        "share",
+        "occurrences"
+      ],
+      "rows": [],
+      "kind": "coverage"
+    }
+  ],
+  "summary": {
+    "packets": 1,
+    "packet_bytes": 64,
+    "duration_seconds": 0,
+    "flows": 1,
+    "streams": 0,
+    "dns_messages": 0,
+    "tls_sessions": 0,
+    "http_requests": 0,
+    "files": 0,
+    "credentials": 0,
+    "modbus_pdus": 0,
+    "modbus_writes": 0,
+    "s7_pdus": 0,
+    "s7_downloads": 0,
+    "s7_writes": 0,
+    "iec104_apdus": 0,
+    "iec104_commands": 0,
+    "dnp3_frames": 0,
+    "dnp3_control_operations": 0,
+    "dnp3_crc_errors": 0,
+    "bacnet_datagrams": 0,
+    "bacnet_writes": 0,
+    "opcua_messages": 0,
+    "opcua_secure_channels": 0,
+    "opcua_none_policy": 0,
+    "smb_messages": 0,
+    "smb_smb1_messages": 0,
+    "smb_shares": 0,
+    "smb_accounts": 0,
+    "smb_ntlmv1": 0,
+    "rdp_connection_requests": 0,
+    "rdp_accounts_offered": 0,
+    "rdp_standard_security": 0,
+    "kerberos_messages": 1,
+    "kerberos_realms": 0,
+    "kerberos_principals": 0,
+    "kerberos_errors": 1,
+    "kerberos_rc4": 0
+  },
+  "notes": [],
+  "flows": [
+    {
+      "src": "192.0.2.10",
+      "sport": 55555,
+      "dst": "192.0.2.20",
+      "dport": 88,
+      "proto": 17,
+      "packets": 1,
+      "bytes": 64,
+      "payload_bytes": 22,
+      "first_ts": 1700000000,
+      "last_ts": 1700000000,
+      "duration": 0
+    }
+  ],
+  "dns": [],
+  "tls": [],
+  "http": [],
+  "files": [],
+  "modbus": [],
+  "s7": [],
+  "iec104": [],
+  "dnp3": [],
+  "bacnet": [],
+  "opcua": [],
+  "smb": [],
+  "rdp": [],
+  "kerberos": [
+    {
+      "kind": 30,
+      "kind_name": "KRB-ERROR",
+      "error_code": 25,
+      "error_name": "pre-authentication required",
+      "client": null,
+      "server": null,
+      "realm": null,
+      "etypes": [],
+      "etype_names": [],
+      "size": 22,
+      "ts": 1700000000,
+      "src": "192.0.2.10",
+      "dst": "192.0.2.20",
+      "sport": 55555,
+      "dport": 88,
+      "transport": "UDP",
+      "packet": 0,
+      "stream": null
+    }
+  ],
+  "streams": [],
+  "credentials": []
+}

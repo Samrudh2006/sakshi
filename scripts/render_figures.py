@@ -31,6 +31,7 @@ MODBUS = "eval/modbus-write.json"
 OPCUA = "eval/opcua-securitypolicy-none.json"
 SMB = "bench/results-smb.json"
 RDP = "bench/results-rdp.json"
+KRB = "bench/results-kerberos.json"
 
 # (name, file, keys, format, note, hub_name). hub_name is the label the soc-suite hub
 # publishes the same number under, so a reader can join the two without guessing which
@@ -76,6 +77,11 @@ FIGURES = [
          hub_name=None),
     dict(name="RDP packets", file=RDP, keys=["totals.packets"], format="int",
          note="across the four RDP fixtures", hub_name=None),
+    dict(name="Kerberos captures", file=KRB, keys=["totals.captures"], format="int",
+         note="real Kerberos exchanges from Zeek's test traces, shipped as fixtures",
+         hub_name=None),
+    dict(name="Kerberos packets", file=KRB, keys=["totals.packets"], format="int",
+         note="across the three Kerberos fixtures", hub_name=None),
     dict(name="Modbus capture inspected", file=MODBUS,
          keys=["coverage.classes.inspected.percent"], format="pct",
          note="share of the 118-packet Modbus capture's bytes a parser read", hub_name=None),

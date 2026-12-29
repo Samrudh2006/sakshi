@@ -687,3 +687,48 @@ class TestRdp(unittest.TestCase):
         self.assertEqual(analysis.stats.reconciliation_delta(), 0)
         titles = [f.title for f in detect.build_findings(analysis)]
         self.assertFalse(any(t.startswith("RDP without TLS") for t in titles), titles)
+
+
+class TestKerberos(unittest.TestCase):
+    """Kerberos, read from real exchanges: Zeek's test traces, captured traffic."""
+
+    KINIT = os.path.join(FIXTURES, "kerberos-kinit.pcap")
+    TGS = os.path.join(FIXTURES, "kerberos-tgs.pcap")
+    ERROR = os.path.join(FIXTURES, "kerberos-preauth-error.pcap")
+
+    def test_it_reads_the_principal_the_realm_and_the_service(self):
+        analysis = Analysis(self.KINIT).run()
+        requests = [e for e in analysis.kerberos if e["kind_name"] == "AS-REQ"]
+        self.assertTrue(requests)
+        self.assertEqual(requests[0]["client"]["name"], "valid_client_principal")
+        self.assertEqual(requests[0]["realm"], "VLADG.NET")
+        self.assertEqual(requests[0]["server"]["name"], "krbtgt/VLADG.NET")
+        self.assertIn("aes256-cts", requests[0]["etype_names"])
+
+    def test_it_reads_the_encryption_types_a_client_offers(self):
+        analysis = Analysis(self.TGS).run()
+        self.assertEqual(analysis.kerberos[0]["kind_name"], "TGS-REQ")
+        self.assertIn(23, analysis.kerberos[0]["etypes"])   # rc4-hmac
+        self.assertEqual(analysis.kerberos[0]["realm"], "VLADG.NET")
+
+    def test_it_names_a_kdc_error(self):
+        analysis = Analysis(self.ERROR).run()
+        self.assertEqual(analysis.kerberos[0]["kind_name"], "KRB-ERROR")
+        self.assertEqual(analysis.kerberos[0]["error_code"], 25)
+        self.assertEqual(analysis.kerberos[0]["error_name"], "pre-authentication required")
+
+    def test_it_flags_preauth_failure_and_unknown_principals(self):
+        analysis = Analysis(self.KINIT).run()
+        codes = {e.get("error_code") for e in analysis.kerberos if e["kind_name"] == "KRB-ERROR"}
+        self.assertTrue(codes & {23, 24}, codes)
+        self.assertIn(6, codes)
+        titles = [f.title for f in detect.build_findings(analysis)]
+        self.assertTrue(any(t.startswith("Kerberos pre-authentication failed") for t in titles), titles)
+        self.assertTrue(any(t.startswith("Kerberos principal unknown") for t in titles), titles)
+
+    def test_the_exchange_is_read_and_reconciled(self):
+        analysis = Analysis(self.KINIT).run()
+        self.assertEqual(analysis.stats.reconciliation_delta(), 0)
+        classes = analysis.ledger.to_dict(analysis.stats.packet_bytes)["classes"]
+        self.assertEqual(classes["unread"]["percent"], 0.0)
+        self.assertGreater(classes["inspected"]["percent"], 80.0)

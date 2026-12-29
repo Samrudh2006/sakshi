@@ -857,6 +857,89 @@ def detect_rdp_sessions(analysis):
     return findings
 
 
+
+def detect_kerberos_activity(analysis):
+    """What a Kerberos capture says about who asked, and how it went.
+
+    The KDC answers in the clear, so the error code is visible: pre-authentication
+    failure is a wrong password, an unknown principal is an enumeration attempt, and
+    RC4 in the encryption-type list is the legacy cipher Kerberoasting still leans on.
+    """
+    findings = []
+    events = getattr(analysis, "kerberos", [])
+    if not events:
+        return findings
+    errors = [e for e in events if e["kind_name"] == "KRB-ERROR"]
+    preauth = [e for e in errors if e.get("error_code") in (23, 24)]
+    if preauth:
+        findings.append(Finding(
+            "krb-preauth-failed-%s" % preauth[0]["packet"],
+            "Kerberos pre-authentication failed: %d" % len(preauth),
+            "high" if len(preauth) > 3 else "medium",
+            "%d KDC error%s with code 23 or 24 (pre-authentication failed) from %s."
+            % (len(preauth), "" if len(preauth) == 1 else "s",
+               ", ".join(sorted({e["src"] for e in preauth})[:4])),
+            "Pre-authentication failure means the client's timestamp was not encrypted with the "
+            "account's key, which in practice is a wrong password. One is a typo; a run of them "
+            "from one client across several accounts is a password spray.",
+            evidence={"packets": _cited(preauth)},
+            rows=[[e["src"], e["dst"], e.get("error_name") or "", (e.get("client") or {}).get("name") or "",
+                   str(e["packet"])] for e in preauth[:20]],
+            columns=["client", "kdc", "error", "principal", "packet"]))
+    unknown = [e for e in errors if e.get("error_code") == 6]
+    if unknown:
+        findings.append(Finding(
+            "krb-principal-unknown-%s" % unknown[0]["packet"],
+            "Kerberos principal unknown: %d" % len(unknown),
+            "medium",
+            "The KDC answered %d request%s with client-principal-unknown, which names the account "
+            "the client tried." % (len(unknown), "" if len(unknown) == 1 else "s"),
+            "An unknown-principal error confirms which accounts exist: it is how user enumeration "
+            "over Kerberos looks, and it costs the attacker one packet per guess.",
+            evidence={"packets": _cited(unknown)},
+            rows=[[e["src"], e["dst"], (e.get("client") or {}).get("name") or "",
+                   str(e["packet"])] for e in unknown[:20]],
+            columns=["client", "kdc", "principal", "packet"]))
+    rc4 = [e for e in events if 23 in (e.get("etypes") or [])]
+    if rc4:
+        findings.append(Finding(
+            "krb-rc4-%s" % rc4[0]["packet"],
+            "RC4-HMAC offered in %d Kerberos request%s"
+            % (len(rc4), "" if len(rc4) == 1 else "s"),
+            "medium",
+            "rc4-hmac is in the encryption types of %d request%s, alongside or instead of AES."
+            % (len(rc4), "" if len(rc4) == 1 else "s"),
+            "RC4 tickets are what Kerberoasting cracks offline, and RC4 is what a domain that "
+            "never raised its functional level still issues. A client asking for it is either old "
+            "or choosing it deliberately.",
+            evidence={"packets": _cited(rc4)},
+            rows=[[e["src"], e["dst"], e["kind_name"], ", ".join(e.get("etype_names") or []),
+                   str(e["packet"])] for e in rc4[:20]],
+            columns=["client", "kdc", "message", "encryption types", "packet"]))
+    requests = [e for e in events if e["kind_name"] in ("AS-REQ", "TGS-REQ")]
+    if requests:
+        principals = sorted({(e.get("client") or {}).get("name") for e in requests
+                             if (e.get("client") or {}).get("name")})
+        services = sorted({(e.get("server") or {}).get("name") for e in requests
+                           if (e.get("server") or {}).get("name")})
+        realms = sorted({e.get("realm") for e in requests if e.get("realm")})
+        findings.append(Finding(
+            "krb-requests-%s" % requests[0]["packet"],
+            "Kerberos requests: %d to %s" % (len(requests), ", ".join(realms) or "no realm"),
+            "info",
+            "Principals: %s. Services: %s." % (", ".join(principals[:5]) or "none",
+                                               ", ".join(services[:5]) or "none"),
+            "The realm and the service a ticket was asked for say which part of the estate the "
+            "capture is looking at; the principal says who was asking.",
+            evidence={"packets": _cited(requests)},
+            rows=[[e["src"], e["dst"], e["kind_name"], (e.get("client") or {}).get("name") or "",
+                   (e.get("server") or {}).get("name") or "", ", ".join(e.get("etype_names") or []),
+                   str(e["packet"])] for e in requests[:20]],
+            columns=["client", "kdc", "message", "principal", "service", "encryption types",
+                     "packet"]))
+    return findings
+
+
 def detect_bacnet_control(analysis):
     """BACnet commands plant: a WriteProperty moves a setpoint, and
     DeviceCommunicationControl or ReinitializeDevice takes a controller off the
@@ -1189,6 +1272,7 @@ def build_findings(analysis):
     findings.extend(detect_opcua_session(analysis))
     findings.extend(detect_smb_sessions(analysis))
     findings.extend(detect_rdp_sessions(analysis))
+    findings.extend(detect_kerberos_activity(analysis))
     findings.extend(detect_files(analysis))
     findings.extend(detect_dga(analysis))
     findings.extend(detect_dns_tunneling(analysis))

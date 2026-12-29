@@ -215,6 +215,33 @@
    "source": "zeek/zeek test trace rdp/rdp-no-cookie-mstshash.pcap - a real RDP connection with no mstshash cookie",
    "download": "https://raw.githubusercontent.com/zeek/zeek/master/testing/btest/Traces/rdp/rdp-no-cookie-mstshash.pcap",
    "sha256": "2f4d62f26e793f5003b20125f39db8cb572e06a874261a75341031e672801c72"
+  },
+  {
+   "file": "kerberos-kinit.pcap",
+   "label": "kerberos",
+   "ground_truth": null,
+   "fixture": "tests/fixtures/kerberos-kinit.pcap",
+   "source": "zeek/zeek test trace krb/kinit.pcap - a real kinit exchange with valid, invalid and unknown principals, over UDP",
+   "download": "https://raw.githubusercontent.com/zeek/zeek/master/testing/btest/Traces/krb/kinit.pcap",
+   "sha256": "c8ac97a5761802f33a382bb277aabeca364bab6ea293fd4d0c266fd1061ca276"
+  },
+  {
+   "file": "kerberos-tgs.pcap",
+   "label": "kerberos",
+   "ground_truth": null,
+   "fixture": "tests/fixtures/kerberos-tgs.pcap",
+   "source": "zeek/zeek test trace krb/auth.pcap - a real TGS request and reply",
+   "download": "https://raw.githubusercontent.com/zeek/zeek/master/testing/btest/Traces/krb/auth.pcap",
+   "sha256": "a8ba92a8601cffbd2269c4f186e0af911b9e9ff7dbfd184095eb27053588d8bb"
+  },
+  {
+   "file": "kerberos-preauth-error.pcap",
+   "label": "kerberos",
+   "ground_truth": null,
+   "fixture": "tests/fixtures/kerberos-preauth-error.pcap",
+   "source": "zeek/zeek test trace krb/error-preauth-padata.pcap - the KDC answering pre-authentication-required",
+   "download": "https://raw.githubusercontent.com/zeek/zeek/master/testing/btest/Traces/krb/error-preauth-padata.pcap",
+   "sha256": "081f88b1b70ee4681d66c9d36ec015d68f263501c5618ea809f9af4f1ba65937"
   }
  ]
 }

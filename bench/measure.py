@@ -64,6 +64,10 @@ CAPTURES = [
     ("rdp-to-tls.pcap", None, "rdp"),
     ("rdp-standard-security.pcap", None, "rdp"),
     ("rdp-no-cookie.pcap", None, "rdp"),
+    # Kerberos: real exchanges from Zeek's traces, shipped as fixtures.
+    ("kerberos-kinit.pcap", None, "kerberos"),
+    ("kerberos-tgs.pcap", None, "kerberos"),
+    ("kerberos-preauth-error.pcap", None, "kerberos"),
 ]
 
 
