@@ -27,6 +27,18 @@ jobs:
         run: python bench/measure.py --captures captures --out /tmp/results.json
       - name: Compare against the committed result
         run: python bench/check_results.py --fresh /tmp/results.json
+      # A drift is fixed by adopting the fresh measurement, not by editing the committed
+      # one: bench/adopt_results.py writes it and refuses the change unless every guard
+      # that reads the file agrees. The artifact above is the input to that command.
+      - name: If it drifted, say how to adopt it
+        if: failure()
+        run: |
+          echo "The committed measurement disagrees with a fresh run."
+          echo "Download the fresh-measurement artifact and adopt it with:"
+          echo "  python3 bench/adopt_results.py --fresh results.json"
+          echo "The script re-runs check_page, render_measurements --check, render_figures"
+          echo "--check, check_readme_row_numbers and check_svg_claims, and rolls back if"
+          echo "any of them disagrees."
       - name: Upload the fresh measurement
         if: always()
         uses: actions/upload-artifact@v4
