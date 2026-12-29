@@ -1,0 +1,106 @@
+#!/usr/bin/env python3
+"""Every drawing on the page must be big enough to read, measured in a browser.
+
+Counts and presence are not legibility: three charts once rendered as 240px grid items
+inside a header while every guard passed, and a report figure sat at naturalWidth 0 behind
+a lazy loader. Nothing static catches that, so this renders the page and reads the sizes.
+
+It uses the browser that is on the machine, with no dependencies: a script appended to a
+temporary copy of the page writes each drawing's measured box into the document, and
+`--dump-dom` hands the DOM back. With no browser it says so and skips, rather than
+pretending to have checked.
+"""
+import json
+import os
+import pathlib
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+PAGE = ROOT / "docs" / "index.html"
+CHROME = next((p for p in ("/usr/bin/google-chrome", "/usr/bin/google-chrome-stable",
+                           "/usr/bin/chromium", "/usr/bin/chromium-browser") if os.path.exists(p)), None)
+WIDTHS = (1440, 390)
+# a chart, a figure: the smallest a drawing can be and still be read at that width
+FLOOR = {1440: (300, 120), 390: (280, 120)}
+
+MEASURE = """
+<script>
+window.addEventListener('load', function () {
+  var out = [];
+  document.querySelectorAll('main svg, main img, section svg, section img').forEach(function (el) {
+    var r = el.getBoundingClientRect();
+    var cs = getComputedStyle(el);
+    out.push({tag: el.tagName.toLowerCase(), id: el.id || '',
+              parent: (el.parentElement && el.parentElement.className) || '',
+              w: Math.round(r.width), h: Math.round(r.height),
+              display: cs.display, natural: el.naturalWidth === undefined ? -1 : el.naturalWidth,
+              hidden: !el.getClientRects().length});
+  });
+  document.documentElement.setAttribute('data-sizes', JSON.stringify(out));
+});
+</script>
+"""
+
+
+def render(width):
+    page = PAGE.read_text(encoding="utf-8")
+    # the copy lives in a temp directory, so relative paths (img/, engine/) need the page's
+    # own location as their base or every picture fails to load and measures as empty
+    base = '<base href="%s/">' % (ROOT / "docs").as_uri()
+    page = page.replace("<head>", "<head>\n" + base, 1)
+    page = page.replace("</body>", MEASURE + "</body>")
+    tmp = pathlib.Path(tempfile.mkdtemp()) / "index.html"
+    tmp.write_text(page, encoding="utf-8")
+    result = subprocess.run(
+        [CHROME, "--headless=new", "--disable-gpu", "--no-sandbox", "--disable-dev-shm-usage",
+         "--window-size=%d,%d" % (width, 12000), "--virtual-time-budget=6000", "--dump-dom",
+         tmp.as_uri()], capture_output=True, text=True, timeout=120)
+    match = re.search(r'data-sizes="(.*?)"', result.stdout, re.S)
+    if not match:
+        raise SystemExit("FAIL the browser returned no measurements at %dpx" % width)
+    raw = match.group(1).replace("&quot;", '"').replace("&amp;", "&")
+    return json.loads(raw)
+
+
+def main():
+    if not CHROME:
+        print("SKIPPED rendered-size check: no Chrome or Chromium on this machine, so the "
+              "drawings on the page were not measured here")
+        return 0
+    failures = 0
+    for width in WIDTHS:
+        sizes = render(width)
+        hidden = [s for s in sizes if s.get("hidden")]
+        shown = [s for s in sizes if not s.get("hidden")]
+        if not shown:
+            print("FAIL no drawings visible at %dpx - the page may not have loaded" % width)
+            failures += 1
+            continue
+        min_w, min_h = FLOOR[width]
+        if hidden:
+            print("  %d drawing(s) hidden at %dpx by a responsive rule: %s"
+                  % (len(hidden), width, ", ".join(sorted({s["parent"] or s["tag"] for s in hidden}))))
+        for s in shown:
+            if s["display"] == "none":
+                print("FAIL %s (in .%s) is display:none at %dpx" % (s["tag"], s["parent"], width))
+                failures += 1
+                continue
+            if s["w"] < min_w or s["h"] < min_h:
+                print("FAIL %s (in .%s) renders %dx%d at %dpx, under the %dx%d floor"
+                      % (s["tag"], s["parent"], s["w"], s["h"], width, min_w, min_h))
+                failures += 1
+            if s["tag"] == "img" and s["natural"] == 0:
+                print("FAIL img (in .%s) has naturalWidth 0 at %dpx: it has not loaded" % (s["parent"], width))
+                failures += 1
+    if failures:
+        return 1
+    print("every drawing renders at or above the floor at %s" % " and ".join("%dpx" % w for w in WIDTHS))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
