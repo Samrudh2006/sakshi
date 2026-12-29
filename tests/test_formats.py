@@ -558,3 +558,29 @@ class ModbusSniffRefusesWhatIsNotModbusTests(unittest.TestCase):
     # responses in a capture whose port has been moved, which is only possible if a valid
     # exception frame is still accepted. A single-frame stream is not a fair positive control
     # here, because the parser needs the request that the response belongs to.
+
+
+class SmbFileDataIsNotReassembledTests(unittest.TestCase):
+    """The page says SMB names the file without claiming its contents.
+
+    A negative claim needs a positive control or it proves nothing: the carver works - an HTTP
+    capture in the same fixture set yields two carved files - and it is specifically SMB where
+    the file data is left alone while the session, the shares and the messages are read.
+    """
+
+    CAPTURES = ROOT / "tests" / "fixtures"
+
+    def test_an_smb_capture_names_the_session_and_carves_no_file(self):
+        for name in ("smb2-session.pcap", "smb2-file-copy.pcap"):
+            with self.subTest(capture=name):
+                a = Analysis(str(self.CAPTURES / name)).run()
+                self.assertGreater(len(a.smb), 0, "the session must still be read")
+                self.assertGreater(len({e["share"] for e in a.smb if e.get("share")}), 0,
+                                   "the shares must still be named")
+                self.assertEqual(a.files, [],
+                                 "the file data behind a create or write is not reassembled")
+
+    def test_the_carver_still_works_elsewhere(self):
+        a = Analysis(str(self.CAPTURES / "http-injection.pcap")).run()
+        self.assertGreater(len(a.files), 0,
+                           "if nothing is ever carved, the SMB test above proves nothing")
