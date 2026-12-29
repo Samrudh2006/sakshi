@@ -54,8 +54,8 @@ def _supports(path: str, flag: str) -> bool:
 # skip as coverage. Each one is run at the moment it means something instead.
 NOT_IN_SWEEP = {
     "check_staged.py": "it compares the blob of every file a commit intends to carry against "
-                       "HEAD, so it needs that file list: run it with "
-                       "--intends $(git diff HEAD --name-only) before a commit",
+                       "HEAD and fails on an empty list, which is exactly what a clean sweep is: "
+                       "it runs from .githooks/pre-commit with --intends-all instead",
 }
 
 

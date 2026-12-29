@@ -1,0 +1,10 @@
+#!/bin/sh
+# Refuse a commit that carries a file git's stat cache skipped, or that leaves a
+# changed file unstaged. The list is everything a commit would carry, staged or not,
+# because a staged-only list can never contain the file this exists to find.
+# --intends-all is not used: as shipped it builds its list from `git diff --name-only`,
+# which is empty once everything is staged, so it examines nothing and passes.
+set -e
+cd "$(git rev-parse --show-toplevel)"
+files=$(git diff HEAD --name-only)
+exec python3 scripts/check_staged.py --intends $files

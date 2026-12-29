@@ -101,5 +101,5 @@ jobs:
         run: python3 scripts/render_figures.py --check
       - name: the README's numbers, the SVG's numbers, and the staged blobs
         run: |
-          python3 scripts/check_readme_numbers.py --repo .
+          python3 scripts/check_readme_row_numbers.py --repo .
           python3 scripts/check_svg_claims.py --repo .
