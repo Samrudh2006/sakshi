@@ -155,6 +155,10 @@ html[data-theme="dark"]{--paper:#12171a;--card:#1a2126;--ink:#eef3f4;--soft:#cfd
 html[data-theme="dark"] .stats,html[data-theme="dark"] .limits{background:var(--card)}
 html[data-theme="dark"] .stat b{color:var(--ink)}
 html[data-theme="dark"] .panel{box-shadow:none}
+/* the light-theme green is 5.9:1 on white and 2.7:1 on the dark panel, so the
+   token is set per theme rather than darkened everywhere: the light page needs
+   the value it has */
+html[data-theme="dark"] .ok,html[data-theme="dark"] pre .ok{color:#6ee7a0}
 html[data-theme="dark"] pre{background:#0f0e0a;color:var(--soft)}
 html[data-theme="dark"] .btn.alt{background:transparent;color:var(--ink);border-color:var(--line2)}
 @media (max-width:720px){.sys-theme,.searchbtn{width:30px;height:30px;margin-left:6px}.syssearch{padding-top:9vh}}
@@ -911,7 +915,7 @@ nav .src{position:static;top:auto;right:auto;width:auto;border-top:0;margin:0;
   <p>sakshi 0.1.0 &middot; MIT &middot; Python 3.8+ &middot; standard library only</p>
   <p><a href="https://github.com/Samrudh2006/sakshi">github.com/Samrudh2006/sakshi</a> &middot; corpus credit: malware-traffic-analysis.net and Netresec</p>
   <p><a href="privacy.html">Privacy</a> &middot; <a href="terms.html">Terms</a> &middot; <a href="sitemap.xml">Sitemap</a></p>
-  <p class="build" style="font:400 11.5px var(--mono);color:var(--muted)"><!--build:start-->page build <a href="https://github.com/Samrudh2006/sakshi/commit/de2e0a3b86d0b7512b549b840953ed94b940b0c9">main@de2e0a3</a> &middot; content <span class="mono">fac24459800a</span><!--build:end--></p>
+  <p class="build" style="font:400 11.5px var(--mono);color:var(--muted)"><!--build:start-->page build <a href="https://github.com/Samrudh2006/sakshi/commit/e51e54a8b7c104de849691eaadfb86a6979e44bf">main@e51e54a</a> &middot; content <span class="mono">a63e146e7afa</span><!--build:end--></p>
 </div></footer>
 <script>
 (function(){

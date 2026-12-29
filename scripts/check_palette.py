@@ -47,6 +47,32 @@ def luminance(hex_value: str) -> float:
     return 0.2126 * r + 0.7152 * g + 0.0722 * b
 
 
+def theme_overrides(html: str) -> list:
+    """Colours set on the light surface that need a dark-theme counterpart.
+
+    A literal colour in a rule the dark theme does not override keeps its light value
+    on the dark ground. The green that marks a reconciled capture was 7.1:1 on white
+    and 2.7:1 on the dark panel for exactly that reason, and no palette check saw it
+    because the palette itself was fine - the exception was not.
+
+    This is the static half: it cannot measure contrast, only that a literal colour
+    used on the page has a dark-theme rule. The rendered ratio is measured by the
+    headless audit, and both are needed.
+    """
+    problems = []
+    dark = set(re.findall(r'html\[data-theme="dark"\][^{]*\.([a-z0-9_-]+)', html))
+    for m in re.finditer(r'([^{}]*)\{([^}]*color:\s*#[0-9a-fA-F]{3,6}[^}]*)\}', html):
+        selector, body = m.group(1).strip(), m.group(2)
+        if selector.startswith("html[data-theme=") or ":root" in selector:
+            continue
+        for cls in re.findall(r'\.([a-zA-Z][a-zA-Z0-9_-]*)', selector):
+            if cls in dark:
+                continue
+            if re.search(r'(^|;)\s*color:\s*#[0-9a-fA-F]{3,6}', body):
+                problems.append(cls)
+    return sorted(set(problems))
+
+
 def main() -> int:
     values = {}
     problems = []
@@ -83,6 +109,10 @@ def main() -> int:
     if re.search(r'<html[^>]*data-theme="dark"', page):
         problems.append("docs/index.html ships with the dark theme on: the light palette is "
                         "the default")
+    for cls in theme_overrides(open(os.path.join(ROOT, "docs", "index.html"),
+                                    encoding="utf-8").read()):
+        problems.append("docs/index.html: .%s sets a literal colour with no dark-theme "
+                        "override" % cls)
     if problems:
         for line in problems:
             print("FAIL " + line, file=sys.stderr)
