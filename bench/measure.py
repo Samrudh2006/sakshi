@@ -27,6 +27,12 @@ from sakshi.analyzer import Analysis          # noqa: E402
 from sakshi.detect import build_findings      # noqa: E402
 import baseline_scapy                          # noqa: E402
 
+# Corpora measured into their own results file, so the default run covers only the
+# main corpus. bench/results.json is the file the page and MEASUREMENTS.md read, and
+# it must keep describing the same eight captures it always has: adding a capture to
+# the manifest for a corpus that has its own file must not silently change it.
+SEPARATE_CORPORA = {"industrial", "smb", "rdp", "kerberos"}
+
 CAPTURES = [
     ("2026-08-10-traffic.pcap", "2026-08-10-notes", "malware"),
     ("2026-09-08-XWorm-post-infection-traffic.pcap", None, "malware"),
@@ -198,7 +204,7 @@ def main():
     missing = []
     wanted = set(args.label) if args.label else None
     for name, notes, label in CAPTURES:
-        if wanted is None and label == "industrial":
+        if wanted is None and label in SEPARATE_CORPORA:
             continue
         if wanted is not None and label not in wanted:
             continue
