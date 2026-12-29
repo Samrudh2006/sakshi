@@ -259,9 +259,14 @@ def _read_pcapng(fh, stats):
                 yield Packet(index, 0.0, len(data), origlen, iface.linktype, memoryview(data), offset)
                 index += 1
         else:
-            # Unknown or non-packet block: counted, named, and reported.
+            # Unknown or non-packet block: counted, named, and reported. It is counted
+            # once, in unknown_block_bytes - the container counter below must not take it
+            # as well, or the file reconciles to more bytes than it holds. A pcapng with
+            # a decryption-secrets block made the delta -35 that way.
             stats.unknown_block_bytes += blen
             stats.note_error(offset, "skipped pcapng block type 0x%08x" % btype, 0)
+            offset += blen
+            continue
         stats.container_bytes += blen - block_packet_bytes
         offset += blen
 

@@ -82,3 +82,47 @@ class FormatFixtureTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class PcapngUnknownBlockTests(unittest.TestCase):
+    """A pcapng block the reader does not know must be counted once, and named.
+
+    Decryption-secrets blocks (type 0x0000000A) are standard, and the page says they are not
+    read. They were also counted twice - once as an unknown block, once as container bytes -
+    so a file with one reconciled to 35 bytes more than it held, which is the one number this
+    tool asks a reader to trust.
+    """
+
+    def build(self):
+        import struct
+        import tempfile
+
+        def block(btype, body):
+            total = 12 + len(body)
+            return struct.pack("<II", btype, total) + body + struct.pack("<I", total)
+
+        shb = block(0x0A0D0D0A, struct.pack("<IHHq", 0x1A2B3C4D, 1, 0, -1))
+        idb = block(1, struct.pack("<HHI", 1, 0, 0))
+        eth = bytes.fromhex("00112233445566778899aabb0800")
+        ip = (bytes.fromhex("45000030") + b"\x00" * 6 + b"\x40\x11" + b"\x00\x00"
+              + bytes([10, 0, 0, 1]) + bytes([10, 0, 0, 2]))
+        udp = struct.pack(">HHHH", 5000, 443, 28, 0)
+        payload = b"\xc0" + b"\x00" * 19
+        pkt = eth + ip + udp + payload
+        epb = block(6, struct.pack("<IIIII", 0, 0, 0, len(pkt), len(pkt)) + pkt
+                    + b"\x00" * ((4 - len(pkt) % 4) % 4))
+        secrets = block(0x0000000A, b"\x00" * 8 + b"TLS_KEY_LOG" + b"\x00" * 4)
+        path = os.path.join(tempfile.mkdtemp(), "secrets.pcapng")
+        with open(path, "wb") as fh:
+            fh.write(shb + idb + epb + secrets)
+        return path
+
+    def test_a_decryption_secrets_block_reconciles_and_is_named(self):
+        a = Analysis(self.build()).run()
+        stats = a.stats
+        self.assertEqual(stats.packets, 1)
+        self.assertEqual(stats.reconciliation_delta(), 0,
+                         "every byte of a file with an unknown block must still reconcile")
+        self.assertGreater(stats.unknown_block_bytes, 0)
+        self.assertTrue(any("0x0000000a" in reason for _offset, reason, _lost in stats.errors),
+                        "the skipped block must be named in the errors")
