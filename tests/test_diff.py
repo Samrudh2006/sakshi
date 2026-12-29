@@ -86,3 +86,24 @@ class DiffTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class DiffDoesNotAlignPacketsTests(unittest.TestCase):
+    """The page says sakshi diff compares what appeared and what went, and does not align
+    packets across the two files. That is a claim about the shape of the comparison, so it is
+    tested as one: the JSON carries findings, hosts and a common count, and nothing that pairs
+    a packet in one file with a packet in the other. Adding packet pairing would have to change
+    this list, and therefore the sentence on the page.
+    """
+
+    def test_the_diff_payload_has_no_packet_alignment(self):
+        out = os.path.join(tempfile.mkdtemp(), "d.json")
+        result = run("diff", MIXED, INJECTION, "--json", out)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        with open(out, encoding="utf-8") as fh:
+            payload = json.load(fh)
+        self.assertEqual(sorted(payload), ["after", "before", "common", "gone", "hosts", "new"],
+                         "the diff payload is findings, hosts and a count - not packet pairs")
+        self.assertNotIn("packets", payload)
+        self.assertNotIn("pairs", payload)
+        self.assertNotIn("aligned", payload)
