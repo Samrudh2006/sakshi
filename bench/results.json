@@ -7,7 +7,7 @@
       "bytes": 8433411,
       "file_bytes": 8596187,
       "format": "pcap (microsecond)",
-      "parse_seconds": 0.141,
+      "parse_seconds": 0.149,
       "reconciled_delta": 0,
       "classes": {
         "header": 548452,
@@ -18,6 +18,20 @@
       },
       "gap_bytes": 4,
       "gap_percent": 0.0,
+      "unread_by_protocol": {
+        "tls": {
+          "unread": 1,
+          "encrypted": 6931067
+        },
+        "framing": {
+          "unread": 1301,
+          "encrypted": 0
+        },
+        "unknown": {
+          "unread": 3,
+          "encrypted": 0
+        }
+      },
       "encrypted_percent": 82.186,
       "stream_gap_bytes": 0,
       "findings": [
@@ -103,7 +117,7 @@
       "bytes": 10919,
       "file_bytes": 13279,
       "format": "pcap (microsecond)",
-      "parse_seconds": 0.001,
+      "parse_seconds": 0.002,
       "reconciled_delta": 0,
       "classes": {
         "header": 7900,
@@ -114,6 +128,12 @@
       },
       "gap_bytes": 3019,
       "gap_percent": 27.649,
+      "unread_by_protocol": {
+        "framing": {
+          "unread": 3019,
+          "encrypted": 0
+        }
+      },
       "encrypted_percent": 0.0,
       "stream_gap_bytes": 0,
       "findings": [
@@ -138,7 +158,7 @@
       "bytes": 41012899,
       "file_bytes": 41833627,
       "format": "pcap (microsecond)",
-      "parse_seconds": 0.397,
+      "parse_seconds": 0.526,
       "reconciled_delta": 0,
       "classes": {
         "header": 2768688,
@@ -149,6 +169,16 @@
       },
       "gap_bytes": 0,
       "gap_percent": 0.0,
+      "unread_by_protocol": {
+        "tls": {
+          "unread": 0,
+          "encrypted": 38048346
+        },
+        "framing": {
+          "unread": 4441,
+          "encrypted": 0
+        }
+      },
       "encrypted_percent": 92.772,
       "stream_gap_bytes": 0,
       "findings": [
@@ -277,7 +307,7 @@
       "bytes": 29532696,
       "file_bytes": 30017024,
       "format": "pcap (microsecond)",
-      "parse_seconds": 0.267,
+      "parse_seconds": 0.344,
       "reconciled_delta": 0,
       "classes": {
         "header": 1631534,
@@ -288,6 +318,20 @@
       },
       "gap_bytes": 76750,
       "gap_percent": 0.26,
+      "unread_by_protocol": {
+        "tls": {
+          "unread": 0,
+          "encrypted": 21354060
+        },
+        "unknown": {
+          "unread": 75054,
+          "encrypted": 0
+        },
+        "framing": {
+          "unread": 1769,
+          "encrypted": 0
+        }
+      },
       "encrypted_percent": 72.307,
       "stream_gap_bytes": 0,
       "findings": [
@@ -362,7 +406,7 @@
       "bytes": 46983294,
       "file_bytes": 47616358,
       "format": "pcap (microsecond)",
-      "parse_seconds": 0.385,
+      "parse_seconds": 0.511,
       "reconciled_delta": 0,
       "classes": {
         "header": 2613098,
@@ -373,6 +417,20 @@
       },
       "gap_bytes": 4668,
       "gap_percent": 0.01,
+      "unread_by_protocol": {
+        "tls": {
+          "unread": 0,
+          "encrypted": 2772035
+        },
+        "framing": {
+          "unread": 2860,
+          "encrypted": 73755
+        },
+        "http": {
+          "unread": 4542,
+          "encrypted": 0
+        }
+      },
       "encrypted_percent": 6.057,
       "stream_gap_bytes": 27468,
       "findings": [
@@ -438,7 +496,7 @@
       "bytes": 49760570,
       "file_bytes": 50495538,
       "format": "pcap (microsecond)",
-      "parse_seconds": 0.497,
+      "parse_seconds": 0.584,
       "reconciled_delta": 0,
       "classes": {
         "header": 3076540,
@@ -449,6 +507,20 @@
       },
       "gap_bytes": 73673,
       "gap_percent": 0.148,
+      "unread_by_protocol": {
+        "tls": {
+          "unread": 0,
+          "encrypted": 4981978
+        },
+        "framing": {
+          "unread": 6008,
+          "encrypted": 73787
+        },
+        "http": {
+          "unread": 72629,
+          "encrypted": 0
+        }
+      },
       "encrypted_percent": 10.16,
       "stream_gap_bytes": 0,
       "findings": [
@@ -531,7 +603,7 @@
       "bytes": 173358,
       "file_bytes": 176614,
       "format": "pcap (microsecond)",
-      "parse_seconds": 0.002,
+      "parse_seconds": 0.003,
       "reconciled_delta": 0,
       "classes": {
         "header": 8152,
@@ -542,6 +614,16 @@
       },
       "gap_bytes": 361,
       "gap_percent": 0.208,
+      "unread_by_protocol": {
+        "framing": {
+          "unread": 492,
+          "encrypted": 0
+        },
+        "http": {
+          "unread": 361,
+          "encrypted": 0
+        }
+      },
       "encrypted_percent": 0.0,
       "stream_gap_bytes": 0,
       "findings": [
@@ -577,6 +659,16 @@
       },
       "gap_bytes": 31162,
       "gap_percent": 43.481,
+      "unread_by_protocol": {
+        "http": {
+          "unread": 31162,
+          "encrypted": 0
+        },
+        "framing": {
+          "unread": 252,
+          "encrypted": 0
+        }
+      },
       "encrypted_percent": 0.0,
       "stream_gap_bytes": 6400,
       "findings": [
@@ -606,6 +698,12 @@
     "domains_surfaced": 33,
     "ips_observable": 5,
     "ips_surfaced": 5
+  },
+  "environment": {
+    "python": "3.10.12",
+    "platform": "Linux-7.3.4-x86_64-with-glibc2.35",
+    "cpu_model": "Intel(R) Xeon(R) 6975P-C",
+    "cpu_count": 1
   },
   "captures_dir": "/tmp/captures",
   "missing": []

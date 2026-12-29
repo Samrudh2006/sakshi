@@ -172,15 +172,25 @@ Totals: **10 true positive, 0 false positive, 3 undetermined** across six malwar
 
 ## 5. Speed
 
+These times come from `bench/results.json`, which is written by
+`bench/measure.py` and verified - not written - by the nightly job: the job
+re-measures and fails on drift, but it does not commit the file back. So the
+committed result can only get older between manual regenerations, and anyone
+re-running the measurement on a different machine will see different parse
+times for identical bytes. The `environment` block in `bench/results.json`
+records the machine that produced the committed figures; compare it before
+concluding that a disagreement is drift.
+
+
 | capture | captured bytes | parse time | throughput |
 | --- | ---: | ---: | ---: |
-| `2026-08-10-traffic.pcap` | 8,433,411 | 0.14s | 59.8 MB/s |
-| `2026-09-08-XWorm-post-infection-traffic.pcap` | 10,919 | 0.00s | 10.9 MB/s |
-| `2026-11-13-CleaFake-pushes-ACR-Amatera-Stealer-on-Windows.pcap` | 41,012,899 | 0.40s | 103.3 MB/s |
-| `2026-11-16-Unidentified-ClickFix-pushes-NetSupport-RAT.pcap` | 29,532,696 | 0.27s | 110.6 MB/s |
-| `2026-12-01-DowntheDRAIN-infostealer-from-Macfinger-ClickFix-campaign.pcap` | 46,983,294 | 0.39s | 122.0 MB/s |
-| `2026-12-10-Macfinger-ClickFix-sends-DowntheDRAIN-infostealer.pcap` | 49,760,570 | 0.50s | 100.1 MB/s |
-| `hao123-com_packet-injection.pcap` | 173,358 | 0.00s | 86.7 MB/s |
+| `2026-08-10-traffic.pcap` | 8,433,411 | 0.15s | 56.6 MB/s |
+| `2026-09-08-XWorm-post-infection-traffic.pcap` | 10,919 | 0.00s | 5.5 MB/s |
+| `2026-11-13-CleaFake-pushes-ACR-Amatera-Stealer-on-Windows.pcap` | 41,012,899 | 0.53s | 78.0 MB/s |
+| `2026-11-16-Unidentified-ClickFix-pushes-NetSupport-RAT.pcap` | 29,532,696 | 0.34s | 85.9 MB/s |
+| `2026-12-01-DowntheDRAIN-infostealer-from-Macfinger-ClickFix-campaign.pcap` | 46,983,294 | 0.51s | 91.9 MB/s |
+| `2026-12-10-Macfinger-ClickFix-sends-DowntheDRAIN-infostealer.pcap` | 49,760,570 | 0.58s | 85.2 MB/s |
+| `hao123-com_packet-injection.pcap` | 173,358 | 0.00s | 57.8 MB/s |
 | `id1-cn_packet-injection.pcap` | 71,668 | 0.00s | 35.8 MB/s |
 
 Measured on one core of the machine that ran the benchmark. The rate follows the protocol mix, not the file size alone.
