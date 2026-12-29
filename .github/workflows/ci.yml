@@ -99,3 +99,8 @@ jobs:
         run: python3 bench/render_measurements.py --check
       - name: every published figure still matches the file that owns it
         run: python3 scripts/render_figures.py --check
+      - name: the README's numbers, the SVG's numbers, and the staged blobs
+        run: |
+          python3 scripts/check_readme_numbers.py --repo .
+          python3 scripts/check_svg_claims.py --repo .
+          python3 scripts/check_staged.py --intends-all
