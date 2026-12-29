@@ -549,6 +549,8 @@ nav .src{position:static;top:auto;right:auto;width:auto;border-top:0;margin:0;
         <h2>What it reads, and what it refuses to guess.</h2>
         <p>Formats: pcap (microsecond and nanosecond, both endiannesses) and pcapng (EPB, SPB, multiple interfaces). Link types: Ethernet, VLAN/QinQ, Linux cooked v1/v2, BSD loopback, raw IP. Network: IPv4 with fragment reassembly, IPv6 with extension headers, GRE, ESP. Transport: TCP with stream reassembly and gap tracking, UDP, ICMP/ICMPv6.</p>
       </div>
+    
+    </div>
     <div class="wide-only">
 <svg class="chart" viewBox="0 0 1100 330" role="img" aria-label="Byte classes per malware and benign capture, from bench/results.json">
 <text x="0" y="16" class="ct">Where each measured capture's bytes went</text>
@@ -584,7 +586,7 @@ nav .src{position:static;top:auto;right:auto;width:auto;border-top:0;margin:0;
 <rect x="1000.1" y="164" width="44.4" height="16" fill="var(--indigo)"><title>2026-12-01-DowntheDRAIN-in: header 5.6%</title></rect>
 <text x="1048.5" y="176" class="co">5.6%</text>
 <rect x="1044.5" y="164" width="48.3" height="16" fill="#8fa0a6"><title>2026-12-01-DowntheDRAIN-in: encrypted 6.1%</title></rect>
-<text x="1096.8" y="176" class="co">6.1%</text>
+<text x="1064" y="176" class="co">6.1%</text>
 <text x="4" y="207" class="cl">2026-12-10-Macfinger-Click</text>
 <rect x="300.0" y="194" width="661.3" height="16" fill="var(--accent)"><title>2026-12-10-Macfinger-Click: inspected 83.5%</title></rect>
 <text x="306.0" y="206" class="cv">83.5%</text>
@@ -597,7 +599,7 @@ nav .src{position:static;top:auto;right:auto;width:auto;border-top:0;margin:0;
 <rect x="300.0" y="224" width="750.8" height="16" fill="var(--accent)"><title>hao123-com_packet-injectio: inspected 94.8%</title></rect>
 <text x="306.0" y="236" class="cv">94.8%</text>
 <rect x="1050.8" y="224" width="37.2" height="16" fill="var(--indigo)"><title>hao123-com_packet-injectio: header 4.7%</title></rect>
-<text x="1092.0" y="236" class="co">4.7%</text>
+<text x="1060" y="236" class="co">4.7%</text>
 <rect x="1088.0" y="224" width="4.0" height="16" fill="var(--state)"><title>hao123-com_packet-injectio: unread 0.5%</title></rect>
 <text x="4" y="267" class="cl">id1-cn_packet-injection.pc</text>
 <rect x="300.0" y="254" width="368.3" height="16" fill="var(--accent)"><title>id1-cn_packet-injection.pc: inspected 46.5%</title></rect>
@@ -677,8 +679,7 @@ nav .src{position:static;top:auto;right:auto;width:auto;border-top:0;margin:0;
 <rect x="276" y="-9" width="10" height="10" fill="var(--state)"/><text x="290" y="0" class="cv">unread</text>
 </g></svg>
 </div>
-    </div>
-    <div class="area">
+<div class="area">
       <div><h3>Accounting</h3><p>Every byte classified and reconciled, with the delta printed.</p></div>
       <div><h3>Flows</h3><p>Conversations, top talkers by bytes, protocol mix, durations.</p></div>
       <div><h3>DNS</h3><p>Questions, answers, rcodes, DGA-like scoring with the features that fired, tunnelling shape, NXDOMAIN bursts.</p></div>
@@ -710,7 +711,9 @@ nav .src{position:static;top:auto;right:auto;width:auto;border-top:0;margin:0;
         <h2>Seven things it does, and the number each one produces.</h2>
         <p>Every figure is read from <span class="mono">bench/results.json</span>, the file the nightly job re-measures.</p>
       </div>
-<!--mechchart:start-->
+
+    </div>
+    <!--mechchart:start-->
 <div class="wide-only">
 <svg class="chart" viewBox="0 0 1100 326" role="img" aria-label="Where the 21 findings come from">
 <text x="0" y="16" class="ct">Where the 21 findings come from</text>
@@ -808,7 +811,6 @@ nav .src{position:static;top:auto;right:auto;width:auto;border-top:0;margin:0;
 </svg>
 </div>
 <!--mechchart:end-->
-    </div>
     <div class="mech-hud" id="mech-hud">
       <span class="stage">stage <b id="hud-stage">1</b> / 7</span>
       <span class="seg" aria-hidden="true"><i class="on"></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
@@ -907,7 +909,7 @@ nav .src{position:static;top:auto;right:auto;width:auto;border-top:0;margin:0;
   <p>sakshi 0.1.0 &middot; MIT &middot; Python 3.8+ &middot; standard library only</p>
   <p><a href="https://github.com/Samrudh2006/sakshi">github.com/Samrudh2006/sakshi</a> &middot; corpus credit: malware-traffic-analysis.net and Netresec</p>
   <p><a href="privacy.html">Privacy</a> &middot; <a href="terms.html">Terms</a> &middot; <a href="sitemap.xml">Sitemap</a></p>
-  <p class="build" style="font:400 11.5px var(--mono);color:var(--muted)"><!--build:start-->page build <a href="https://github.com/Samrudh2006/sakshi/commit/a57ba91b4f1f0bd33e0651355ce7017585f95612">main@a57ba91</a> &middot; content <span class="mono">6b0654fd9200</span><!--build:end--></p>
+  <p class="build" style="font:400 11.5px var(--mono);color:var(--muted)"><!--build:start-->page build <a href="https://github.com/Samrudh2006/sakshi/commit/fff75fbe717e211745447c6fc20d8c20184f1d2c">main@fff75fb</a> &middot; content <span class="mono">fa7e25f7e3cc</span><!--build:end--></p>
 </div></footer>
 <script>
 (function(){
