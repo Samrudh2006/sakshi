@@ -66,6 +66,20 @@ def main():
             print("FAIL docs/console.html fetches something other than an engine module: %r"
                   % call[:40])
             failures += 1
+    # the stated ceiling and the code's own limit must be the same number
+    limit = re.search(r"var limit = (\d+) \* 1024 \* 1024;", page)
+    if not limit:
+        print("FAIL docs/console.html has no size limit")
+        failures += 1
+    else:
+        stated = re.search(r"refuses anything over (\d+) MB", page)
+        if not stated:
+            print("FAIL docs/console.html states no ceiling while enforcing %s MB" % limit.group(1))
+            failures += 1
+        elif stated.group(1) != limit.group(1):
+            print("FAIL the page says it refuses over %s MB; the code refuses over %s MB"
+                  % (stated.group(1), limit.group(1)))
+            failures += 1
     if './engine/' not in page:
         print("FAIL the console does not load its analyser from ./engine/")
         failures += 1
