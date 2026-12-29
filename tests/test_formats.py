@@ -156,6 +156,58 @@ class QuicStaysOpaqueTests(unittest.TestCase):
             fh.write(pcap(eth + ip + udp + quic))
         return path
 
+    def udp(self, payload):
+        import struct
+        import tempfile
+
+        def pcap(pkt):
+            header = bytes.fromhex("d4c3b2a1020004000000000000000000ffff000001000000")
+            return header + struct.pack("<IIII", 0, 0, len(pkt), len(pkt)) + pkt
+
+        eth = bytes.fromhex("00112233445566778899aabb0800")
+        udp = struct.pack(">HHHH", 40000, 443, 8 + len(payload), 0)
+        total = 20 + len(udp) + len(payload)
+        ip = (b"\x45\x00" + struct.pack(">H", total) + b"\x00\x00\x00\x00\x40\x11\x00\x00"
+              + bytes([10, 0, 0, 1]) + bytes([10, 0, 0, 2]))
+        path = os.path.join(tempfile.mkdtemp(), "udp.pcap")
+        with open(path, "wb") as fh:
+            fh.write(pcap(eth + ip + udp + payload))
+        return path
+
+    def classes_for(self, payload):
+        a = Analysis(self.udp(payload)).run()
+        return a, a.ledger.to_dict(a.stats.packet_bytes)["classes"]
+
+    def test_cleartext_text_on_udp_443_is_not_called_encrypted(self):
+        """The old sniff was "first byte has 0x40 set", which every ASCII byte from '@' up
+        satisfies - so a plain text payload on UDP/443 was counted encrypted and named QUIC."""
+        payload = b"GET / HTTP/1.1\r\nHost: example\r\n\r\n"
+        a, classes = self.classes_for(payload)
+        self.assertEqual(classes["encrypted"]["bytes"], 0,
+                         "text on 443 must not be counted as encrypted QUIC")
+        self.assertEqual(classes["unread"]["bytes"], len(payload))
+        self.assertFalse([s for s in a.tls if s.get("kind") == "quic"])
+
+    def test_quic_versions_1_and_2_are_recognised(self):
+        for version in (b"\x00\x00\x00\x01", b"\x6b\x33\x43\xcf"):
+            with self.subTest(version=version.hex()):
+                payload = b"\xc3" + version + b"\x08" + b"\x00" * 8 + b"\x00\x04\x00" + b"\x00" * 1183
+                a, classes = self.classes_for(payload)
+                self.assertEqual(classes["encrypted"]["bytes"], 1200)
+                self.assertTrue([s for s in a.tls if s.get("kind") == "quic"])
+
+    def test_a_long_header_with_an_unknown_version_is_not_quic(self):
+        payload = b"\xc1\x12\x34\x56\x78\x08" + b"\x00" * 8 + b"\x00\x04\x00" + b"\x00" * 1183
+        _a, classes = self.classes_for(payload)
+        self.assertEqual(classes["encrypted"]["bytes"], 0)
+        self.assertEqual(classes["unread"]["bytes"], 1200)
+
+    def test_a_binary_short_header_is_still_quic(self):
+        payload = b"\x41" + b"\x3c\x9a\x11\x22\x33\x44\x55\x66" + b"\x00" * 40
+        a, classes = self.classes_for(payload)
+        self.assertEqual(classes["encrypted"]["bytes"], 49)
+        self.assertTrue([s for s in a.tls if s.get("kind") == "quic"])
+
     def test_a_quic_initial_is_encrypted_not_unread(self):
         a = Analysis(self.build()).run()
         classes = a.ledger.to_dict(a.stats.packet_bytes)["classes"]

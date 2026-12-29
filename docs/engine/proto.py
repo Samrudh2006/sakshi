@@ -612,13 +612,43 @@ def looks_like_ssh(buf):
     return bytes(buf[:4]) == b"SSH-"
 
 
+# QUIC versions this reads as QUIC, plus the greasing pattern (0x?a?a?a?a) that
+# drafts and implementations use to keep middleboxes honest.
+QUIC_VERSIONS = {0x00000001, 0x6B3343CF, 0xFF00001D, 0xFF00001C, 0xFF00001B}
+
+
+def _greased_version(version):
+    return (version & 0x0F0F0F0F) == 0x0A0A0A0A
+
+
+def _looks_like_text(buf, limit=24):
+    head = bytes(buf[:limit])
+    if not head:
+        return False
+    printable = sum(1 for b in head if 32 <= b < 127 or b in (9, 10, 13))
+    return printable >= len(head) - 1
+
+
 def looks_like_quic(buf, sport, dport):
+    """QUIC on 443, decided by the header rather than by one bit.
+
+    The old test was "the first byte has 0x40 or 0x80 set", and 0x40 is set for every
+    ASCII byte from '@' to DEL - so a plain text payload on UDP/443 ("GET / HTTP/1.1")
+    was counted as encrypted and named QUIC, which hides cleartext in the one column the
+    page promises never hides anything. A long header carries a version to check; a short
+    header does not, so it is refused when the bytes read as text.
+    """
     if 443 not in (sport, dport):
         return False
     if len(buf) < 7:
         return False
     flags = buf[0]
-    return bool(flags & 0x40) or bool(flags & 0x80)
+    if flags & 0x80:                                  # long header: version follows
+        version = int.from_bytes(bytes(buf[1:5]), "big")
+        return version in QUIC_VERSIONS or _greased_version(version)
+    if flags & 0x40:                                  # short header: no version field
+        return not _looks_like_text(buf)
+    return False
 
 
 # --- Modbus/TCP -------------------------------------------------------------
