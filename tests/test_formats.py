@@ -261,3 +261,40 @@ class CleartextOnATlsPortTests(unittest.TestCase):
         a = Analysis(self.capture(hello, 443)).run()
         self.assertEqual(len(a.http), 0)
         self.assertTrue([s for s in a.tls if s.get("kind") == "tls"])
+
+
+class SshOnAnyPortTests(unittest.TestCase):
+    """An SSH banner on 443 is SSH, not a TLS stream that failed to parse.
+
+    Same fault as cleartext HTTP on 443: the port was checked before the signature, so an SSH
+    session moved onto 443 - a real way to get out through a firewall - landed in the unread
+    column. A banner that starts with SSH- is not ambiguous.
+    """
+
+    def capture(self, payload, dport):
+        import struct
+        import tempfile
+
+        def pcap(pkt):
+            header = bytes.fromhex("d4c3b2a1020004000000000000000000ffff000001000000")
+            return header + struct.pack("<IIII", 0, 0, len(pkt), len(pkt)) + pkt
+
+        eth = bytes.fromhex("00112233445566778899aabb0800")
+        tcp = struct.pack(">HHIIHHHH", 40000, dport, 1, 0, 0x5018, 65535, 0, 0)
+        total = 20 + len(tcp) + len(payload)
+        ip = (b"\x45\x00" + struct.pack(">H", total) + b"\x00\x00\x00\x00\x40\x06\x00\x00"
+              + bytes([10, 0, 0, 1]) + bytes([10, 0, 0, 2]))
+        path = os.path.join(tempfile.mkdtemp(), "ssh.pcap")
+        with open(path, "wb") as fh:
+            fh.write(pcap(eth + ip + tcp + payload))
+        return path
+
+    def test_an_ssh_banner_on_443_is_read(self):
+        banner = b"SSH-2.0-OpenSSH_9.6\r\n"
+        for port in (22, 443, 2222):
+            with self.subTest(port=port):
+                a = Analysis(self.capture(banner, port)).run()
+                classes = a.ledger.to_dict(a.stats.packet_bytes)["classes"]
+                self.assertEqual(classes["unread"]["bytes"], 0,
+                                 "an SSH banner on %d must be read, not left unread" % port)
+                self.assertEqual(classes["inspected"]["bytes"], len(banner))

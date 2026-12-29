@@ -157,13 +157,13 @@ class Analysis(object):
         # server, a tunnel) and reading the port first left those bytes unread with no parser.
         elif proto.looks_like_http(client_buf) or proto.looks_like_http(server_buf):
             app = "http"
+        elif proto.looks_like_ssh(client_buf) or proto.looks_like_ssh(server_buf):
+            app = "ssh"
         elif (proto.looks_like_tls(client_buf) or proto.looks_like_tls(server_buf)
               or sport in TLS_PORTS or dport in TLS_PORTS):
             app = "tls"
         elif sport in HTTP_PORTS or dport in HTTP_PORTS:
             app = "http"
-        elif proto.looks_like_ssh(client_buf) or proto.looks_like_ssh(server_buf):
-            app = "ssh"
         elif 502 in (sport, dport) or proto.looks_like_modbus(client_buf, server_buf):
             app = "modbus"
         elif 102 in (sport, dport) or proto.looks_like_s7comm(client_buf, server_buf):
