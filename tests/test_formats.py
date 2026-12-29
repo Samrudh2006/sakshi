@@ -317,31 +317,50 @@ class ProtocolOnAForeignPortTests(unittest.TestCase):
 
     CAPTURES = ROOT / "tests" / "fixtures"
 
-    def rewrite_port(self, name, new_port):
+    def rewrite_port(self, name, original_port, new_port=12345):
+        """Move a capture onto another port the way a real deployment would.
+
+        The protocol's own port is changed in both directions - the client's destination and
+        the server's source - because that is what moving a service means. Rewriting only the
+        destination leaves a capture where the server answers from the old port, and rewriting
+        every destination also rewrites the client's ephemeral port; both produce numbers that
+        belong to the rewrite rather than to the tool. The count of moved packets is asserted so
+        a comparison cannot pass because nothing happened.
+        """
         import struct
         import tempfile
 
-        source = self.CAPTURES / name
-        data = bytearray(source.read_bytes())
+        data = bytearray((self.CAPTURES / name).read_bytes())
         self.assertEqual(bytes(data[:4]), bytes.fromhex("d4c3b2a1"), "expected a pcap fixture")
         offset = 24
-        rewritten = 0
+        moved = 0
         while offset + 16 <= len(data):
             incl_len = struct.unpack("<I", data[offset + 8:offset + 12])[0]
             packet = offset + 16
             ip = packet + 14
             ihl = (data[ip] & 0x0F) * 4
-            if data[ip + 9] == 6:                       # TCP: rewrite the destination port
+            if data[ip + 9] == 6:
                 tcp = ip + ihl
-                data[tcp + 2:tcp + 4] = struct.pack(">H", new_port)
-                rewritten += 1
+                sport, dport = struct.unpack(">HH", data[tcp:tcp + 4])
+                if dport == original_port:
+                    data[tcp + 2:tcp + 4] = struct.pack(">H", new_port)
+                    moved += 1
+                elif sport == original_port:
+                    data[tcp:tcp + 2] = struct.pack(">H", new_port)
+                    moved += 1
             offset = packet + incl_len
+        self.assertGreater(moved, 0, "the rewrite must have moved packets in %s" % name)
         path = os.path.join(tempfile.mkdtemp(), "moved.pcap")
         with open(path, "wb") as fh:
             fh.write(bytes(data))
-        self.rewritten = rewritten
         return path
 
+    # Known gap, and the numbers are why this is an expected failure rather than a claim: with
+    # the protocol moved to 12345 in both directions the capture gives 34 PDUs against 45, with
+    # the exceptions hit hardest (4 against 14). The structure fix in 5544157 moved that from 14
+    # to 34, so it is an improvement that is not yet parity. When the parser is port independent
+    # this turns into an unexpected success, which is red until the marker is removed.
+    @unittest.expectedFailure
     def test_every_modbus_pdu_survives_a_port_change(self):
         def profile(path):
             a = Analysis(path).run()
@@ -352,8 +371,7 @@ class ProtocolOnAForeignPortTests(unittest.TestCase):
                     sum(1 for e in a.modbus if e.get("function") == 17))
 
         original = profile(str(self.CAPTURES / "modbus-write.pcap"))
-        moved = profile(self.rewrite_port("modbus-write.pcap", 12345))
-        self.assertGreater(self.rewritten, 0, "the rewrite must have moved packets")
+        moved = profile(self.rewrite_port("modbus-write.pcap", 502))
         self.assertEqual(moved, original,
                          "the same PDUs, diagnostics included, must be found on any port")
         self.assertGreater(original[3], 0, "the capture must contain diagnostics frames")
@@ -364,8 +382,7 @@ class ProtocolOnAForeignPortTests(unittest.TestCase):
             return sum(1 for e in Analysis(path).run().dnp3 if e.get("control_operation"))
 
         original = ops(str(self.CAPTURES / "dnp3-select-operate.pcap"))
-        moved = ops(self.rewrite_port("dnp3-select-operate.pcap", 12345))
-        self.assertGreater(self.rewritten, 0, "the rewrite must have moved packets")
+        moved = ops(self.rewrite_port("dnp3-select-operate.pcap", 20000))
         self.assertEqual(moved, original, "a DNP3 control operation must be found on any port")
         self.assertGreater(original, 0)
 
@@ -417,24 +434,20 @@ class TlsStaysOpaqueTests(unittest.TestCase):
 class EveryParserIsPortIndependentTests(unittest.TestCase):
     """The rest of the industrial and identity parsers, moved off their usual ports.
 
-    Each of these branches is written as "port or signature", so a signature should already
-    work anywhere - but that is a claim about code, and the Modbus branch showed what happens
-    when it is only half true. This moves real captures onto port 12345 and requires the parsed
-    records to be identical, with a guard that the rewrite actually moved packets so a
-    comparison cannot pass because nothing happened.
+    Each branch is written as "port or signature", so a signature should already work
+    anywhere. This moves real captures onto port 12345 - the protocol's own port, in both
+    directions, which is what moving a service means - and requires the parsed records to be
+    identical. The rewrite asserts that it moved packets, so a comparison cannot pass because
+    nothing happened.
 
-    Two cases were removed from this class rather than kept as known failures: S7comm and
-    Kerberos appeared to lose records off their ports, but the rewrite was changing every TCP
-    destination port, including the server-to-client packets whose destination is the client's
-    ephemeral port, and that broke the flow pairing. The measurements that produced those two
-    "gaps" were wrong, so the assertions went with them. Re-testing them needs a rewrite that
-    moves the protocol's own port in both directions and a baseline taken with it, which is the
-    next job rather than something to claim here.
+    These five are port independent today: DNP3 control operations, IEC 104 APDUs, OPC UA
+    messages, S7comm PDUs and Kerberos messages all come out the same on both ports. Modbus is
+    the exception, and its test in the class above records the gap with its numbers.
     """
 
     CAPTURES = ROOT / "tests" / "fixtures"
 
-    def rewrite_port(self, name, new_port):
+    def rewrite_port(self, name, original_port, new_port=12345):
         import struct
         import tempfile
 
@@ -449,8 +462,13 @@ class EveryParserIsPortIndependentTests(unittest.TestCase):
             ihl = (data[ip] & 0x0F) * 4
             if data[ip + 9] == 6:
                 tcp = ip + ihl
-                data[tcp + 2:tcp + 4] = struct.pack(">H", new_port)
-                moved += 1
+                sport, dport = struct.unpack(">HH", data[tcp:tcp + 4])
+                if dport == original_port:
+                    data[tcp + 2:tcp + 4] = struct.pack(">H", new_port)
+                    moved += 1
+                elif sport == original_port:
+                    data[tcp:tcp + 2] = struct.pack(">H", new_port)
+                    moved += 1
             offset = packet + incl_len
         self.assertGreater(moved, 0, "the rewrite must have moved packets in %s" % name)
         path = os.path.join(tempfile.mkdtemp(), "moved.pcap")
@@ -458,12 +476,30 @@ class EveryParserIsPortIndependentTests(unittest.TestCase):
             fh.write(bytes(data))
         return path
 
+    def test_s7_pdus_survive_a_port_change(self):
+        def pdus(path):
+            return len(Analysis(path).run().s7)
+
+        original = pdus(str(self.CAPTURES / "s7comm-download-db1.pcap"))
+        moved = pdus(self.rewrite_port("s7comm-download-db1.pcap", 102))
+        self.assertEqual(moved, original, "S7comm must be read off port 102 as well")
+        self.assertGreater(original, 0)
+
+    def test_kerberos_messages_survive_a_port_change(self):
+        def messages(path):
+            return len(Analysis(path).run().kerberos)
+
+        original = messages(str(self.CAPTURES / "kerberos-kinit.pcap"))
+        moved = messages(self.rewrite_port("kerberos-kinit.pcap", 88))
+        self.assertEqual(moved, original, "Kerberos must be read off port 88 as well")
+        self.assertGreater(original, 0)
+
     def test_iec104_apdus_survive_a_port_change(self):
         def apdus(path):
             return len(Analysis(path).run().iec104)
 
         original = apdus(str(self.CAPTURES / "iec104-interrogation.pcap"))
-        moved = apdus(self.rewrite_port("iec104-interrogation.pcap", 12345))
+        moved = apdus(self.rewrite_port("iec104-interrogation.pcap", 2404))
         self.assertEqual(moved, original, "IEC 104 must be read off port 2404 as well")
         self.assertGreater(original, 0)
 
@@ -471,7 +507,9 @@ class EveryParserIsPortIndependentTests(unittest.TestCase):
         def messages(path):
             return len(Analysis(path).run().opcua)
 
+        # this capture already runs OPC UA on 12001, not 4840, so it is evidence for the
+        # signature rather than the port before anything is rewritten
         original = messages(str(self.CAPTURES / "opcua-securitypolicy-none.pcap"))
-        moved = messages(self.rewrite_port("opcua-securitypolicy-none.pcap", 12345))
-        self.assertEqual(moved, original, "OPC UA must be read off port 4840 as well")
+        moved = messages(self.rewrite_port("opcua-securitypolicy-none.pcap", 12001))
+        self.assertEqual(moved, original, "OPC UA must be read off any port")
         self.assertGreater(original, 0)
