@@ -125,6 +125,11 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
   .tscroll.wrap td{overflow-wrap:anywhere}
   .tscroll.fit table{table-layout:fixed;width:100%}
   .tscroll.fit td,.tscroll.fit th{white-space:normal;overflow-wrap:anywhere}
+  .protocol-table table{min-width:0}
+  .protocol-table th:nth-child(2),.protocol-table td:nth-child(2),
+  .protocol-table th:nth-child(5),.protocol-table td:nth-child(5),
+  .protocol-table th:nth-child(7),.protocol-table td:nth-child(7){display:none}
+  .protocol-table td,.protocol-table th{white-space:normal;overflow-wrap:anywhere}
   .tscroll.fit th:nth-child(1){width:31%}
   .tscroll.fit th:nth-child(2){width:27%}
   .tscroll.fit th:nth-child(3){width:42%}
@@ -707,6 +712,35 @@ nav .src{position:static;top:auto;right:auto;width:auto;border-top:0;margin:0;
       <div><h3>Export</h3><p><span class="mono">sakshi export --format conn</span> writes Zeek's conn.log columns as TSV, one row per flow, with a uid that is the same on every run so two exports can be diffed and a row cited back to a packet. A column this scanner did not measure, such as bytes per direction, is written as <span class="mono">-</span>, Zeek's own way of saying unknown, rather than a zero that would read as a measurement.</p></div>
       <div><h3>Evidence</h3><p>Every finding carries packet numbers, stream keys, hashes or byte offsets.</p></div>
     </div>
+    <!-- protocol-table:start -->
+      <div class="tscroll wrap protocol-table">
+      <table>
+        <caption>Measured on the captures in this repository. Each row is one file; the percentages are of that file's captured bytes.</caption>
+        <thead><tr><th>Protocol</th><th>Capture</th><th>Packets</th><th>Inspected</th><th>Unread</th><th>Findings</th><th>Read</th></tr></thead>
+        <tbody>
+          <tr><td>Modbus/TCP</td><td class="mono">modbus-write.pcap</td><td>118</td><td>6.36%</td><td>15.61%</td><td>3 (1 high)</td><td>45 PDUs, 6 writes</td></tr>
+          <tr><td>S7comm</td><td class="mono">s7comm-download-db1.pcap</td><td>93</td><td>36.41%</td><td>0.20%</td><td>3 (2 high)</td><td>78 PDUs, 5 downloads</td></tr>
+          <tr><td>IEC 60870-5-104</td><td class="mono">iec104-interrogation.pcap</td><td>105</td><td>31.75%</td><td>0.81%</td><td>3 (1 high)</td><td>115 APDUs, 14 commands</td></tr>
+          <tr><td>DNP3</td><td class="mono">dnp3-select-operate.pcap</td><td>12</td><td>9.72%</td><td>0.28%</td><td>2 (1 high)</td><td>2 frames, 2 control ops</td></tr>
+          <tr><td>DNP3</td><td class="mono">dnp3-write.pcap</td><td>8</td><td>5.46%</td><td>0.22%</td><td>2 (0 high)</td><td>1 frame</td></tr>
+          <tr><td>DNP3</td><td class="mono">dnp3-read.pcap</td><td>8</td><td>3.99%</td><td>0.22%</td><td>1 (0 high)</td><td>1 frame</td></tr>
+          <tr><td>BACnet/IP</td><td class="mono">bacnet-array-elements.pcap</td><td>40</td><td>37.20%</td><td>0.00%</td><td>1 (0 high)</td><td>40 datagrams</td></tr>
+          <tr><td>BACnet/IP</td><td class="mono">bacnet-ip-mstp-mix.pcap</td><td>2411</td><td>2.39%</td><td>52.59%</td><td>1 (0 high)</td><td>72 datagrams</td></tr>
+          <tr><td>OPC UA</td><td class="mono">opcua-securitypolicy-none.pcap</td><td>90</td><td>86.73%</td><td>0.00%</td><td>3 (1 high)</td><td>24 messages, 4 channels, 4 None-policy channels</td></tr>
+          <tr><td>Kerberos</td><td class="mono">kerberos-kinit.pcap</td><td>229</td><td>88.12%</td><td>0.00%</td><td>5 (0 high)</td><td>188 requests, 11 principals, 43 errors</td></tr>
+          <tr><td>Kerberos</td><td class="mono">kerberos-tgs.pcap</td><td>2</td><td>93.96%</td><td>0.00%</td><td>3 (0 high)</td><td>2 requests</td></tr>
+          <tr><td>Kerberos</td><td class="mono">kerberos-preauth-error.pcap</td><td>1</td><td>34.38%</td><td>0.00%</td><td>1 (0 high)</td><td>1 request, 1 error</td></tr>
+          <tr><td>RDP</td><td class="mono">rdp-to-tls.pcap</td><td>658</td><td>0.11%</td><td>0.15%</td><td>2 (0 high)</td><td>2 requests, 1 account offered</td></tr>
+          <tr><td>RDP</td><td class="mono">rdp-standard-security.pcap</td><td>15</td><td>69.07%</td><td>0.63%</td><td>3 (1 high)</td><td>1 request, 1 account offered, 2 standard-security</td></tr>
+          <tr><td>RDP</td><td class="mono">rdp-downgrade.pcap</td><td>542</td><td>21.49%</td><td>56.58%</td><td>4 (1 high)</td><td>2 requests, 1 account offered, 2 standard-security</td></tr>
+          <tr><td>SMB</td><td class="mono">smb2-session.pcap</td><td>1178</td><td>95.98%</td><td>0.00%</td><td>4 (1 high)</td><td>98 messages, 2 shares</td></tr>
+          <tr><td>SMB</td><td class="mono">smb2-file-copy.pcap</td><td>979</td><td>71.02%</td><td>0.00%</td><td>3 (0 high)</td><td>814 messages, 2 shares</td></tr>
+          <tr><td>SMB</td><td class="mono">smb2-ntlm-auth.pcap</td><td>27</td><td>62.22%</td><td>0.00%</td><td>3 (0 high)</td><td>19 messages, 1 share</td></tr>
+        </tbody>
+      </table>
+      </div>
+      <p class="src"><b>measured</b>every row is re-scanned from <span class="mono">tests/fixtures/</span> by <span class="mono">bench/render_protocol_table.py</span>, which writes this table and fails with <span class="mono">--check</span> when the page and the scan disagree. Every file reconciles to the byte.</p>
+<!-- protocol-table:end -->
       <p class="src"><b>method</b>docs/METHOD.md, the parser's own format table, eval/modbus-write.json for the Modbus numbers and eval/s7comm-download.json for the S7 numbers (real captures, scanned by the shipped code)</p>
   </section>
 
@@ -917,7 +951,7 @@ nav .src{position:static;top:auto;right:auto;width:auto;border-top:0;margin:0;
   <p>sakshi 0.1.0 &middot; MIT &middot; Python 3.8+ &middot; standard library only</p>
   <p><a href="https://github.com/Samrudh2006/sakshi">github.com/Samrudh2006/sakshi</a> &middot; corpus credit: malware-traffic-analysis.net and Netresec</p>
   <p><a href="privacy.html">Privacy</a> &middot; <a href="terms.html">Terms</a> &middot; <a href="sitemap.xml">Sitemap</a></p>
-  <p class="build"><!--build:start-->page build <a href="https://github.com/Samrudh2006/sakshi/commit/60f6b17b49e66dbf0229c08aad61113204af34bc">main@60f6b17</a> &middot; content <span class="mono">63e0f8c4baac</span><!--build:end--></p>
+  <p class="build"><!--build:start-->page build <a href="https://github.com/Samrudh2006/sakshi/commit/0349ccf335619b1c1768af667e8c6af49073baf9">main@0349ccf</a> &middot; content <span class="mono">17d1c2a942bd</span><!--build:end--></p>
 </div></footer>
 <script>
 (function(){
