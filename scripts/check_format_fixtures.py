@@ -43,7 +43,15 @@ def main():
             print(f"FAIL {f}")
         print("run python3 bench/make_format_fixtures.py")
         return 1
-    print(f"format fixtures match the generator: {len(fresh)} files, byte for byte")
+    page = (ROOT / "docs" / "index.html").read_text(encoding="utf-8")
+    claim = f"{len(fresh)} fixture captures"
+    if claim not in page:
+        failures.append(f"the page does not state {claim!r} where it claims the formats")
+        for f in failures:
+            print(f"FAIL {f}")
+        return 1
+    print(f"format fixtures match the generator: {len(fresh)} files, byte for byte, "
+          f"and the page states {claim}")
     return 0
 
 
