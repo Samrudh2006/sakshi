@@ -36,6 +36,24 @@ def main():
         print("FAIL the page names a %.1f MB file, the measured one is %.1f MB"
               % (float(m.group(1)), biggest["file_bytes"] / 1e6))
         return 1
+    # The ratio is the part that says whether a bigger capture fits, so it is checked too,
+    # and the unmeasured reassurance that used to follow it is not allowed back.
+    # both sides in bytes: the peak is recorded in kB and the file in bytes, and dividing a
+    # binary MB by a decimal MB gives a ratio that belongs to neither unit
+    ratio = (biggest["peak_rss_kb"] * 1024.0) / biggest["file_bytes"]
+    claimed = re.findall(r"([0-9.]+) times the file", page)
+    if len(claimed) < 2:
+        print("FAIL the page states the memory ratio in %d place(s); the method line and the "
+              "limits line both carry it" % len(claimed))
+        return 1
+    for value in claimed:
+        if abs(float(value) - ratio) > 0.05:
+            print("FAIL the page states %s times the file; the measured ratio is %.1f"
+                  % (value, ratio))
+            return 1
+    if "runs it without noticing" in page:
+        print("FAIL the page claims a laptop runs it without noticing; that is not a measurement")
+        return 1
     # The README's sourced table requires numbers its named file carries literally, and
     # these are derived (bytes to MB, kB to MB), so the memory figure lives on the page
     # and in docs/MEASUREMENTS.md, which are generated or guarded, not in that table.

@@ -865,7 +865,7 @@ nav .src{position:static;top:auto;right:auto;width:auto;border-top:0;margin:0;
       <li><div><h3>It is measured against the published answers</h3><p>the malware captures ship with answer files from their publisher, and every indicator those answers name is looked for in the capture.</p></div><div class="proof">38 of 38 &middot; 33 domains + 5 IPs</div></li>
       <li><div><h3>A drift in the numbers fails the build</h3><p>the nightly job re-fetches every capture, re-measures it and compares, so a figure that stops being true turns red instead of sitting on the page.</p></div><div class="proof">nightly &middot; re-fetch and re-measure</div></li>
       <li class="beat"><p>And the part that has to hold tomorrow, not only today.</p></li>
-      <li><div><h3>176 MB of capture in about two seconds</h3><p>the whole corpus parses in roughly two seconds on one core with nothing installed but Python, and each capture's parse time is printed beside its byte count. Memory is measured the same way: the largest capture, 50.5 MB of file, peaks at 122 MB of resident memory, so a laptop runs it without noticing. A decimal here would read as a measurement of the reader's machine: re-measuring the same bytes on a slower box gives 2.1 s, so the page states the order of magnitude until the benchmark records the hardware it ran on.</p></div><div class="proof">8 captures &middot; one core</div></li>
+      <li><div><h3>176 MB of capture in about two seconds</h3><p>the whole corpus parses in roughly two seconds on one core with nothing installed but Python, and each capture's parse time is printed beside its byte count. Memory is measured the same way: the largest capture, 50.5 MB of file, peaks at 122 MB of resident memory, which is 2.5 times the file. A decimal here would read as a measurement of the reader's machine: re-measuring the same bytes on a slower box gives 2.1 s, so the page states the order of magnitude until the benchmark records the hardware it ran on.</p></div><div class="proof">8 captures &middot; one core</div></li>
     </ol>
   </section>
 
@@ -940,7 +940,7 @@ nav .src{position:static;top:auto;right:auto;width:auto;border-top:0;margin:0;
         <li><b>QUIC is not parsed.</b> Initial packets are counted as encrypted, named, and not inspected.</li>
         <li><b>SMB stops at its headers, and RDP stops at its handshake.</b> SMB1 and SMB2 framing, the negotiate dialects, the NTLMSSP account fields, shares and file names are read; the file data behind a create or a write is not reassembled, so the report names the file without claiming its contents. RDP is read through the X.224 exchange: the account offered in the cookie and the security requested. What follows is encrypted by design and is counted as encrypted, not inspected.</li>
         <li><b>TLS stays opaque.</b> pcapng decryption-secrets blocks are not read, so a supplied key does not make TLS readable.</li>
-        <li><b>No streaming mode.</b> A capture larger than memory is not handled yet. Two captures can be compared with <span class="mono">sakshi diff</span>, which reports what appeared and what went and how coverage moved; it does not align packets across the two files.</li>
+        <li><b>No streaming mode.</b> The reader holds a capture in memory: the largest measured file, 50.5 MB, peaked at 122 MB of resident memory, 2.5 times the file, so a capture larger than the machine's memory is not handled yet. Two captures can be compared with <span class="mono">sakshi diff</span>, which reports what appeared and what went and how coverage moved; it does not align packets across the two files.</li>
       </ul>
     </div>
       <p class="src"><b>scope</b>docs/METHOD.md: every threshold and weight is written down there</p>
@@ -951,7 +951,7 @@ nav .src{position:static;top:auto;right:auto;width:auto;border-top:0;margin:0;
   <p>sakshi 0.1.0 &middot; MIT &middot; Python 3.8+ &middot; standard library only</p>
   <p><a href="https://github.com/Samrudh2006/sakshi">github.com/Samrudh2006/sakshi</a> &middot; corpus credit: malware-traffic-analysis.net and Netresec</p>
   <p><a href="privacy.html">Privacy</a> &middot; <a href="terms.html">Terms</a> &middot; <a href="sitemap.xml">Sitemap</a></p>
-  <p class="build"><!--build:start-->page build <a href="https://github.com/Samrudh2006/sakshi/commit/5dc216c542a5922345f3bdafde616ecfa5c1469f">main@5dc216c</a> &middot; content <span class="mono">26db05f729fd</span><!--build:end--></p>
+  <p class="build"><!--build:start-->page build <a href="https://github.com/Samrudh2006/sakshi/commit/73ac4443f08763099926ba2641cc980ffa0d4fdf">main@73ac444</a> &middot; content <span class="mono">9b5f399b62f9</span><!--build:end--></p>
 </div></footer>
 <script>
 (function(){
