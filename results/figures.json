@@ -145,6 +145,32 @@
    "derivable": true
   },
   {
+   "name": "SMB captures",
+   "value": "4",
+   "file": "bench/results-smb.json",
+   "keys": [
+    "totals.captures"
+   ],
+   "computed": 4,
+   "format": "int",
+   "note": "real SMB1/SMB2 sessions from Zeek's test traces, shipped as fixtures",
+   "hub_name": null,
+   "derivable": true
+  },
+  {
+   "name": "SMB packets",
+   "value": "2,193",
+   "file": "bench/results-smb.json",
+   "keys": [
+    "totals.packets"
+   ],
+   "computed": 2193,
+   "format": "int",
+   "note": "across the four SMB fixtures",
+   "hub_name": null,
+   "derivable": true
+  },
+  {
    "name": "Modbus capture inspected",
    "value": "6.36%",
    "file": "eval/modbus-write.json",

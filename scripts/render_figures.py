@@ -29,6 +29,7 @@ MALWARE = "bench/results.json"
 INDUSTRIAL = "bench/results-industrial.json"
 MODBUS = "eval/modbus-write.json"
 OPCUA = "eval/opcua-securitypolicy-none.json"
+SMB = "bench/results-smb.json"
 
 # (name, file, keys, format, note, hub_name). hub_name is the label the soc-suite hub
 # publishes the same number under, so a reader can join the two without guessing which
@@ -64,6 +65,11 @@ FIGURES = [
          note="across the nine OT captures", hub_name=None),
     dict(name="Industrial bytes", file=INDUSTRIAL, keys=["totals.bytes"], format="int",
          note="across the nine OT captures", hub_name=None),
+    dict(name="SMB captures", file=SMB, keys=["totals.captures"], format="int",
+         note="real SMB1/SMB2 sessions from Zeek's test traces, shipped as fixtures",
+         hub_name=None),
+    dict(name="SMB packets", file=SMB, keys=["totals.packets"], format="int",
+         note="across the four SMB fixtures", hub_name=None),
     dict(name="Modbus capture inspected", file=MODBUS,
          keys=["coverage.classes.inspected.percent"], format="pct",
          note="share of the 118-packet Modbus capture's bytes a parser read", hub_name=None),
