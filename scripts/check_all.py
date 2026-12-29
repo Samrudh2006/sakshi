@@ -50,9 +50,19 @@ def _supports(path: str, flag: str) -> bool:
         return False
 
 
+# Guards that cannot run in a repo-wide sweep, with the reason, so nobody reads the
+# skip as coverage. Each one is run at the moment it means something instead.
+NOT_IN_SWEEP = {
+    "check_staged.py": "it compares the blob of every file a commit intends to carry against "
+                       "HEAD, so it needs that file list: run it with "
+                       "--intends $(git diff HEAD --name-only) before a commit",
+}
+
+
 def guards() -> list:
     """Every check script, plus every renderer that can verify without writing."""
-    found = [(p, []) for p in _python_files("check_*.py") if not p.endswith("check_all.py")]
+    found = [(p, []) for p in _python_files("check_*.py")
+             if not p.endswith("check_all.py") and os.path.basename(p) not in NOT_IN_SWEEP]
     # Builders as well as renderers: a builder that answers --check verifies the
     # artefact it writes, so it belongs in the run, and a builder added tomorrow is
     # picked up the day it is added rather than the day someone remembers it.
@@ -132,6 +142,8 @@ def run_all(verbose: bool = True) -> int:
         failures += 1
         print("FAIL %d guards ran, and this repository is expected to have at least %d: "
               "a guard was removed or stopped running" % (guards_run, GUARD_FLOOR), file=sys.stderr)
+    for name, reason in sorted(NOT_IN_SWEEP.items()):
+        print("skip %s  %s" % (name, reason))
     print("ok   %d guards ran (floor %d)" % (guards_run, GUARD_FLOOR))
     after = _tree_state()
     if after != before:

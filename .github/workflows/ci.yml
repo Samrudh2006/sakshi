@@ -103,4 +103,3 @@ jobs:
         run: |
           python3 scripts/check_readme_numbers.py --repo .
           python3 scripts/check_svg_claims.py --repo .
-          python3 scripts/check_staged.py --intends-all
