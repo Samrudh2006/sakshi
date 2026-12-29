@@ -77,6 +77,34 @@ CAPTURES = [
 ]
 
 
+def peak_rss_kb(path):
+    """Peak resident memory for parsing one capture, measured in its own process.
+
+    ru_maxrss is a high-water mark for the whole process, so measuring eight captures
+    in one process would report the largest one eight times. Each capture is parsed in
+    a child that prints its own peak and exits. This is the number a reader needs to
+    know whether the tool runs on their laptop, and before this nothing recorded it.
+    """
+    import subprocess
+    # A child forked from this process inherits its high-water mark, so ru_maxrss in
+    # the child starts at whatever the parent had already reached. The child therefore
+    # reports its own growth: (peak - inherited peak) + its own resident set at start.
+    code = (
+        "import sys\n"
+        "def vm(field):\n"
+        "    for line in open('/proc/self/status'):\n"
+        "        if line.startswith(field):\n"
+        "            return int(line.split()[1])\n"
+        "    return 0\n"
+        "hwm0, rss0 = vm('VmHWM:'), vm('VmRSS:')\n"
+        "from sakshi.analyzer import Analysis\n"
+        "Analysis(sys.argv[1]).run()\n"
+        "hwm1 = vm('VmHWM:')\n"
+        "print(max(0, hwm1 - hwm0) + rss0)\n")
+    out = subprocess.check_output([sys.executable, "-c", code, path])
+    return int(out.strip())
+
+
 def environment():
     """What produced the timings, so a speed claim can be attributed to hardware.
 
@@ -230,6 +258,7 @@ def main():
             # question "which protocols does this tool not read" - a claim the page
             # makes and, before this field, nothing measured.
             "unread_by_protocol": led.get("by_protocol", {}),
+            "peak_rss_kb": peak_rss_kb(path),
             "encrypted_percent": round(100.0 * a.ledger.counts["encrypted"] / max(1, a.stats.packet_bytes), 3),
             "stream_gap_bytes": a.stream_gap_bytes,
             "findings": [{"id": f.id, "severity": f.severity, "title": f.title} for f in findings],

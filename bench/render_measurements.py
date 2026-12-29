@@ -187,12 +187,20 @@ for c in data["captures"]:
 L.append("")
 
 L.append("## 5. Speed\n")
-L.append("| capture | captured bytes | parse time | throughput |")
-L.append("| --- | ---: | ---: | ---: |")
+has_rss = any("peak_rss_kb" in c for c in data["captures"])
+if has_rss:
+    L.append("| capture | captured bytes | parse time | throughput | peak memory |")
+    L.append("| --- | ---: | ---: | ---: | ---: |")
+else:
+    L.append("| capture | captured bytes | parse time | throughput |")
+    L.append("| --- | ---: | ---: | ---: |")
 for c in data["captures"]:
     secs = c["parse_seconds"] or 0.001
-    L.append("| `%s` | %s | %.2fs | %.1f MB/s |"
-             % (c["capture"], fmt(c["bytes"]), secs, c["bytes"] / secs / 1e6))
+    row = ("| `%s` | %s | %.2fs | %.1f MB/s |"
+           % (c["capture"], fmt(c["bytes"]), secs, c["bytes"] / secs / 1e6))
+    if has_rss:
+        row += " %.1f MB |" % (c.get("peak_rss_kb", 0) / 1024.0)
+    L.append(row)
 L.append("")
 L.append("Measured on one core of the machine that ran the benchmark. The rate follows the "
          "protocol mix, not the file size alone.\n")

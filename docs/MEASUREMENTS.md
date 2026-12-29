@@ -172,16 +172,16 @@ Totals: **10 true positive, 0 false positive, 3 undetermined** across six malwar
 
 ## 5. Speed
 
-| capture | captured bytes | parse time | throughput |
-| --- | ---: | ---: | ---: |
-| `2026-08-10-traffic.pcap` | 8,433,411 | 0.15s | 56.6 MB/s |
-| `2026-09-08-XWorm-post-infection-traffic.pcap` | 10,919 | 0.00s | 5.5 MB/s |
-| `2026-11-13-CleaFake-pushes-ACR-Amatera-Stealer-on-Windows.pcap` | 41,012,899 | 0.53s | 78.0 MB/s |
-| `2026-11-16-Unidentified-ClickFix-pushes-NetSupport-RAT.pcap` | 29,532,696 | 0.34s | 85.9 MB/s |
-| `2026-12-01-DowntheDRAIN-infostealer-from-Macfinger-ClickFix-campaign.pcap` | 46,983,294 | 0.51s | 91.9 MB/s |
-| `2026-12-10-Macfinger-ClickFix-sends-DowntheDRAIN-infostealer.pcap` | 49,760,570 | 0.58s | 85.2 MB/s |
-| `hao123-com_packet-injection.pcap` | 173,358 | 0.00s | 57.8 MB/s |
-| `id1-cn_packet-injection.pcap` | 71,668 | 0.00s | 35.8 MB/s |
+| capture | captured bytes | parse time | throughput | peak memory |
+| --- | ---: | ---: | ---: | ---: |
+| `2026-08-10-traffic.pcap` | 8,433,411 | 0.15s | 57.0 MB/s | 26.9 MB |
+| `2026-09-08-XWorm-post-infection-traffic.pcap` | 10,919 | 0.00s | 5.5 MB/s | 14.4 MB |
+| `2026-11-13-CleaFake-pushes-ACR-Amatera-Stealer-on-Windows.pcap` | 41,012,899 | 0.53s | 76.9 MB/s | 71.1 MB |
+| `2026-11-16-Unidentified-ClickFix-pushes-NetSupport-RAT.pcap` | 29,532,696 | 0.35s | 84.9 MB/s | 56.7 MB |
+| `2026-12-01-DowntheDRAIN-infostealer-from-Macfinger-ClickFix-campaign.pcap` | 46,983,294 | 0.51s | 91.9 MB/s | 119.7 MB |
+| `2026-12-10-Macfinger-ClickFix-sends-DowntheDRAIN-infostealer.pcap` | 49,760,570 | 0.57s | 87.1 MB/s | 122.4 MB |
+| `hao123-com_packet-injection.pcap` | 173,358 | 0.00s | 57.8 MB/s | 15.2 MB |
+| `id1-cn_packet-injection.pcap` | 71,668 | 0.00s | 35.8 MB/s | 14.5 MB |
 
 Measured on one core of the machine that ran the benchmark. The rate follows the protocol mix, not the file size alone.
 

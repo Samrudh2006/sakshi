@@ -7,7 +7,7 @@
       "bytes": 8433411,
       "file_bytes": 8596187,
       "format": "pcap (microsecond)",
-      "parse_seconds": 0.149,
+      "parse_seconds": 0.148,
       "reconciled_delta": 0,
       "classes": {
         "header": 548452,
@@ -32,6 +32,7 @@
           "encrypted": 0
         }
       },
+      "peak_rss_kb": 27540,
       "encrypted_percent": 82.186,
       "stream_gap_bytes": 0,
       "findings": [
@@ -134,6 +135,7 @@
           "encrypted": 0
         }
       },
+      "peak_rss_kb": 14776,
       "encrypted_percent": 0.0,
       "stream_gap_bytes": 0,
       "findings": [
@@ -158,7 +160,7 @@
       "bytes": 41012899,
       "file_bytes": 41833627,
       "format": "pcap (microsecond)",
-      "parse_seconds": 0.526,
+      "parse_seconds": 0.533,
       "reconciled_delta": 0,
       "classes": {
         "header": 2768688,
@@ -179,6 +181,7 @@
           "encrypted": 0
         }
       },
+      "peak_rss_kb": 72764,
       "encrypted_percent": 92.772,
       "stream_gap_bytes": 0,
       "findings": [
@@ -307,7 +310,7 @@
       "bytes": 29532696,
       "file_bytes": 30017024,
       "format": "pcap (microsecond)",
-      "parse_seconds": 0.344,
+      "parse_seconds": 0.348,
       "reconciled_delta": 0,
       "classes": {
         "header": 1631534,
@@ -332,6 +335,7 @@
           "encrypted": 0
         }
       },
+      "peak_rss_kb": 58024,
       "encrypted_percent": 72.307,
       "stream_gap_bytes": 0,
       "findings": [
@@ -431,6 +435,7 @@
           "encrypted": 0
         }
       },
+      "peak_rss_kb": 122616,
       "encrypted_percent": 6.057,
       "stream_gap_bytes": 27468,
       "findings": [
@@ -496,7 +501,7 @@
       "bytes": 49760570,
       "file_bytes": 50495538,
       "format": "pcap (microsecond)",
-      "parse_seconds": 0.584,
+      "parse_seconds": 0.571,
       "reconciled_delta": 0,
       "classes": {
         "header": 3076540,
@@ -521,6 +526,7 @@
           "encrypted": 0
         }
       },
+      "peak_rss_kb": 125344,
       "encrypted_percent": 10.16,
       "stream_gap_bytes": 0,
       "findings": [
@@ -624,6 +630,7 @@
           "encrypted": 0
         }
       },
+      "peak_rss_kb": 15516,
       "encrypted_percent": 0.0,
       "stream_gap_bytes": 0,
       "findings": [
@@ -669,6 +676,7 @@
           "encrypted": 0
         }
       },
+      "peak_rss_kb": 14820,
       "encrypted_percent": 0.0,
       "stream_gap_bytes": 6400,
       "findings": [
