@@ -217,3 +217,47 @@ class QuicStaysOpaqueTests(unittest.TestCase):
         self.assertTrue(any(s.get("kind") == "quic" for s in a.tls),
                         "the session must be named, not just counted")
         self.assertEqual(a.stats.reconciliation_delta(), 0)
+
+
+class CleartextOnATlsPortTests(unittest.TestCase):
+    """Cleartext HTTP on 443 must be read, not left unread because of the port.
+
+    The stream classifier checked the TLS ports before the HTTP signature, so a plain HTTP
+    request on 443 - a misconfigured server, or a tunnel dressed as HTTPS - was handed to the
+    TLS parser, failed it, and landed in the unread column with no_parser_for_tcp_stream.
+    A signature beats a port; the port is only a hint when the bytes say nothing.
+    """
+
+    def capture(self, payload, dport):
+        import struct
+        import tempfile
+
+        def pcap(pkt):
+            header = bytes.fromhex("d4c3b2a1020004000000000000000000ffff000001000000")
+            return header + struct.pack("<IIII", 0, 0, len(pkt), len(pkt)) + pkt
+
+        eth = bytes.fromhex("00112233445566778899aabb0800")
+        tcp = struct.pack(">HHIIHHHH", 40000, dport, 1, 0, 0x5018, 65535, 0, 0)
+        total = 20 + len(tcp) + len(payload)
+        ip = (b"\x45\x00" + struct.pack(">H", total) + b"\x00\x00\x00\x00\x40\x06\x00\x00"
+              + bytes([10, 0, 0, 1]) + bytes([10, 0, 0, 2]))
+        path = os.path.join(tempfile.mkdtemp(), "stream.pcap")
+        with open(path, "wb") as fh:
+            fh.write(pcap(eth + ip + tcp + payload))
+        return path
+
+    def test_http_on_443_is_read_as_http(self):
+        request = b"GET /admin HTTP/1.1\r\nHost: example.test\r\n\r\n"
+        for port in (443, 8443):
+            with self.subTest(port=port):
+                a = Analysis(self.capture(request, port)).run()
+                classes = a.ledger.to_dict(a.stats.packet_bytes)["classes"]
+                self.assertEqual(len(a.http), 1, "cleartext HTTP on %d must be read" % port)
+                self.assertGreater(classes["inspected"]["bytes"], 0)
+                self.assertEqual(classes["unread"]["bytes"], 0)
+
+    def test_a_tls_handshake_on_443_is_still_tls(self):
+        hello = b"\x16\x03\x01\x00\x50" + b"\x00" * 80
+        a = Analysis(self.capture(hello, 443)).run()
+        self.assertEqual(len(a.http), 0)
+        self.assertTrue([s for s in a.tls if s.get("kind") == "tls"])

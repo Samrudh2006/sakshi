@@ -153,11 +153,14 @@ class Analysis(object):
         app = None
         if 53 in (sport, dport):
             app = "dns-tcp"
+        # A signature beats a port: cleartext HTTP on 443 is a real thing (a misconfigured
+        # server, a tunnel) and reading the port first left those bytes unread with no parser.
+        elif proto.looks_like_http(client_buf) or proto.looks_like_http(server_buf):
+            app = "http"
         elif (proto.looks_like_tls(client_buf) or proto.looks_like_tls(server_buf)
               or sport in TLS_PORTS or dport in TLS_PORTS):
             app = "tls"
-        elif (proto.looks_like_http(client_buf) or proto.looks_like_http(server_buf)
-              or sport in HTTP_PORTS or dport in HTTP_PORTS):
+        elif sport in HTTP_PORTS or dport in HTTP_PORTS:
             app = "http"
         elif proto.looks_like_ssh(client_buf) or proto.looks_like_ssh(server_buf):
             app = "ssh"
