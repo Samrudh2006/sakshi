@@ -14,7 +14,6 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 RESULTS = ROOT / "bench" / "results.json"
 PAGE = ROOT / "docs" / "index.html"
-README = ROOT / "README.md"
 
 
 def main():
@@ -37,14 +36,10 @@ def main():
         print("FAIL the page names a %.1f MB file, the measured one is %.1f MB"
               % (float(m.group(1)), biggest["file_bytes"] / 1e6))
         return 1
-    readme = README.read_text(encoding="utf-8")
-    want = "| memory | %d MB peak on a %.1f MB capture |" % (round(peak_mb),
-                                                            biggest["file_bytes"] / 1e6)
-    if want not in readme:
-        print("FAIL the README does not carry %r: a page and a README that disagree is "
-              "the same fault twice" % want)
-        return 1
-    print("memory claim matches bench/results.json on both surfaces: %.0f MB peak on a "
+    # The README's sourced table requires numbers its named file carries literally, and
+    # these are derived (bytes to MB, kB to MB), so the memory figure lives on the page
+    # and in docs/MEASUREMENTS.md, which are generated or guarded, not in that table.
+    print("memory claim matches bench/results.json on the page: %.0f MB peak on a "
           "%.1f MB capture" % (round(peak_mb), biggest["file_bytes"] / 1e6))
     return 0
 
