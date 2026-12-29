@@ -688,6 +688,13 @@ def _modbus_other_frame(candidate, length):
             return False
         sub_function = _u16(candidate, 8)
         return sub_function in MODBUS_DIAGNOSTICS
+    if 0x80 <= function <= 0xFF:
+        # An exception response: the request's function code with the high bit set, one
+        # exception code, and a length field of 3 (unit, function, code). A stream that opens
+        # with one of these is still a Modbus stream, and off port 502 it was being refused.
+        if length < 3 or len(candidate) < 7 + length:
+            return False
+        return 1 <= candidate[8] <= 11
     if function == 17:
         if length == 2:                      # a request: unit id and function code only
             return len(candidate) >= 9

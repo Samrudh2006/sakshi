@@ -309,10 +309,12 @@ class ProtocolOnAForeignPortTests(unittest.TestCase):
     capture onto a different port and checks that nothing changes: the same PDUs, the same
     writes, the same exceptions, the same DNP3 control operations.
 
-    Diagnostics (function 8) and Report Server ID (function 17) frames used to be accepted
-    only because of the port, so a foreign-port capture silently lost them - 45 PDUs on 502
-    against 35 elsewhere. They are now accepted by their own structure, with the sub-function
-    and byte count checked against the length field, and both ports give 45.
+    Diagnostics (function 8), Report Server ID (function 17) and exception responses (the
+    request's function code with the high bit set) used to be accepted only because of the
+    port, so a foreign-port capture silently lost them. They are now accepted by their own
+    structure - sub-function, byte count and exception code checked against the length field -
+    and both ports give 45 PDUs with 14 exceptions. Before the exception rule, a faithful
+    port move gave 34 PDUs with 4 exceptions.
     """
 
     CAPTURES = ROOT / "tests" / "fixtures"
@@ -355,12 +357,6 @@ class ProtocolOnAForeignPortTests(unittest.TestCase):
             fh.write(bytes(data))
         return path
 
-    # Known gap, and the numbers are why this is an expected failure rather than a claim: with
-    # the protocol moved to 12345 in both directions the capture gives 34 PDUs against 45, with
-    # the exceptions hit hardest (4 against 14). The structure fix in 5544157 moved that from 14
-    # to 34, so it is an improvement that is not yet parity. When the parser is port independent
-    # this turns into an unexpected success, which is red until the marker is removed.
-    @unittest.expectedFailure
     def test_every_modbus_pdu_survives_a_port_change(self):
         def profile(path):
             a = Analysis(path).run()
@@ -513,3 +509,52 @@ class EveryParserIsPortIndependentTests(unittest.TestCase):
         moved = messages(self.rewrite_port("opcua-securitypolicy-none.pcap", 12001))
         self.assertEqual(moved, original, "OPC UA must be read off any port")
         self.assertGreater(original, 0)
+
+
+class ModbusSniffRefusesWhatIsNotModbusTests(unittest.TestCase):
+    """A structure-based sniff is only worth having if it still refuses.
+
+    Accepting diagnostics, report-server-id and exception responses by structure widened what
+    counts as Modbus. The way to show that is not a comment: these are frames that carry a
+    plausible-looking header and must still be refused, because the length field, the exception
+    code or the protocol id does not hold up.
+    """
+
+    def stream(self, payload):
+        """A one-packet TCP stream on an unusual port, so only the sniff can classify it."""
+        import struct
+        import tempfile
+
+        def pcap(pkt):
+            header = bytes.fromhex("d4c3b2a1020004000000000000000000ffff000001000000")
+            return header + struct.pack("<IIII", 0, 0, len(pkt), len(pkt)) + pkt
+
+        eth = bytes.fromhex("00112233445566778899aabb0800")
+        tcp = struct.pack(">HHIIHHHH", 40000, 12345, 1, 0, 0x5018, 65535, 0, 0)
+        total = 20 + len(tcp) + len(payload)
+        ip = (b"\x45\x00" + struct.pack(">H", total) + b"\x00\x00\x00\x00\x40\x06\x00\x00"
+              + bytes([10, 0, 0, 1]) + bytes([10, 0, 0, 2]))
+        path = os.path.join(tempfile.mkdtemp(), "modbus.pcap")
+        with open(path, "wb") as fh:
+            fh.write(pcap(eth + ip + tcp + payload))
+        return path
+
+    def test_an_exception_code_outside_the_spec_is_not_modbus(self):
+        frame = b"\x00\x01\x00\x00\x00\x03\x0a\x81\x63"          # exception code 99
+        a = Analysis(self.stream(frame)).run()
+        self.assertEqual(a.modbus, [], "an exception code the spec does not define is not Modbus")
+
+    def test_a_protocol_id_that_is_not_zero_is_not_modbus(self):
+        frame = b"\x00\x01\x00\x07\x00\x03\x0a\x81\x06"          # protocol id 7
+        a = Analysis(self.stream(frame)).run()
+        self.assertEqual(a.modbus, [], "protocol id 0 is what makes a Modbus header a header")
+
+    def test_a_length_field_that_does_not_fit_the_frame_is_not_modbus(self):
+        frame = b"\x00\x01\x00\x00\x00\xf0\x0a\x81\x06"          # length 240, 9 bytes present
+        a = Analysis(self.stream(frame)).run()
+        self.assertEqual(a.modbus, [], "a length that runs past the buffer is not a frame")
+
+    # The positive side of these refusals is the port-change test above: it finds 14 exception
+    # responses in a capture whose port has been moved, which is only possible if a valid
+    # exception frame is still accepted. A single-frame stream is not a fair positive control
+    # here, because the parser needs the request that the response belongs to.
