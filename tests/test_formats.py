@@ -126,3 +126,42 @@ class PcapngUnknownBlockTests(unittest.TestCase):
         self.assertGreater(stats.unknown_block_bytes, 0)
         self.assertTrue(any("0x0000000a" in reason for _offset, reason, _lost in stats.errors),
                         "the skipped block must be named in the errors")
+
+
+class QuicStaysOpaqueTests(unittest.TestCase):
+    """The page says QUIC initial packets are counted as encrypted, named, and not inspected.
+
+    That is a claim about the coverage line, so it needs a packet. This builds a UDP/443
+    frame carrying a QUIC long-header initial and asserts the payload lands in the encrypted
+    class rather than the unread one, that a quic session is recorded, and that the file still
+    reconciles - the three things the sentence promises.
+    """
+
+    def build(self):
+        import struct
+        import tempfile
+
+        def pcap(pkt):
+            header = bytes.fromhex("d4c3b2a1020004000000000000000000ffff000001000000")
+            return header + struct.pack("<IIII", 0, 0, len(pkt), len(pkt)) + pkt
+
+        eth = bytes.fromhex("00112233445566778899aabb0800")
+        quic = b"\xc3\x00\x00\x00\x01\x08" + b"\x00" * 8 + b"\x00\x04\x00" + b"\x00" * (1200 - 17)
+        udp = struct.pack(">HHHH", 5000, 443, 8 + len(quic), 0)
+        total = 20 + len(udp) + len(quic)
+        ip = (b"\x45\x00" + struct.pack(">H", total) + b"\x00\x00\x00\x00\x40\x11\x00\x00"
+              + bytes([10, 0, 0, 1]) + bytes([10, 0, 0, 2]))
+        path = os.path.join(tempfile.mkdtemp(), "quic.pcap")
+        with open(path, "wb") as fh:
+            fh.write(pcap(eth + ip + udp + quic))
+        return path
+
+    def test_a_quic_initial_is_encrypted_not_unread(self):
+        a = Analysis(self.build()).run()
+        classes = a.ledger.to_dict(a.stats.packet_bytes)["classes"]
+        self.assertEqual(classes["encrypted"]["bytes"], 1200)
+        self.assertEqual(classes["unread"]["bytes"], 0,
+                         "QUIC is opaque by design, not unread: the page says so")
+        self.assertTrue(any(s.get("kind") == "quic" for s in a.tls),
+                        "the session must be named, not just counted")
+        self.assertEqual(a.stats.reconciliation_delta(), 0)
