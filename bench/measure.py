@@ -71,6 +71,32 @@ CAPTURES = [
 ]
 
 
+def environment():
+    """What produced the timings, so a speed claim can be attributed to hardware.
+
+    Without this a parse time is a number nobody can reproduce or explain: the
+    committed results were measured on one machine and re-measuring them on a
+    single-core Xeon gives a different total for the same bytes. The environment
+    travels with the numbers so the difference is visible rather than mysterious.
+    """
+    import platform
+    model = ""
+    try:
+        with open("/proc/cpuinfo", encoding="utf-8") as fh:
+            for line in fh:
+                if line.startswith("model name"):
+                    model = line.split(":", 1)[1].strip()
+                    break
+    except OSError:
+        model = platform.processor()
+    return {
+        "python": platform.python_version(),
+        "platform": platform.platform(),
+        "cpu_model": model,
+        "cpu_count": os.cpu_count(),
+    }
+
+
 def capture_dir() -> str:
     """Where the captures live.
 
@@ -167,7 +193,7 @@ def main():
     print("captures: %s" % directory)
     truth_path = os.path.join(HERE, "ground-truth", "mta-2026.json")
     truth = json.load(open(truth_path, encoding="utf-8")) if os.path.exists(truth_path) else {}
-    results = {"captures": [], "totals": {}}
+    results = {"captures": [], "totals": {}, "environment": environment()}
     counters = {"obs": 0, "surf": 0, "dom_obs": 0, "dom_surf": 0, "ip_obs": 0, "ip_surf": 0}
     missing = []
     wanted = set(args.label) if args.label else None
