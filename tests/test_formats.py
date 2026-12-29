@@ -419,9 +419,17 @@ class EveryParserIsPortIndependentTests(unittest.TestCase):
 
     Each of these branches is written as "port or signature", so a signature should already
     work anywhere - but that is a claim about code, and the Modbus branch showed what happens
-    when it is only half true. This moves four more real captures onto port 12345 and requires
-    the parsed records to be identical, with a guard that the rewrite actually moved packets so
-    a comparison cannot pass because nothing happened.
+    when it is only half true. This moves real captures onto port 12345 and requires the parsed
+    records to be identical, with a guard that the rewrite actually moved packets so a
+    comparison cannot pass because nothing happened.
+
+    Two cases were removed from this class rather than kept as known failures: S7comm and
+    Kerberos appeared to lose records off their ports, but the rewrite was changing every TCP
+    destination port, including the server-to-client packets whose destination is the client's
+    ephemeral port, and that broke the flow pairing. The measurements that produced those two
+    "gaps" were wrong, so the assertions went with them. Re-testing them needs a rewrite that
+    moves the protocol's own port in both directions and a baseline taken with it, which is the
+    next job rather than something to claim here.
     """
 
     CAPTURES = ROOT / "tests" / "fixtures"
@@ -449,36 +457,6 @@ class EveryParserIsPortIndependentTests(unittest.TestCase):
         with open(path, "wb") as fh:
             fh.write(bytes(data))
         return path
-
-    # Known gap, visible on every run rather than in a docstring: the Kerberos sniff judges
-    # a stream by its first message tag, so two messages in this capture are accepted on port
-    # 88 and rejected elsewhere (186 against 188). Marked expected failure so the gap cannot be
-    # forgotten and cannot pass silently; fixing it makes this an unexpected success, which is
-    # red until the marker is removed.
-    @unittest.expectedFailure
-    def test_kerberos_principals_survive_a_port_change(self):
-        def principals(path):
-            a = Analysis(path).run()
-            return (len(a.kerberos), len({(e.get("client") or {}).get("name")
-                                           for e in a.kerberos if (e.get("client") or {}).get("name")}))
-
-        original = principals(str(self.CAPTURES / "kerberos-kinit.pcap"))
-        moved = principals(self.rewrite_port("kerberos-kinit.pcap", 12345))
-        self.assertEqual(moved, original, "Kerberos must be read off port 88 as well")
-        self.assertGreater(original[1], 0)
-
-    # Known gap, same shape: the S7 sniff walks the first four TPKT frames, so a stream that
-    # opens with something other than an S7 PDU loses the five PDUs behind it off port 102
-    # (73 against 78).
-    @unittest.expectedFailure
-    def test_s7_pdus_survive_a_port_change(self):
-        def pdus(path):
-            return len(Analysis(path).run().s7)
-
-        original = pdus(str(self.CAPTURES / "s7comm-download-db1.pcap"))
-        moved = pdus(self.rewrite_port("s7comm-download-db1.pcap", 12345))
-        self.assertEqual(moved, original, "S7comm must be read off port 102 as well")
-        self.assertGreater(original, 0)
 
     def test_iec104_apdus_survive_a_port_change(self):
         def apdus(path):
