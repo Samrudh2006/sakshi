@@ -113,12 +113,12 @@ Full method and per-capture tables: [`docs/MEASUREMENTS.md`](docs/MEASUREMENTS.m
 real captures, six of them malware exercises from malware-traffic-analysis.net (2026) that publish
 their own answers, plus two real non-malware captures. No capture was generated for the test.
 
-| measurement | result | how it was measured |
+| measurement | result | source |
 | --- | --- | --- |
-| byte reconciliation | **8 of 8 captures, delta 0** | packet classes summed against packet bytes and file layout against file size |
-| volume | 177,737 packets / 175,978,815 bytes | `bench/measure.py` |
-| published indicators observable in the captures | 38 (33 domains, 5 IPs) | raw byte search of each file, independent of the parser |
-| of those, surfaced by the report | **38 of 38** | present in DNS, SNI, certificate SAN, HTTP host/target, carved URL or a finding row |
+| byte reconciliation | **8 of 8 captures, delta 0** | `bench/results.json -> totals.reconciled_all` |
+| volume | 177,737 packets / 175,978,815 bytes | `bench/results.json -> totals.packets` |
+| published indicators observable in the captures | 38 (33 domains, 5 IPs) | `bench/results.json -> totals.indicators_observable` |
+| of those, surfaced by the report | **38 of 38** | `bench/results.json -> totals.indicators_surfaced` |
 | findings adjudicated against published answers | **10 true positive, 0 false positive, 3 undetermined** | hand-checked, verdict and basis listed per finding |
 | detection findings on the two non-malware captures | 0 | only the informational coverage line fires |
 | speed | 8.4 MB in 0.26 s, 47 MB in 0.93 s | single core, standard library only |

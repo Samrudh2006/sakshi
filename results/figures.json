@@ -236,6 +236,19 @@
    "derivable": true
   },
   {
+   "name": "Modbus capture unread bytes",
+   "value": "1,291",
+   "file": "eval/modbus-write.json",
+   "keys": [
+    "coverage.classes.unread.bytes"
+   ],
+   "computed": 1291,
+   "format": "int",
+   "note": "the bytes no parser read on the Modbus capture, named by reason",
+   "hub_name": null,
+   "derivable": true
+  },
+  {
    "name": "OPC UA capture inspected",
    "value": "86.73%",
    "file": "eval/opcua-securitypolicy-none.json",

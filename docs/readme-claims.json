@@ -1,0 +1,8 @@
+{
+ "_comment": "Rows in README.md that state a number but are not detection figures, with the reason. check_readme_numbers.py reports these as notes rather than failures, so a true sentence never has to be reworded to get past a guard.",
+ "not_detection_figures": {
+  "findings adjudicated against published answers": "hand-adjudicated verdict counts from docs/MEASUREMENTS.md, not a figure a result file computes",
+  "detection findings on the two non-malware captures": "a zero over two captures, stated so the absence is on the record; bench/results.json carries it per capture rather than as a total",
+  "speed": "a timing measured on one machine at one moment, in docs/MEASUREMENTS.md; a result file cannot own a wall clock"
+ }
+}

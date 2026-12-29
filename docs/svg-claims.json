@@ -1,0 +1,10 @@
+{
+ "_comment": "The figures each SVG draws, by the name results/figures.json publishes them under. check_svg_claims.py reads this so a picture's numbers are checked against the file that owns them, not against a reader's eye.",
+ "docs/img/sakshi-header.svg": [
+  "Packets measured",
+  "Captures measured",
+  "Observable indicators surfaced",
+  "Modbus capture inspected",
+  "Modbus capture unread bytes"
+ ]
+}
