@@ -49,15 +49,27 @@ class Ledger(object):
         self.reasons = {}          # reason -> bytes
         self.reason_count = {}     # reason -> occurrences
         self.examples = {}         # reason -> list of "where" strings
+        # Bytes we could not read, by the protocol that carried them. The reason
+        # says why a byte was unread; this says what it was, which is the question
+        # "where is the blind spot" rather than "what kind of blind spot is it".
+        self.by_proto = {}         # protocol -> {UNREAD: bytes, ENCRYPTED: bytes}
+
+    def _note_proto(self, proto, cls, n):
+        if n <= 0:
+            return
+        key = proto or "framing"
+        bucket = self.by_proto.setdefault(key, {UNREAD: 0, ENCRYPTED: 0})
+        bucket[cls] = bucket.get(cls, 0) + n
 
     def add(self, cls, n):
         if n > 0:
             self.counts[cls] += n
 
-    def unread(self, reason, n, where=None):
+    def unread(self, reason, n, where=None, proto=None):
         if n <= 0:
             return
         self.counts[UNREAD] += n
+        self._note_proto(proto, UNREAD, n)
         self.reasons[reason] = self.reasons.get(reason, 0) + n
         self.reason_count[reason] = self.reason_count.get(reason, 0) + 1
         if where is not None:
@@ -65,7 +77,7 @@ class Ledger(object):
             if len(bucket) < 6:
                 bucket.append(where)
 
-    def resolve(self, n, cls=None, reason=None, where=None):
+    def resolve(self, n, cls=None, reason=None, where=None, proto=None):
         """Turn parked (pending) bytes into a final class, or into unread."""
         if n <= 0:
             return 0
@@ -76,7 +88,7 @@ class Ledger(object):
         if cls is not None:
             self.counts[cls] += n
         if reason is not None:
-            self.unread(reason, n, where)
+            self.unread(reason, n, where, proto=proto)
         return n
 
     def move(self, from_reason, to_cls, n):
@@ -91,11 +103,12 @@ class Ledger(object):
         self.counts[UNREAD] -= n
         self.counts[to_cls] += n
 
-    def unread_encrypted(self, reason, n, where=None):
+    def unread_encrypted(self, reason, n, where=None, proto=None):
         """Bytes we could not read because they are encrypted by design."""
         if n <= 0:
             return
         self.counts[ENCRYPTED] += n
+        self._note_proto(proto, ENCRYPTED, n)
         self.reasons[reason] = self.reasons.get(reason, 0) + n
         self.reason_count[reason] = self.reason_count.get(reason, 0) + 1
         if where is not None:
@@ -141,5 +154,8 @@ class Ledger(object):
             "gap_bytes": self.gap_bytes(),
             "opaque_bytes": self.opaque_bytes(),
             "unclassified_reason_bytes": self.unknown_reason_bytes(),
+            "by_protocol": {k: {UNREAD: v.get(UNREAD, 0), ENCRYPTED: v.get(ENCRYPTED, 0)}
+                            for k, v in sorted(self.by_proto.items(),
+                                               key=lambda kv: -(kv[1].get(UNREAD, 0) + kv[1].get(ENCRYPTED, 0)))},
             "reconciled": self.classified == total,
         }

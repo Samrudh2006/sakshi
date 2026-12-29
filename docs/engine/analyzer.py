@@ -349,7 +349,7 @@ class Analysis(object):
                     take = min(result["undecoded_bytes"], direction.parked)
                     if take:
                         self.ledger.resolve(take, reason="s7_payload_not_decoded",
-                                            where=record["key"])
+                                            where=record["key"], proto=app)
             parsed_a = client_pdus["parsed_bytes"] - client_pdus["undecoded_bytes"]
             parsed_b = server_pdus["parsed_bytes"] - server_pdus["undecoded_bytes"]
             for pdus, direction, src, dst in ((client_pdus, "request", key[0][0][0], key[0][1][0]),
@@ -380,7 +380,7 @@ class Analysis(object):
                     take = min(result["undecoded_bytes"], direction.parked)
                     if take:
                         self.ledger.resolve(take, reason="iec104_not_framed",
-                                            where=record["key"])
+                                            where=record["key"], proto=app)
             parsed_a = client_pdus["parsed_bytes"] - client_pdus["undecoded_bytes"]
             parsed_b = server_pdus["parsed_bytes"] - server_pdus["undecoded_bytes"]
             for pdus, direction, src, dst in ((client_pdus, "request", key[0][0][0], key[0][1][0]),
@@ -415,7 +415,7 @@ class Analysis(object):
                     take = min(result["undecoded_bytes"], direction.parked)
                     if take:
                         self.ledger.resolve(take, reason="dnp3_not_framed",
-                                            where=record["key"])
+                                            where=record["key"], proto=app)
             parsed_a = client_pdus["parsed_bytes"] - client_pdus["undecoded_bytes"]
             parsed_b = server_pdus["parsed_bytes"] - server_pdus["undecoded_bytes"]
             for pdus, direction, src, dst in ((client_pdus, "request", key[0][0][0], key[0][1][0]),
@@ -445,7 +445,7 @@ class Analysis(object):
                 if result["undecoded_bytes"]:
                     take = min(result["undecoded_bytes"], direction.parked)
                     if take:
-                        self.ledger.resolve(take, reason="opcua_not_framed", where=record["key"])
+                        self.ledger.resolve(take, reason="opcua_not_framed", where=record["key"], proto=app)
             parsed_a = client_pdus["parsed_bytes"] - client_pdus["undecoded_bytes"]
             parsed_b = server_pdus["parsed_bytes"] - server_pdus["undecoded_bytes"]
             for pdus, direction, src, dst in ((client_pdus, "request", key[0][0][0], key[0][1][0]),
@@ -476,7 +476,7 @@ class Analysis(object):
                 if result["undecoded_bytes"]:
                     take = min(result["undecoded_bytes"], direction.parked)
                     if take:
-                        self.ledger.resolve(take, reason="smb_not_framed", where=record["key"])
+                        self.ledger.resolve(take, reason="smb_not_framed", where=record["key"], proto=app)
             parsed_a = client_msgs["parsed_bytes"]
             parsed_b = server_msgs["parsed_bytes"]
             for result, direction, src, dst in ((client_msgs, "request", key[0][0][0], key[0][1][0]),
@@ -511,7 +511,7 @@ class Analysis(object):
                 if result["undecoded_bytes"] and not encrypted_session:
                     take = min(result["undecoded_bytes"], direction.parked)
                     if take:
-                        self.ledger.resolve(take, reason="rdp_not_framed", where=record["key"])
+                        self.ledger.resolve(take, reason="rdp_not_framed", where=record["key"], proto=app)
             parsed_a = client_msgs["parsed_bytes"]
             parsed_b = server_msgs["parsed_bytes"]
             if encrypted_session:
@@ -545,7 +545,7 @@ class Analysis(object):
                     take = min(result["undecoded_bytes"], direction.parked)
                     if take:
                         self.ledger.resolve(take, reason="kerberos_not_framed",
-                                            where=record["key"])
+                                            where=record["key"], proto=app)
             parsed_a = client_msgs["parsed_bytes"]
             parsed_b = server_msgs["parsed_bytes"]
             for result, direction, src, dst in ((client_msgs, "request", key[0][0][0], key[0][1][0]),
@@ -581,7 +581,7 @@ class Analysis(object):
             enc = (len(client_buf) - parsed_a) + (len(server_buf) - parsed_b)
             if enc > 0:
                 self.ledger.resolve(enc)
-                self.ledger.unread_encrypted("ssh_encrypted", enc, record["key"])
+                self.ledger.unread_encrypted("ssh_encrypted", enc, record["key"], proto=app)
 
         for direction, parsed, enc in ((client, parsed_a, enc_a), (server, parsed_b, enc_b)):
             if direction.parked == 0:
@@ -596,11 +596,11 @@ class Analysis(object):
             take = min(enc, remaining)
             if take:
                 self.ledger.resolve(take)
-                self.ledger.unread_encrypted("tls_application_data", take, record["key"])
+                self.ledger.unread_encrypted("tls_application_data", take, record["key"], proto=app)
                 remaining -= take
             take = min(direction.cap_bytes, remaining)
             if take:
-                self.ledger.resolve(take, reason="stream_buffer_cap", where=record["key"])
+                self.ledger.resolve(take, reason="stream_buffer_cap", where=record["key"], proto=app)
                 remaining -= take
             take = min(direction.retrans_bytes, remaining)
             if take:
@@ -617,7 +617,7 @@ class Analysis(object):
                     reason = "stream_analysis_limit"
                 else:
                     reason = "app_payload_after_parse"
-                self.ledger.resolve(remaining, reason=reason, where=record["key"])
+                self.ledger.resolve(remaining, reason=reason, where=record["key"], proto=app)
             if direction.gap_bytes:
                 # Bytes the capture never contained: counted separately, never
                 # as captured bytes, because they were not there to inspect.
@@ -641,7 +641,7 @@ class Analysis(object):
                     key[0][0][0], key[0][0][1], key[0][1][0], key[0][1][1],
                     type(exc).__name__, str(exc)[:160]))
                 pending = st.a.fed + st.b.fed
-                self.ledger.resolve(pending, reason="parser_error",
+                self.ledger.resolve(pending, reason="parser_error", proto=app,
                                     where="%s:%s -> %s:%s" % (key[0][0][0], key[0][0][1],
                                                               key[0][1][0], key[0][1][1]))
         self.streams = {}
