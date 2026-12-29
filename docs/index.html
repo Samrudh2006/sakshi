@@ -160,6 +160,12 @@ section{position:relative;padding:30px 0 32px;border-top:1px solid var(--line)}
 .shead{display:block;margin-bottom:16px}
 .shead h2{max-width:30ch;font-size:27px}
 .shead>div>p{max-width:70ch}
+.chart{display:block;width:100%;height:auto;margin:18px 0 6px}
+.chart .ct{font:600 15px var(--sans);fill:var(--ink)}
+.chart .cl{font:400 12px var(--mono);fill:var(--muted)}
+.chart .co{font:400 11px var(--mono);fill:var(--muted)}
+.chart .cv{font:400 11px var(--mono);fill:#0d2a2e}
+.chart .legend .cv{fill:var(--muted)}
 .src{position:absolute;top:34px;right:0;width:200px;font:11px/1.55 var(--mono);color:var(--muted);letter-spacing:.02em;border-top:1px solid var(--line2);padding-top:6px}
 .src b{display:block;color:var(--accent);font-weight:500;letter-spacing:.14em;text-transform:uppercase;font-size:10px;margin-bottom:3px}
 @media (min-width:981px){section{padding-right:236px}}
@@ -332,6 +338,68 @@ nav .src{position:static;top:auto;right:auto;width:auto;border-top:0;margin:0;
         <tr><td><b>pending</b></td><td>Held when a run stops early, so a cut run cannot look complete</td><td class="num">0.00%</td></tr>
       </table>
     </div>
+    <svg class="chart" viewBox="0 0 1100 380" role="img" aria-label="Byte classes per industrial capture: inspected, header, encrypted and unread share of each capture, generated from bench/results-industrial.json">
+<text x="0" y="16" class="ct">Where each industrial capture's bytes went</text>
+<text x="8" y="57" class="cl">modbus-write</text>
+<rect x="210.0" y="44" width="52.5" height="16" fill="var(--accent)"><title>modbus-write: inspected 6.4%</title></rect>
+<text x="266.5" y="56" class="co">6.4%</text>
+<rect x="262.5" y="44" width="639.6" height="16" fill="#9fb3b8"><title>modbus-write: header 78.0%</title></rect>
+<text x="268.5" y="56" class="cv">78.0%</text>
+<rect x="902.1" y="44" width="127.9" height="16" fill="#d8b26a"><title>modbus-write: unread 15.6%</title></rect>
+<text x="908.1" y="56" class="cv">15.6%</text>
+<text x="8" y="91" class="cl">s7comm-download-db1</text>
+<rect x="210.0" y="78" width="298.5" height="16" fill="var(--accent)"><title>s7comm-download-db1: inspected 36.4%</title></rect>
+<text x="216.0" y="90" class="cv">36.4%</text>
+<rect x="508.5" y="78" width="519.9" height="16" fill="#9fb3b8"><title>s7comm-download-db1: header 63.4%</title></rect>
+<text x="514.5" y="90" class="cv">63.4%</text>
+<rect x="1028.4" y="78" width="1.6" height="16" fill="#d8b26a"><title>s7comm-download-db1: unread 0.2%</title></rect>
+<text x="8" y="125" class="cl">iec104-interrogation</text>
+<rect x="210.0" y="112" width="260.8" height="16" fill="var(--accent)"><title>iec104-interrogation: inspected 31.8%</title></rect>
+<text x="216.0" y="124" class="cv">31.8%</text>
+<rect x="470.8" y="112" width="552.7" height="16" fill="#9fb3b8"><title>iec104-interrogation: header 67.4%</title></rect>
+<text x="476.8" y="124" class="cv">67.4%</text>
+<rect x="1023.4" y="112" width="6.6" height="16" fill="#d8b26a"><title>iec104-interrogation: unread 0.8%</title></rect>
+<text x="8" y="159" class="cl">dnp3-read</text>
+<rect x="210.0" y="146" width="32.8" height="16" fill="var(--accent)"><title>dnp3-read: inspected 4.0%</title></rect>
+<text x="246.8" y="158" class="co">4.0%</text>
+<rect x="242.8" y="146" width="785.6" height="16" fill="#9fb3b8"><title>dnp3-read: header 95.8%</title></rect>
+<text x="248.8" y="158" class="cv">95.8%</text>
+<rect x="1028.4" y="146" width="1.6" height="16" fill="#d8b26a"><title>dnp3-read: unread 0.2%</title></rect>
+<text x="8" y="193" class="cl">dnp3-select-operate</text>
+<rect x="210.0" y="180" width="79.5" height="16" fill="var(--accent)"><title>dnp3-select-operate: inspected 9.7%</title></rect>
+<text x="216.0" y="192" class="cv">9.7%</text>
+<rect x="289.5" y="180" width="738.0" height="16" fill="#9fb3b8"><title>dnp3-select-operate: header 90.0%</title></rect>
+<text x="295.5" y="192" class="cv">90.0%</text>
+<rect x="1027.5" y="180" width="2.5" height="16" fill="#d8b26a"><title>dnp3-select-operate: unread 0.3%</title></rect>
+<text x="8" y="227" class="cl">dnp3-write</text>
+<rect x="210.0" y="214" width="45.1" height="16" fill="var(--accent)"><title>dnp3-write: inspected 5.5%</title></rect>
+<text x="259.1" y="226" class="co">5.5%</text>
+<rect x="255.1" y="214" width="773.3" height="16" fill="#9fb3b8"><title>dnp3-write: header 94.3%</title></rect>
+<text x="261.1" y="226" class="cv">94.3%</text>
+<rect x="1028.4" y="214" width="1.6" height="16" fill="#d8b26a"><title>dnp3-write: unread 0.2%</title></rect>
+<text x="8" y="261" class="cl">bacnet-array-elements</text>
+<rect x="210.0" y="248" width="305.0" height="16" fill="var(--accent)"><title>bacnet-array-elements: inspected 37.2%</title></rect>
+<text x="216.0" y="260" class="cv">37.2%</text>
+<rect x="515.0" y="248" width="515.0" height="16" fill="#9fb3b8"><title>bacnet-array-elements: header 62.8%</title></rect>
+<text x="521.0" y="260" class="cv">62.8%</text>
+<text x="8" y="295" class="cl">bacnet-ip-mstp-mix</text>
+<rect x="210.0" y="282" width="19.7" height="16" fill="var(--accent)"><title>bacnet-ip-mstp-mix: inspected 2.4%</title></rect>
+<text x="233.7" y="294" class="co">2.4%</text>
+<rect x="229.7" y="282" width="369.0" height="16" fill="#9fb3b8"><title>bacnet-ip-mstp-mix: header 45.0%</title></rect>
+<text x="235.7" y="294" class="cv">45.0%</text>
+<rect x="598.7" y="282" width="431.3" height="16" fill="#d8b26a"><title>bacnet-ip-mstp-mix: unread 52.6%</title></rect>
+<text x="604.7" y="294" class="cv">52.6%</text>
+<text x="8" y="329" class="cl">opcua-securitypolicy-none</text>
+<rect x="210.0" y="316" width="710.9" height="16" fill="var(--accent)"><title>opcua-securitypolicy-none: inspected 86.7%</title></rect>
+<text x="216.0" y="328" class="cv">86.7%</text>
+<rect x="920.9" y="316" width="109.1" height="16" fill="#9fb3b8"><title>opcua-securitypolicy-none: header 13.3%</title></rect>
+<text x="926.9" y="328" class="cv">13.3%</text>
+<g class="legend" transform="translate(210,368)">
+<rect x="0" y="-9" width="10" height="10" fill="var(--accent)"/><text x="14" y="0" class="cv">inspected</text>
+<rect x="118" y="-9" width="10" height="10" fill="#9fb3b8"/><text x="132" y="0" class="cv">header</text>
+<rect x="236" y="-9" width="10" height="10" fill="#5f7f86"/><text x="250" y="0" class="cv">encrypted</text>
+<rect x="354" y="-9" width="10" height="10" fill="#d8b26a"/><text x="368" y="0" class="cv">unread</text>
+</g></svg>
     <p class="note">Unread reasons are specific: <span class="mono">stream_head_missing</span>, <span class="mono">app_payload_after_parse</span>, <span class="mono">ethernet_padding</span>, <span class="mono">no_parser_for_tcp_stream</span>. A generic "unparsed" bucket would hide the difference between a gap in the capture and a gap in the tool.</p>
       <p class="src"><b>reconcile</b>docs/MEASUREMENTS.md: five classes summed against packet bytes, file layout against file size</p>
     <p>The nearest tools are SO-CRATES, pcap-hunter and Forensis, each read at its own repository for
