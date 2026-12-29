@@ -1,0 +1,28 @@
+{
+ "method": "Three cold runs per file, one process each, median reported. python3 -c 'from sakshi.analyzer import Analysis; Analysis(path).run()' on a single core, standard library only.",
+ "runs": 3,
+ "files": [
+  {
+   "capture": "2026-08-10-traffic.pcap",
+   "file_bytes": 8596187,
+   "seconds_median": 0.15,
+   "seconds_all": [
+    0.27,
+    0.15,
+    0.147
+   ],
+   "sha256": "8c4c4fbe2eb489de42ce533fb2767aa2aade283c1e7165fb0d9d6cfebe6dfa63"
+  },
+  {
+   "capture": "2026-12-01-DowntheDRAIN-infostealer-from-Macfinger-ClickFix-campaign.pcap",
+   "file_bytes": 47616358,
+   "seconds_median": 0.499,
+   "seconds_all": [
+    0.809,
+    0.495,
+    0.499
+   ],
+   "sha256": "d6d892b8901d1148a023256bc86ad52be02deb5ad59296dadada3b5a80ab55fe"
+  }
+ ]
+}

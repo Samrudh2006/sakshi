@@ -1,0 +1,40 @@
+#!/usr/bin/env python3
+"""Fail when the speed the page and README state is not the speed bench/speed.json measured.
+
+The claim used to read "8.4 MB in 0.26 s, 47 MB in 0.93 s" in both files, carried
+over from an ad-hoc run nobody could reproduce: the capture is 8.6 MB and re-running
+it here takes 0.15 s. A number that only another document vouches for is not measured,
+so bench/speed.json now records the run (file, bytes, three cold times, sha256) and
+this guard requires the page and the README to print those figures.
+"""
+import json
+import pathlib
+import sys
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+SPEED = ROOT / "bench" / "speed.json"
+TARGETS = [ROOT / "docs" / "index.html", ROOT / "README.md"]
+
+
+def main():
+    data = json.loads(SPEED.read_text(encoding="utf-8"))
+    tokens = []
+    for f in data["files"]:
+        tokens.append(f"{f['file_bytes'] / 1e6:.1f} MB")
+        tokens.append(f"{f['seconds_median']:.2f} s")
+    failures = []
+    for path in TARGETS:
+        text = path.read_text(encoding="utf-8")
+        for tok in tokens:
+            if tok not in text:
+                failures.append(f"{path.name}: no {tok!r} from bench/speed.json")
+    if failures:
+        for f in failures:
+            print(f"FAIL {f}")
+        return 1
+    print(f"speed claims match bench/speed.json: {', '.join(tokens)}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

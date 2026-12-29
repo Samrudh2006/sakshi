@@ -121,7 +121,7 @@ their own answers, plus two real non-malware captures. No capture was generated 
 | of those, surfaced by the report | **38 of 38** | `bench/results.json -> totals.indicators_surfaced` |
 | findings adjudicated against published answers | **10 true positive, 0 false positive, 3 undetermined** | hand-checked, verdict and basis listed per finding |
 | detection findings on the two non-malware captures | 0 | only the informational coverage line fires |
-| speed | 8.4 MB in 0.26 s, 47 MB in 0.93 s | single core, standard library only |
+| speed | 8.6 MB in 0.15 s, 47.6 MB in 0.50 s | median of three cold runs, single core, standard library only (bench/speed.json) |
 
 **What those numbers do not say.** 38 of 38 measures *surfacing*, meaning the report named the
 indicator with its evidence, not that it flagged anything as malicious. The corpus is eight

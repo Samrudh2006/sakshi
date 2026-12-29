@@ -702,7 +702,7 @@ nav .src{position:static;top:auto;right:auto;width:auto;border-top:0;margin:0;
         <tr><td>Published indicators</td><td class="num"><b>38 of 38</b></td><td>33 domains and 5 IPs, found by raw byte search independent of the parser</td></tr>
         <tr><td>Findings adjudicated</td><td class="num"><b>10 TP, 0 FP</b></td><td>3 undetermined, verdict and basis listed per finding</td></tr>
         <tr><td>Non-malware captures</td><td class="num">0 findings</td><td>Only the informational coverage line fires</td></tr>
-        <tr><td>Speed</td><td class="num">8.4 MB in 0.26 s</td><td>47 MB in 0.93 s, single core, standard library only</td></tr>
+        <tr><td>Speed</td><td class="num">8.6 MB in 0.15 s</td><td>47.6 MB in 0.50 s, median of three cold runs, single core, standard library only</td></tr>
       </table>
     </div>
     <p class="note"><b>What those numbers do not say.</b> 38 of 38 measures surfacing, meaning the report named the indicator with its evidence, not that it flagged anything as malicious. The corpus is eight captures, not a benchmark suite. The two non-malware captures are not a false-positive rate. An indicator that exists only inside encrypted payload is excluded from the denominator, because no passive tool can see it. The block at the top is the <span class="mono">coverage</span> command's own output on this capture, reproducible by downloading the file from Netresec. The accounting table above comes from <span class="mono">bench/measure.py</span> and records 43.48% for the same capture: the two are computed in different places and differ by 0.35 points, and both are in the repo rather than one being edited to match the other.</p>
@@ -757,7 +757,7 @@ nav .src{position:static;top:auto;right:auto;width:auto;border-top:0;margin:0;
   <p>sakshi 0.1.0 &middot; MIT &middot; Python 3.8+ &middot; standard library only</p>
   <p><a href="https://github.com/Samrudh2006/sakshi">github.com/Samrudh2006/sakshi</a> &middot; corpus credit: malware-traffic-analysis.net and Netresec</p>
   <p><a href="privacy.html">Privacy</a> &middot; <a href="terms.html">Terms</a> &middot; <a href="sitemap.xml">Sitemap</a></p>
-  <p class="build" style="font:400 11.5px var(--mono);color:var(--muted)"><!--build:start-->page build <a href="https://github.com/Samrudh2006/sakshi/commit/fcb6aea51a2abbc9d558a5b77ece2682d0826c3d">main@fcb6aea</a> &middot; content <span class="mono">4efa822409a6</span><!--build:end--></p>
+  <p class="build" style="font:400 11.5px var(--mono);color:var(--muted)"><!--build:start-->page build <a href="https://github.com/Samrudh2006/sakshi/commit/26d1e457f1a9457c21c6a4ced79b0944f5919bfb">main@26d1e45</a> &middot; content <span class="mono">521f20fad7db</span><!--build:end--></p>
 </div></footer>
 <script>
 (function(){
