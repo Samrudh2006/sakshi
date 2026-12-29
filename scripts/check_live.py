@@ -16,8 +16,11 @@ Three outcomes, and the middle one is the point:
               with the reason printed
 
 A deploy takes about a minute, and CI runs about a minute after a push, so a page
-that differs is usually a page that has not finished deploying. The guard polls for
---wait seconds (default 120) before it calls that stale, because a build that goes
+that differs is usually a page that has not finished deploying. The window is five
+minutes, not two, because it was two on 2026-12-28 and this guard went red twice that
+day on pushes that were merely queued behind other Pages deploys: a deploy backlog is
+not a stale page, and a guard that cannot tell them apart teaches people to ignore it. The guard polls for
+--wait seconds (default 300) before it calls that stale, because a build that goes
 red on every push that touches the page teaches everyone to ignore the build.
 
 A guard that goes red while Pages is mid-deploy teaches everyone to ignore it, and a
@@ -93,7 +96,7 @@ def at_revision(rev: str) -> str:
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description="compare the served page to this checkout")
     parser.add_argument("--url", default=LIVE)
-    parser.add_argument("--wait", type=int, default=120,
+    parser.add_argument("--wait", type=int, default=300,
                         help="seconds to keep polling while a deploy is in flight (default 120)")
     args = parser.parse_args(argv)
 
