@@ -172,16 +172,6 @@ Totals: **10 true positive, 0 false positive, 3 undetermined** across six malwar
 
 ## 5. Speed
 
-These times come from `bench/results.json`, which is written by
-`bench/measure.py` and verified - not written - by the nightly job: the job
-re-measures and fails on drift, but it does not commit the file back. So the
-committed result can only get older between manual regenerations, and anyone
-re-running the measurement on a different machine will see different parse
-times for identical bytes. The `environment` block in `bench/results.json`
-records the machine that produced the committed figures; compare it before
-concluding that a disagreement is drift.
-
-
 | capture | captured bytes | parse time | throughput |
 | --- | ---: | ---: | ---: |
 | `2026-08-10-traffic.pcap` | 8,433,411 | 0.15s | 56.6 MB/s |
@@ -194,6 +184,8 @@ concluding that a disagreement is drift.
 | `id1-cn_packet-injection.pcap` | 71,668 | 0.00s | 35.8 MB/s |
 
 Measured on one core of the machine that ran the benchmark. The rate follows the protocol mix, not the file size alone.
+
+These times come from `bench/results.json`, which is written by `bench/measure.py` and verified - not written - by the nightly job: the job re-measures and fails on drift, but it does not commit the file back. So the committed result can only get older between manual regenerations, and anyone re-running the measurement on a different machine will see different parse times for identical bytes. The `environment` block in `bench/results.json` records the machine that produced the committed figures; compare it before concluding that a disagreement is drift.
 
 ## 6. The industrial corpus
 

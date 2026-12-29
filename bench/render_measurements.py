@@ -196,6 +196,13 @@ for c in data["captures"]:
 L.append("")
 L.append("Measured on one core of the machine that ran the benchmark. The rate follows the "
          "protocol mix, not the file size alone.\n")
+L.append("These times come from `bench/results.json`, which is written by `bench/measure.py` "
+         "and verified - not written - by the nightly job: the job re-measures and fails on "
+         "drift, but it does not commit the file back. So the committed result can only get "
+         "older between manual regenerations, and anyone re-running the measurement on a "
+         "different machine will see different parse times for identical bytes. The "
+         "`environment` block in `bench/results.json` records the machine that produced the "
+         "committed figures; compare it before concluding that a disagreement is drift.\n")
 
 IND = os.path.join(HERE, "results-industrial.json")
 if os.path.exists(IND):
