@@ -304,11 +304,15 @@ class ProtocolOnAForeignPortTests(unittest.TestCase):
     """A protocol must be found by its signature, not by the port it usually uses.
 
     Three bugs in this repository came from a port or one header bit deciding what bytes are
-    (QUIC by a bit, cleartext HTTP on 443, SSH on 443). The industrial parsers already accept
-    a signature on any port, but "already" is a claim about the code, so this moves a real
-    capture onto a different port and checks that what matters survives: every Modbus write
-    and exception, and the DNP3 control operations, are still found. It also records the
-    difference it does not fix - diagnostics frames that the signature does not accept.
+    (QUIC by a bit, cleartext HTTP on 443, SSH on 443). The industrial parsers accept a
+    signature on any port, but "already" is a claim about the code, so this moves a real
+    capture onto a different port and checks that nothing changes: the same PDUs, the same
+    writes, the same exceptions, the same DNP3 control operations.
+
+    Diagnostics (function 8) and Report Server ID (function 17) frames used to be accepted
+    only because of the port, so a foreign-port capture silently lost them - 45 PDUs on 502
+    against 35 elsewhere. They are now accepted by their own structure, with the sub-function
+    and byte count checked against the length field, and both ports give 45.
     """
 
     CAPTURES = ROOT / "tests" / "fixtures"
@@ -335,17 +339,21 @@ class ProtocolOnAForeignPortTests(unittest.TestCase):
             fh.write(bytes(data))
         return path
 
-    def test_modbus_writes_and_exceptions_survive_a_port_change(self):
-        def counts(path):
+    def test_every_modbus_pdu_survives_a_port_change(self):
+        def profile(path):
             a = Analysis(path).run()
-            return (sum(1 for e in a.modbus if e["kind"] == "write"),
-                    sum(1 for e in a.modbus if e["kind"] == "exception"))
+            return (len(a.modbus),
+                    sum(1 for e in a.modbus if e["kind"] == "write"),
+                    sum(1 for e in a.modbus if e["kind"] == "exception"),
+                    sum(1 for e in a.modbus if e.get("function") == 8),
+                    sum(1 for e in a.modbus if e.get("function") == 17))
 
-        original = counts(str(self.CAPTURES / "modbus-write.pcap"))
-        moved = counts(self.rewrite_port("modbus-write.pcap", 12345))
+        original = profile(str(self.CAPTURES / "modbus-write.pcap"))
+        moved = profile(self.rewrite_port("modbus-write.pcap", 12345))
         self.assertEqual(moved, original,
-                         "a Modbus write must be found on any port, not only 502")
-        self.assertGreater(original[0], 0)
+                         "the same PDUs, diagnostics included, must be found on any port")
+        self.assertGreater(original[3], 0, "the capture must contain diagnostics frames")
+        self.assertGreater(original[0], 40)
 
     def test_dnp3_control_operations_survive_a_port_change(self):
         def ops(path):
@@ -355,3 +363,47 @@ class ProtocolOnAForeignPortTests(unittest.TestCase):
         moved = ops(self.rewrite_port("dnp3-select-operate.pcap", 12345))
         self.assertEqual(moved, original, "a DNP3 control operation must be found on any port")
         self.assertGreater(original, 0)
+
+
+class TlsStaysOpaqueTests(unittest.TestCase):
+    """The page says TLS stays opaque: the handshake is read, the records after it are counted.
+
+    That is the difference between "we read TLS" and "we read what TLS says about itself", so
+    it needs a stream with both halves. This builds a ClientHello and an application-data
+    record on one connection and asserts the handshake lands in inspected, the application
+    data in encrypted, the session names the bytes it could not read, and nothing is lost.
+    """
+
+    def capture(self):
+        import struct
+        import tempfile
+
+        def pcap(packets):
+            header = bytes.fromhex("d4c3b2a1020004000000000000000000ffff000001000000")
+            return header + b"".join(struct.pack("<IIII", 0, 0, len(p), len(p)) + p
+                                     for p in packets)
+
+        def tcp(payload, seq):
+            eth = bytes.fromhex("00112233445566778899aabb0800")
+            tcp_hdr = struct.pack(">HHIIHHHH", 40000, 443, seq, 0, 0x5018, 65535, 0, 0)
+            total = 20 + len(tcp_hdr) + len(payload)
+            ip = (b"\x45\x00" + struct.pack(">H", total) + b"\x00\x00\x00\x00\x40\x06\x00\x00"
+                  + bytes([10, 0, 0, 1]) + bytes([10, 0, 0, 2]))
+            return eth + ip + tcp_hdr + payload
+
+        hello = b"\x16\x03\x01\x00\x50" + b"\x00" * 80
+        appdata = b"\x17\x03\x03\x00\x20" + b"\xaa" * 32
+        path = os.path.join(tempfile.mkdtemp(), "tls.pcap")
+        with open(path, "wb") as fh:
+            fh.write(pcap([tcp(hello, 1), tcp(appdata, 1 + len(hello))]))
+        return path
+
+    def test_the_handshake_is_read_and_the_records_are_counted(self):
+        a = Analysis(self.capture()).run()
+        classes = a.ledger.to_dict(a.stats.packet_bytes)["classes"]
+        self.assertEqual(classes["encrypted"]["bytes"], 32,
+                         "application data is opaque by design, and counted")
+        self.assertEqual(classes["inspected"]["bytes"], 90, "the handshake is read")
+        session = next(s for s in a.tls if s.get("kind") == "tls")
+        self.assertEqual(session["appdata_bytes"], 32)
+        self.assertEqual(a.stats.reconciliation_delta(), 0)

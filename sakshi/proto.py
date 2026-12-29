@@ -668,10 +668,39 @@ MODBUS_OTHER_FUNCTIONS = {7: "read exception status", 8: "diagnostics",
                           17: "report server id"}
 
 
+# Diagnostics (8) and Report Server ID (17) sub-functions a Modbus device answers. Listed
+# rather than "anything goes": the point of this check is to accept these frames by their
+# own structure on any port, without loosening what counts as Modbus.
+MODBUS_DIAGNOSTICS = set(range(0x00, 0x16))
+
+
+def _modbus_other_frame(candidate, length):
+    """A function 8 or 17 frame, accepted on structure rather than on the port.
+
+    Function 8 carries a sub-function and two bytes of data, so the length field is 6 for a
+    request (unit + function + sub-function + data) or 6 plus the data of a response. Function
+    17 answers with a byte count followed by that many bytes. Both are checked against the
+    length field, which is what makes the port unnecessary.
+    """
+    function = candidate[7]
+    if function == 8:
+        if length < 6 or len(candidate) < 7 + length:
+            return False
+        sub_function = _u16(candidate, 8)
+        return sub_function in MODBUS_DIAGNOSTICS
+    if function == 17:
+        if length == 2:                      # a request: unit id and function code only
+            return len(candidate) >= 9
+        if length >= 3 and len(candidate) >= 7 + length:
+            return candidate[8] == length - 2   # byte count agrees with the frame
+    return False
+
+
 def looks_like_modbus(buf, other=b""):
     """A Modbus/TCP header is 7 bytes: transaction id, protocol id 0, a length
     between 2 and 254, and a unit id. The protocol id being zero is the part that
-    makes a false positive unlikely; the function code is checked too."""
+    makes a false positive unlikely; the function code is checked too, and the two
+    functions that carry no register address are checked against their own structure."""
     for candidate in (buf, other):
         if not candidate or len(candidate) < 8:
             continue
@@ -681,6 +710,8 @@ def looks_like_modbus(buf, other=b""):
         if not 2 <= length <= 254:
             continue
         if candidate[7] in MODBUS_WRITE_FUNCTIONS or candidate[7] in MODBUS_READ_FUNCTIONS:
+            return True
+        if _modbus_other_frame(candidate, length):
             return True
     return False
 
