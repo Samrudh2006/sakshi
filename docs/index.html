@@ -49,6 +49,10 @@ h1,h2,h3{margin:0}
 .btn.alt{background:transparent;color:var(--ink);border:1px solid var(--line2)}
 .btn.alt:hover{border-color:var(--ink);background:transparent}
 .inst{margin-top:14px;display:flex;align-items:center;gap:12px;border:1px solid var(--line);background:var(--card);padding:12px 14px;font:13.5px/1.5 var(--mono);color:var(--soft);overflow-wrap:anywhere}
+.instwrap{margin-top:14px;position:relative}
+.instwrap .inst{margin-top:0}
+.instwrap::after{content:"";position:absolute;top:1px;right:1px;bottom:1px;width:40px;pointer-events:none;opacity:0;transition:opacity .15s;background:linear-gradient(to right,rgba(255,255,255,0) 0%,var(--card) 72%);border-radius:0 3px 3px 0}
+.instwrap.more::after{opacity:1}
 .inst,p.mono{white-space:pre;overflow-x:auto;overflow-y:hidden;overflow-wrap:normal}
 .inst::-webkit-scrollbar,p.mono::-webkit-scrollbar{height:6px}
 .panel{background:var(--card);border:1px solid var(--line2);box-shadow:0 18px 44px rgba(20,20,14,.08)}
@@ -283,7 +287,7 @@ nav .src{position:static;top:auto;right:auto;width:auto;border-top:0;margin:0;
         <a class="btn alt" href="https://github.com/Samrudh2006/sakshi">Read the source</a>
       </div>
       <p class="note" style="margin:8px 0 0">Use now scans <b>your</b> capture in this tab: drop your own <span class="mono">.pcap</span> and the repository's own analyser runs on those bytes, with eight real captures carried in the page to try first, from a Modbus write to an OPC UA channel opened with no security.</p>
-      <div class="inst">pip install git+https://github.com/Samrudh2006/sakshi<br>sakshi scan capture.pcap</div>
+      <div class="instwrap"><div class="inst">pip install git+https://github.com/Samrudh2006/sakshi<br>sakshi scan capture.pcap</div></div>
     </div>
     <div class="panel">
       <div class="pbar"><span>sakshi coverage</span><span>id1-cn_packet-injection.pcap</span><span class="tag">a real run</span></div>
@@ -753,7 +757,7 @@ nav .src{position:static;top:auto;right:auto;width:auto;border-top:0;margin:0;
   <p>sakshi 0.1.0 &middot; MIT &middot; Python 3.8+ &middot; standard library only</p>
   <p><a href="https://github.com/Samrudh2006/sakshi">github.com/Samrudh2006/sakshi</a> &middot; corpus credit: malware-traffic-analysis.net and Netresec</p>
   <p><a href="privacy.html">Privacy</a> &middot; <a href="terms.html">Terms</a> &middot; <a href="sitemap.xml">Sitemap</a></p>
-  <p class="build" style="font:400 11.5px var(--mono);color:var(--muted)"><!--build:start-->page build <a href="https://github.com/Samrudh2006/sakshi/commit/26e2d92a5b02a5e6ec07f5c2edcda93a0a63518b">main@26e2d92</a> &middot; content <span class="mono">d175a25b99c8</span><!--build:end--></p>
+  <p class="build" style="font:400 11.5px var(--mono);color:var(--muted)"><!--build:start-->page build <a href="https://github.com/Samrudh2006/sakshi/commit/fcb6aea51a2abbc9d558a5b77ece2682d0826c3d">main@fcb6aea</a> &middot; content <span class="mono">4efa822409a6</span><!--build:end--></p>
 </div></footer>
 <script>
 (function(){
@@ -851,6 +855,7 @@ nav .src{position:static;top:auto;right:auto;width:auto;border-top:0;margin:0;
 <script src="mech.js" defer></script>
 <script>/* An in-page jump has to clear the sticky header. Measure it rather than assume a
    number: several of these pages wrap the header to two rows on a narrow screen. */
-(function(){function f(){var b=0;document.querySelectorAll("body *").forEach(function(el){var c=getComputedStyle(el);if((c.position==="sticky"||c.position==="fixed")&&el.getBoundingClientRect().top<=2){var r=el.getBoundingClientRect();if(r.height>10&&r.bottom>b)b=r.bottom;}});document.documentElement.style.scrollPaddingTop=Math.round(b+12)+"px";}f();addEventListener("load",f);addEventListener("resize",f);})();</script>
+(function(){function f(){var b=0;document.querySelectorAll("body *").forEach(function(el){var c=getComputedStyle(el);if((c.position==="sticky"||c.position==="fixed")&&el.getBoundingClientRect().top<=2){var r=el.getBoundingClientRect();if(r.height>10&&r.bottom>b)b=r.bottom;}});document.documentElement.style.scrollPaddingTop=Math.round(b+12)+"px";}f();addEventListener("load",f);addEventListener("resize",f);})();document.querySelectorAll('.instwrap').forEach(function(wrap){var box=wrap.querySelector('.inst');if(!box)return;function upd(){wrap.classList.toggle('more', box.scrollWidth - box.scrollLeft - box.clientWidth > 1);}box.addEventListener('scroll',upd,{passive:true});window.addEventListener('resize',upd);upd();});
+</script>
 </body>
 </html>
