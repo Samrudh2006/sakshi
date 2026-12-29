@@ -160,6 +160,16 @@ section{position:relative;padding:30px 0 32px;border-top:1px solid var(--line)}
 .shead{display:block;margin-bottom:16px}
 .shead h2{max-width:30ch;font-size:27px}
 .shead>div>p{max-width:70ch}
+.wide-only{display:block}.narrow-only{display:none}
+@media (max-width:760px){.wide-only{display:none}.narrow-only{display:block}}
+.fig{margin:20px 0 4px}
+.fig img{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:8px;background:var(--paper)}
+.fig figcaption{margin-top:8px;font:400 12.5px/1.6 var(--sans);color:var(--muted)}
+.chart .ct{font:600 15px var(--sans);fill:var(--ink)}
+.chart .cl{font:400 12px var(--mono);fill:var(--muted)}
+.chart .cv{font:400 11px var(--mono);fill:#ffffff}
+.chart .co{font:400 11px var(--mono);fill:var(--muted)}
+.chart .legend .cv{fill:var(--muted)}
 .chart{display:block;width:100%;height:auto;margin:18px 0 6px}
 .chart .ct{font:600 15px var(--sans);fill:var(--ink)}
 .chart .cl{font:400 12px var(--mono);fill:var(--muted)}
@@ -338,68 +348,132 @@ nav .src{position:static;top:auto;right:auto;width:auto;border-top:0;margin:0;
         <tr><td><b>pending</b></td><td>Held when a run stops early, so a cut run cannot look complete</td><td class="num">0.00%</td></tr>
       </table>
     </div>
-    <svg class="chart" viewBox="0 0 1100 380" role="img" aria-label="Byte classes per industrial capture: inspected, header, encrypted and unread share of each capture, generated from bench/results-industrial.json">
+    <div class="wide-only">
+<svg class="chart" viewBox="0 0 1100 396" role="img" aria-label="Byte classes per industrial capture: inspected, header, encrypted and unread share of each capture, from bench/results-industrial.json">
 <text x="0" y="16" class="ct">Where each industrial capture's bytes went</text>
-<text x="8" y="57" class="cl">modbus-write</text>
-<rect x="210.0" y="44" width="52.5" height="16" fill="var(--accent)"><title>modbus-write: inspected 6.4%</title></rect>
-<text x="266.5" y="56" class="co">6.4%</text>
-<rect x="262.5" y="44" width="639.6" height="16" fill="#9fb3b8"><title>modbus-write: header 78.0%</title></rect>
-<text x="268.5" y="56" class="cv">78.0%</text>
-<rect x="902.1" y="44" width="127.9" height="16" fill="#d8b26a"><title>modbus-write: unread 15.6%</title></rect>
-<text x="908.1" y="56" class="cv">15.6%</text>
-<text x="8" y="91" class="cl">s7comm-download-db1</text>
-<rect x="210.0" y="78" width="298.5" height="16" fill="var(--accent)"><title>s7comm-download-db1: inspected 36.4%</title></rect>
+<text x="4" y="57" class="cl">modbus-write</text>
+<rect x="210.0" y="44" width="56.4" height="16" fill="var(--accent)"><title>modbus-write: inspected 6.4%</title></rect>
+<text x="216.0" y="56" class="cv">6.4%</text>
+<rect x="266.4" y="44" width="688.0" height="16" fill="var(--indigo)"><title>modbus-write: header 78.0%</title></rect>
+<text x="272.4" y="56" class="cv">78.0%</text>
+<rect x="954.4" y="44" width="137.6" height="16" fill="var(--state)"><title>modbus-write: unread 15.6%</title></rect>
+<text x="960.4" y="56" class="cv">15.6%</text>
+<text x="4" y="91" class="cl">s7comm-download-db1</text>
+<rect x="210.0" y="78" width="321.0" height="16" fill="var(--accent)"><title>s7comm-download-db1: inspected 36.4%</title></rect>
 <text x="216.0" y="90" class="cv">36.4%</text>
-<rect x="508.5" y="78" width="519.9" height="16" fill="#9fb3b8"><title>s7comm-download-db1: header 63.4%</title></rect>
-<text x="514.5" y="90" class="cv">63.4%</text>
-<rect x="1028.4" y="78" width="1.6" height="16" fill="#d8b26a"><title>s7comm-download-db1: unread 0.2%</title></rect>
-<text x="8" y="125" class="cl">iec104-interrogation</text>
-<rect x="210.0" y="112" width="260.8" height="16" fill="var(--accent)"><title>iec104-interrogation: inspected 31.8%</title></rect>
+<rect x="531.0" y="78" width="559.2" height="16" fill="var(--indigo)"><title>s7comm-download-db1: header 63.4%</title></rect>
+<text x="537.0" y="90" class="cv">63.4%</text>
+<rect x="1090.2" y="78" width="1.8" height="16" fill="var(--state)"><title>s7comm-download-db1: unread 0.2%</title></rect>
+<text x="4" y="125" class="cl">iec104-interrogation</text>
+<rect x="210.0" y="112" width="280.5" height="16" fill="var(--accent)"><title>iec104-interrogation: inspected 31.8%</title></rect>
 <text x="216.0" y="124" class="cv">31.8%</text>
-<rect x="470.8" y="112" width="552.7" height="16" fill="#9fb3b8"><title>iec104-interrogation: header 67.4%</title></rect>
-<text x="476.8" y="124" class="cv">67.4%</text>
-<rect x="1023.4" y="112" width="6.6" height="16" fill="#d8b26a"><title>iec104-interrogation: unread 0.8%</title></rect>
-<text x="8" y="159" class="cl">dnp3-read</text>
-<rect x="210.0" y="146" width="32.8" height="16" fill="var(--accent)"><title>dnp3-read: inspected 4.0%</title></rect>
-<text x="246.8" y="158" class="co">4.0%</text>
-<rect x="242.8" y="146" width="785.6" height="16" fill="#9fb3b8"><title>dnp3-read: header 95.8%</title></rect>
-<text x="248.8" y="158" class="cv">95.8%</text>
-<rect x="1028.4" y="146" width="1.6" height="16" fill="#d8b26a"><title>dnp3-read: unread 0.2%</title></rect>
-<text x="8" y="193" class="cl">dnp3-select-operate</text>
-<rect x="210.0" y="180" width="79.5" height="16" fill="var(--accent)"><title>dnp3-select-operate: inspected 9.7%</title></rect>
+<rect x="490.5" y="112" width="594.5" height="16" fill="var(--indigo)"><title>iec104-interrogation: header 67.4%</title></rect>
+<text x="496.5" y="124" class="cv">67.4%</text>
+<rect x="1084.9" y="112" width="7.1" height="16" fill="var(--state)"><title>iec104-interrogation: unread 0.8%</title></rect>
+<text x="4" y="159" class="cl">dnp3-read</text>
+<rect x="210.0" y="146" width="35.3" height="16" fill="var(--accent)"><title>dnp3-read: inspected 4.0%</title></rect>
+<text x="249.3" y="158" class="co">4.0%</text>
+<rect x="245.3" y="146" width="845.0" height="16" fill="var(--indigo)"><title>dnp3-read: header 95.8%</title></rect>
+<text x="251.3" y="158" class="cv">95.8%</text>
+<rect x="1090.2" y="146" width="1.8" height="16" fill="var(--state)"><title>dnp3-read: unread 0.2%</title></rect>
+<text x="4" y="193" class="cl">dnp3-select-operate</text>
+<rect x="210.0" y="180" width="85.6" height="16" fill="var(--accent)"><title>dnp3-select-operate: inspected 9.7%</title></rect>
 <text x="216.0" y="192" class="cv">9.7%</text>
-<rect x="289.5" y="180" width="738.0" height="16" fill="#9fb3b8"><title>dnp3-select-operate: header 90.0%</title></rect>
-<text x="295.5" y="192" class="cv">90.0%</text>
-<rect x="1027.5" y="180" width="2.5" height="16" fill="#d8b26a"><title>dnp3-select-operate: unread 0.3%</title></rect>
-<text x="8" y="227" class="cl">dnp3-write</text>
-<rect x="210.0" y="214" width="45.1" height="16" fill="var(--accent)"><title>dnp3-write: inspected 5.5%</title></rect>
-<text x="259.1" y="226" class="co">5.5%</text>
-<rect x="255.1" y="214" width="773.3" height="16" fill="#9fb3b8"><title>dnp3-write: header 94.3%</title></rect>
-<text x="261.1" y="226" class="cv">94.3%</text>
-<rect x="1028.4" y="214" width="1.6" height="16" fill="#d8b26a"><title>dnp3-write: unread 0.2%</title></rect>
-<text x="8" y="261" class="cl">bacnet-array-elements</text>
-<rect x="210.0" y="248" width="305.0" height="16" fill="var(--accent)"><title>bacnet-array-elements: inspected 37.2%</title></rect>
+<rect x="295.6" y="180" width="793.8" height="16" fill="var(--indigo)"><title>dnp3-select-operate: header 90.0%</title></rect>
+<text x="301.6" y="192" class="cv">90.0%</text>
+<rect x="1089.4" y="180" width="2.6" height="16" fill="var(--state)"><title>dnp3-select-operate: unread 0.3%</title></rect>
+<text x="4" y="227" class="cl">dnp3-write</text>
+<rect x="210.0" y="214" width="48.5" height="16" fill="var(--accent)"><title>dnp3-write: inspected 5.5%</title></rect>
+<text x="262.5" y="226" class="co">5.5%</text>
+<rect x="258.5" y="214" width="831.7" height="16" fill="var(--indigo)"><title>dnp3-write: header 94.3%</title></rect>
+<text x="264.5" y="226" class="cv">94.3%</text>
+<rect x="1090.2" y="214" width="1.8" height="16" fill="var(--state)"><title>dnp3-write: unread 0.2%</title></rect>
+<text x="4" y="261" class="cl">bacnet-array-elements</text>
+<rect x="210.0" y="248" width="328.1" height="16" fill="var(--accent)"><title>bacnet-array-elements: inspected 37.2%</title></rect>
 <text x="216.0" y="260" class="cv">37.2%</text>
-<rect x="515.0" y="248" width="515.0" height="16" fill="#9fb3b8"><title>bacnet-array-elements: header 62.8%</title></rect>
-<text x="521.0" y="260" class="cv">62.8%</text>
-<text x="8" y="295" class="cl">bacnet-ip-mstp-mix</text>
-<rect x="210.0" y="282" width="19.7" height="16" fill="var(--accent)"><title>bacnet-ip-mstp-mix: inspected 2.4%</title></rect>
-<text x="233.7" y="294" class="co">2.4%</text>
-<rect x="229.7" y="282" width="369.0" height="16" fill="#9fb3b8"><title>bacnet-ip-mstp-mix: header 45.0%</title></rect>
-<text x="235.7" y="294" class="cv">45.0%</text>
-<rect x="598.7" y="282" width="431.3" height="16" fill="#d8b26a"><title>bacnet-ip-mstp-mix: unread 52.6%</title></rect>
-<text x="604.7" y="294" class="cv">52.6%</text>
-<text x="8" y="329" class="cl">opcua-securitypolicy-none</text>
-<rect x="210.0" y="316" width="710.9" height="16" fill="var(--accent)"><title>opcua-securitypolicy-none: inspected 86.7%</title></rect>
+<rect x="538.1" y="248" width="553.9" height="16" fill="var(--indigo)"><title>bacnet-array-elements: header 62.8%</title></rect>
+<text x="544.1" y="260" class="cv">62.8%</text>
+<text x="4" y="295" class="cl">bacnet-ip-mstp-mix</text>
+<rect x="210.0" y="282" width="21.2" height="16" fill="var(--accent)"><title>bacnet-ip-mstp-mix: inspected 2.4%</title></rect>
+<text x="235.2" y="294" class="co">2.4%</text>
+<rect x="231.2" y="282" width="396.9" height="16" fill="var(--indigo)"><title>bacnet-ip-mstp-mix: header 45.0%</title></rect>
+<text x="237.2" y="294" class="cv">45.0%</text>
+<rect x="628.1" y="282" width="463.9" height="16" fill="var(--state)"><title>bacnet-ip-mstp-mix: unread 52.6%</title></rect>
+<text x="634.1" y="294" class="cv">52.6%</text>
+<text x="4" y="329" class="cl">opcua-securitypolicy-none</text>
+<rect x="210.0" y="316" width="764.7" height="16" fill="var(--accent)"><title>opcua-securitypolicy-none: inspected 86.7%</title></rect>
 <text x="216.0" y="328" class="cv">86.7%</text>
-<rect x="920.9" y="316" width="109.1" height="16" fill="#9fb3b8"><title>opcua-securitypolicy-none: header 13.3%</title></rect>
-<text x="926.9" y="328" class="cv">13.3%</text>
-<g class="legend" transform="translate(210,368)">
+<rect x="974.7" y="316" width="117.3" height="16" fill="var(--indigo)"><title>opcua-securitypolicy-none: header 13.3%</title></rect>
+<text x="980.7" y="328" class="cv">13.3%</text>
+<g class="legend" transform="translate(210,382)">
 <rect x="0" y="-9" width="10" height="10" fill="var(--accent)"/><text x="14" y="0" class="cv">inspected</text>
-<rect x="118" y="-9" width="10" height="10" fill="#9fb3b8"/><text x="132" y="0" class="cv">header</text>
-<rect x="236" y="-9" width="10" height="10" fill="#5f7f86"/><text x="250" y="0" class="cv">encrypted</text>
-<rect x="354" y="-9" width="10" height="10" fill="#d8b26a"/><text x="368" y="0" class="cv">unread</text>
+<rect x="118" y="-9" width="10" height="10" fill="var(--indigo)"/><text x="132" y="0" class="cv">header</text>
+<rect x="236" y="-9" width="10" height="10" fill="#8fa0a6"/><text x="250" y="0" class="cv">encrypted</text>
+<rect x="354" y="-9" width="10" height="10" fill="var(--state)"/><text x="368" y="0" class="cv">unread</text>
 </g></svg>
+</div>
+<div class="narrow-only">
+<svg class="chart" viewBox="0 0 380 518" role="img" aria-label="Byte classes per industrial capture, phone layout, from bench/results-industrial.json">
+<text x="0" y="16" class="ct">Where each capture's bytes went</text>
+<text x="0" y="55" class="cl">modbus-write</text>
+<rect x="0.0" y="60" width="23.8" height="16" fill="var(--accent)"><title>modbus-write: inspected 6.4%</title></rect>
+<text x="27.8" y="72" class="co">6.4%</text>
+<rect x="23.8" y="60" width="290.2" height="16" fill="var(--indigo)"><title>modbus-write: header 78.0%</title></rect>
+<text x="29.8" y="72" class="cv">78.0%</text>
+<rect x="314.0" y="60" width="58.0" height="16" fill="var(--state)"><title>modbus-write: unread 15.6%</title></rect>
+<text x="320.0" y="72" class="cv">15.6%</text>
+<text x="0" y="101" class="cl">s7comm-download-db1</text>
+<rect x="0.0" y="106" width="135.4" height="16" fill="var(--accent)"><title>s7comm-download-db1: inspected 36.4%</title></rect>
+<text x="6.0" y="118" class="cv">36.4%</text>
+<rect x="135.4" y="106" width="235.8" height="16" fill="var(--indigo)"><title>s7comm-download-db1: header 63.4%</title></rect>
+<text x="141.4" y="118" class="cv">63.4%</text>
+<rect x="371.3" y="106" width="0.7" height="16" fill="var(--state)"><title>s7comm-download-db1: unread 0.2%</title></rect>
+<text x="0" y="147" class="cl">iec104-interrogation</text>
+<rect x="0.0" y="152" width="118.3" height="16" fill="var(--accent)"><title>iec104-interrogation: inspected 31.8%</title></rect>
+<text x="6.0" y="164" class="cv">31.8%</text>
+<rect x="118.3" y="152" width="250.7" height="16" fill="var(--indigo)"><title>iec104-interrogation: header 67.4%</title></rect>
+<text x="124.3" y="164" class="cv">67.4%</text>
+<rect x="369.0" y="152" width="3.0" height="16" fill="var(--state)"><title>iec104-interrogation: unread 0.8%</title></rect>
+<text x="0" y="193" class="cl">dnp3-read</text>
+<rect x="0.0" y="198" width="14.9" height="16" fill="var(--accent)"><title>dnp3-read: inspected 4.0%</title></rect>
+<rect x="14.9" y="198" width="356.4" height="16" fill="var(--indigo)"><title>dnp3-read: header 95.8%</title></rect>
+<text x="20.9" y="210" class="cv">95.8%</text>
+<rect x="371.3" y="198" width="0.7" height="16" fill="var(--state)"><title>dnp3-read: unread 0.2%</title></rect>
+<text x="0" y="239" class="cl">dnp3-select-operate</text>
+<rect x="0.0" y="244" width="36.1" height="16" fill="var(--accent)"><title>dnp3-select-operate: inspected 9.7%</title></rect>
+<text x="40.1" y="256" class="co">9.7%</text>
+<rect x="36.1" y="244" width="334.8" height="16" fill="var(--indigo)"><title>dnp3-select-operate: header 90.0%</title></rect>
+<text x="42.1" y="256" class="cv">90.0%</text>
+<rect x="370.9" y="244" width="1.1" height="16" fill="var(--state)"><title>dnp3-select-operate: unread 0.3%</title></rect>
+<text x="0" y="285" class="cl">dnp3-write</text>
+<rect x="0.0" y="290" width="20.5" height="16" fill="var(--accent)"><title>dnp3-write: inspected 5.5%</title></rect>
+<text x="24.5" y="302" class="co">5.5%</text>
+<rect x="20.5" y="290" width="350.8" height="16" fill="var(--indigo)"><title>dnp3-write: header 94.3%</title></rect>
+<text x="26.5" y="302" class="cv">94.3%</text>
+<rect x="371.3" y="290" width="0.7" height="16" fill="var(--state)"><title>dnp3-write: unread 0.2%</title></rect>
+<text x="0" y="331" class="cl">bacnet-array-elements</text>
+<rect x="0.0" y="336" width="138.4" height="16" fill="var(--accent)"><title>bacnet-array-elements: inspected 37.2%</title></rect>
+<text x="6.0" y="348" class="cv">37.2%</text>
+<rect x="138.4" y="336" width="233.6" height="16" fill="var(--indigo)"><title>bacnet-array-elements: header 62.8%</title></rect>
+<text x="144.4" y="348" class="cv">62.8%</text>
+<text x="0" y="377" class="cl">bacnet-ip-mstp-mix</text>
+<rect x="0.0" y="382" width="8.9" height="16" fill="var(--accent)"><title>bacnet-ip-mstp-mix: inspected 2.4%</title></rect>
+<rect x="8.9" y="382" width="167.4" height="16" fill="var(--indigo)"><title>bacnet-ip-mstp-mix: header 45.0%</title></rect>
+<text x="14.9" y="394" class="cv">45.0%</text>
+<rect x="176.3" y="382" width="195.7" height="16" fill="var(--state)"><title>bacnet-ip-mstp-mix: unread 52.6%</title></rect>
+<text x="182.3" y="394" class="cv">52.6%</text>
+<text x="0" y="423" class="cl">opcua-securitypolicy-none</text>
+<rect x="0.0" y="428" width="322.5" height="16" fill="var(--accent)"><title>opcua-securitypolicy-none: inspected 86.7%</title></rect>
+<text x="6.0" y="440" class="cv">86.7%</text>
+<rect x="322.5" y="428" width="49.5" height="16" fill="var(--indigo)"><title>opcua-securitypolicy-none: header 13.3%</title></rect>
+<text x="376.0" y="440" class="co">13.3%</text>
+<g class="legend" transform="translate(0,478)">
+<rect x="0" y="-9" width="10" height="10" fill="var(--accent)"/><text x="14" y="0" class="cv">inspected</text>
+<rect x="92" y="-9" width="10" height="10" fill="var(--indigo)"/><text x="106" y="0" class="cv">header</text>
+<rect x="184" y="-9" width="10" height="10" fill="#8fa0a6"/><text x="198" y="0" class="cv">encrypted</text>
+<rect x="276" y="-9" width="10" height="10" fill="var(--state)"/><text x="290" y="0" class="cv">unread</text>
+</g></svg>
+</div>
     <p class="note">Unread reasons are specific: <span class="mono">stream_head_missing</span>, <span class="mono">app_payload_after_parse</span>, <span class="mono">ethernet_padding</span>, <span class="mono">no_parser_for_tcp_stream</span>. A generic "unparsed" bucket would hide the difference between a gap in the capture and a gap in the tool.</p>
       <p class="src"><b>reconcile</b>docs/MEASUREMENTS.md: five classes summed against packet bytes, file layout against file size</p>
     <p>The nearest tools are SO-CRATES, pcap-hunter and Forensis, each read at its own repository for
@@ -418,6 +492,134 @@ nav .src{position:static;top:auto;right:auto;width:auto;border-top:0;margin:0;
         <h2>What it reads, and what it refuses to guess.</h2>
         <p>Formats: pcap (microsecond and nanosecond, both endiannesses) and pcapng (EPB, SPB, multiple interfaces). Link types: Ethernet, VLAN/QinQ, Linux cooked v1/v2, BSD loopback, raw IP. Network: IPv4 with fragment reassembly, IPv6 with extension headers, GRE, ESP. Transport: TCP with stream reassembly and gap tracking, UDP, ICMP/ICMPv6.</p>
       </div>
+    <div class="wide-only">
+<svg class="chart" viewBox="0 0 1100 330" role="img" aria-label="Byte classes per malware and benign capture, from bench/results.json">
+<text x="0" y="16" class="ct">Where each measured capture's bytes went</text>
+<text x="4" y="57" class="cl">2026-08-10-traffic.pcap</text>
+<rect x="300.0" y="44" width="89.5" height="16" fill="var(--accent)"><title>2026-08-10-traffic.pcap: inspected 11.3%</title></rect>
+<text x="306.0" y="56" class="cv">11.3%</text>
+<rect x="389.5" y="44" width="51.5" height="16" fill="var(--indigo)"><title>2026-08-10-traffic.pcap: header 6.5%</title></rect>
+<text x="445.0" y="56" class="co">6.5%</text>
+<rect x="441.0" y="44" width="651.0" height="16" fill="#8fa0a6"><title>2026-08-10-traffic.pcap: encrypted 82.2%</title></rect>
+<text x="447.0" y="56" class="cv">82.2%</text>
+<text x="4" y="87" class="cl">2026-09-08-XWorm-post-infe</text>
+<rect x="300.0" y="74" width="573.4" height="16" fill="var(--indigo)"><title>2026-09-08-XWorm-post-infe: header 72.4%</title></rect>
+<text x="306.0" y="86" class="cv">72.4%</text>
+<rect x="873.4" y="74" width="218.6" height="16" fill="var(--state)"><title>2026-09-08-XWorm-post-infe: unread 27.6%</title></rect>
+<text x="879.4" y="86" class="cv">27.6%</text>
+<text x="4" y="117" class="cl">2026-11-13-CleaFake-pushes</text>
+<rect x="300.0" y="104" width="4.0" height="16" fill="var(--accent)"><title>2026-11-13-CleaFake-pushes: inspected 0.5%</title></rect>
+<rect x="304.0" y="104" width="53.9" height="16" fill="var(--indigo)"><title>2026-11-13-CleaFake-pushes: header 6.8%</title></rect>
+<text x="361.8" y="116" class="co">6.8%</text>
+<rect x="357.8" y="104" width="735.0" height="16" fill="#8fa0a6"><title>2026-11-13-CleaFake-pushes: encrypted 92.8%</title></rect>
+<text x="363.8" y="116" class="cv">92.8%</text>
+<text x="4" y="147" class="cl">2026-11-16-Unidentified-Cl</text>
+<rect x="300.0" y="134" width="173.4" height="16" fill="var(--accent)"><title>2026-11-16-Unidentified-Cl: inspected 21.9%</title></rect>
+<text x="306.0" y="146" class="cv">21.9%</text>
+<rect x="473.4" y="134" width="43.6" height="16" fill="var(--indigo)"><title>2026-11-16-Unidentified-Cl: header 5.5%</title></rect>
+<text x="521.0" y="146" class="co">5.5%</text>
+<rect x="517.0" y="134" width="572.6" height="16" fill="#8fa0a6"><title>2026-11-16-Unidentified-Cl: encrypted 72.3%</title></rect>
+<text x="523.0" y="146" class="cv">72.3%</text>
+<rect x="1089.6" y="134" width="2.4" height="16" fill="var(--state)"><title>2026-11-16-Unidentified-Cl: unread 0.3%</title></rect>
+<text x="4" y="177" class="cl">2026-12-01-DowntheDRAIN-in</text>
+<rect x="300.0" y="164" width="700.1" height="16" fill="var(--accent)"><title>2026-12-01-DowntheDRAIN-in: inspected 88.4%</title></rect>
+<text x="306.0" y="176" class="cv">88.4%</text>
+<rect x="1000.1" y="164" width="44.4" height="16" fill="var(--indigo)"><title>2026-12-01-DowntheDRAIN-in: header 5.6%</title></rect>
+<text x="1048.5" y="176" class="co">5.6%</text>
+<rect x="1044.5" y="164" width="48.3" height="16" fill="#8fa0a6"><title>2026-12-01-DowntheDRAIN-in: encrypted 6.1%</title></rect>
+<text x="1096.8" y="176" class="co">6.1%</text>
+<text x="4" y="207" class="cl">2026-12-10-Macfinger-Click</text>
+<rect x="300.0" y="194" width="661.3" height="16" fill="var(--accent)"><title>2026-12-10-Macfinger-Click: inspected 83.5%</title></rect>
+<text x="306.0" y="206" class="cv">83.5%</text>
+<rect x="961.3" y="194" width="49.1" height="16" fill="var(--indigo)"><title>2026-12-10-Macfinger-Click: header 6.2%</title></rect>
+<text x="1014.4" y="206" class="co">6.2%</text>
+<rect x="1010.4" y="194" width="80.8" height="16" fill="#8fa0a6"><title>2026-12-10-Macfinger-Click: encrypted 10.2%</title></rect>
+<text x="1016.4" y="206" class="cv">10.2%</text>
+<rect x="1091.2" y="194" width="1.6" height="16" fill="var(--state)"><title>2026-12-10-Macfinger-Click: unread 0.2%</title></rect>
+<text x="4" y="237" class="cl">hao123-com_packet-injectio</text>
+<rect x="300.0" y="224" width="750.8" height="16" fill="var(--accent)"><title>hao123-com_packet-injectio: inspected 94.8%</title></rect>
+<text x="306.0" y="236" class="cv">94.8%</text>
+<rect x="1050.8" y="224" width="37.2" height="16" fill="var(--indigo)"><title>hao123-com_packet-injectio: header 4.7%</title></rect>
+<text x="1092.0" y="236" class="co">4.7%</text>
+<rect x="1088.0" y="224" width="4.0" height="16" fill="var(--state)"><title>hao123-com_packet-injectio: unread 0.5%</title></rect>
+<text x="4" y="267" class="cl">id1-cn_packet-injection.pc</text>
+<rect x="300.0" y="254" width="368.3" height="16" fill="var(--accent)"><title>id1-cn_packet-injection.pc: inspected 46.5%</title></rect>
+<text x="306.0" y="266" class="cv">46.5%</text>
+<rect x="668.3" y="254" width="76.8" height="16" fill="var(--indigo)"><title>id1-cn_packet-injection.pc: header 9.7%</title></rect>
+<text x="674.3" y="266" class="cv">9.7%</text>
+<rect x="745.1" y="254" width="346.9" height="16" fill="var(--state)"><title>id1-cn_packet-injection.pc: unread 43.8%</title></rect>
+<text x="751.1" y="266" class="cv">43.8%</text>
+<g class="legend" transform="translate(300,316)">
+<rect x="0" y="-9" width="10" height="10" fill="var(--accent)"/><text x="14" y="0" class="cv">inspected</text>
+<rect x="118" y="-9" width="10" height="10" fill="var(--indigo)"/><text x="132" y="0" class="cv">header</text>
+<rect x="236" y="-9" width="10" height="10" fill="#8fa0a6"/><text x="250" y="0" class="cv">encrypted</text>
+<rect x="354" y="-9" width="10" height="10" fill="var(--state)"/><text x="368" y="0" class="cv">unread</text>
+</g></svg>
+</div>
+    <div class="narrow-only">
+<svg class="chart" viewBox="0 0 380 456" role="img" aria-label="Byte classes per malware and benign capture, phone layout, from bench/results.json">
+<text x="0" y="16" class="ct">Where each capture's bytes went</text>
+<text x="0" y="55" class="cl">2026-08-10-traffic.pcap</text>
+<rect x="0.0" y="60" width="42.0" height="16" fill="var(--accent)"><title>2026-08-10-traffic.pcap: inspected 11.3%</title></rect>
+<text x="46.0" y="72" class="co">11.3%</text>
+<rect x="42.0" y="60" width="24.2" height="16" fill="var(--indigo)"><title>2026-08-10-traffic.pcap: header 6.5%</title></rect>
+<text x="70.2" y="72" class="co">6.5%</text>
+<rect x="66.2" y="60" width="305.8" height="16" fill="#8fa0a6"><title>2026-08-10-traffic.pcap: encrypted 82.2%</title></rect>
+<text x="72.2" y="72" class="cv">82.2%</text>
+<text x="0" y="99" class="cl">2026-09-08-XWorm-post-infe</text>
+<rect x="0.0" y="104" width="269.3" height="16" fill="var(--indigo)"><title>2026-09-08-XWorm-post-infe: header 72.4%</title></rect>
+<text x="6.0" y="116" class="cv">72.4%</text>
+<rect x="269.3" y="104" width="102.7" height="16" fill="var(--state)"><title>2026-09-08-XWorm-post-infe: unread 27.6%</title></rect>
+<text x="275.3" y="116" class="cv">27.6%</text>
+<text x="0" y="143" class="cl">2026-11-13-CleaFake-pushes</text>
+<rect x="0.0" y="148" width="1.9" height="16" fill="var(--accent)"><title>2026-11-13-CleaFake-pushes: inspected 0.5%</title></rect>
+<rect x="1.9" y="148" width="25.3" height="16" fill="var(--indigo)"><title>2026-11-13-CleaFake-pushes: header 6.8%</title></rect>
+<text x="31.2" y="160" class="co">6.8%</text>
+<rect x="27.2" y="148" width="345.2" height="16" fill="#8fa0a6"><title>2026-11-13-CleaFake-pushes: encrypted 92.8%</title></rect>
+<text x="33.2" y="160" class="cv">92.8%</text>
+<text x="0" y="187" class="cl">2026-11-16-Unidentified-Cl</text>
+<rect x="0.0" y="192" width="81.5" height="16" fill="var(--accent)"><title>2026-11-16-Unidentified-Cl: inspected 21.9%</title></rect>
+<text x="6.0" y="204" class="cv">21.9%</text>
+<rect x="81.5" y="192" width="20.5" height="16" fill="var(--indigo)"><title>2026-11-16-Unidentified-Cl: header 5.5%</title></rect>
+<text x="105.9" y="204" class="co">5.5%</text>
+<rect x="101.9" y="192" width="269.0" height="16" fill="#8fa0a6"><title>2026-11-16-Unidentified-Cl: encrypted 72.3%</title></rect>
+<text x="107.9" y="204" class="cv">72.3%</text>
+<rect x="370.9" y="192" width="1.1" height="16" fill="var(--state)"><title>2026-11-16-Unidentified-Cl: unread 0.3%</title></rect>
+<text x="0" y="231" class="cl">2026-12-01-DowntheDRAIN-in</text>
+<rect x="0.0" y="236" width="328.8" height="16" fill="var(--accent)"><title>2026-12-01-DowntheDRAIN-in: inspected 88.4%</title></rect>
+<text x="6.0" y="248" class="cv">88.4%</text>
+<rect x="328.8" y="236" width="20.8" height="16" fill="var(--indigo)"><title>2026-12-01-DowntheDRAIN-in: header 5.6%</title></rect>
+<text x="353.7" y="248" class="co">5.6%</text>
+<rect x="349.7" y="236" width="22.7" height="16" fill="#8fa0a6"><title>2026-12-01-DowntheDRAIN-in: encrypted 6.1%</title></rect>
+<text x="376.4" y="248" class="co">6.1%</text>
+<text x="0" y="275" class="cl">2026-12-10-Macfinger-Click</text>
+<rect x="0.0" y="280" width="310.6" height="16" fill="var(--accent)"><title>2026-12-10-Macfinger-Click: inspected 83.5%</title></rect>
+<text x="6.0" y="292" class="cv">83.5%</text>
+<rect x="310.6" y="280" width="23.1" height="16" fill="var(--indigo)"><title>2026-12-10-Macfinger-Click: header 6.2%</title></rect>
+<text x="337.7" y="292" class="co">6.2%</text>
+<rect x="333.7" y="280" width="37.9" height="16" fill="#8fa0a6"><title>2026-12-10-Macfinger-Click: encrypted 10.2%</title></rect>
+<text x="375.6" y="292" class="co">10.2%</text>
+<rect x="371.6" y="280" width="0.7" height="16" fill="var(--state)"><title>2026-12-10-Macfinger-Click: unread 0.2%</title></rect>
+<text x="0" y="319" class="cl">hao123-com_packet-injectio</text>
+<rect x="0.0" y="324" width="352.7" height="16" fill="var(--accent)"><title>hao123-com_packet-injectio: inspected 94.8%</title></rect>
+<text x="6.0" y="336" class="cv">94.8%</text>
+<rect x="352.7" y="324" width="17.5" height="16" fill="var(--indigo)"><title>hao123-com_packet-injectio: header 4.7%</title></rect>
+<text x="374.1" y="336" class="co">4.7%</text>
+<rect x="370.1" y="324" width="1.9" height="16" fill="var(--state)"><title>hao123-com_packet-injectio: unread 0.5%</title></rect>
+<text x="0" y="363" class="cl">id1-cn_packet-injection.pc</text>
+<rect x="0.0" y="368" width="173.0" height="16" fill="var(--accent)"><title>id1-cn_packet-injection.pc: inspected 46.5%</title></rect>
+<text x="6.0" y="380" class="cv">46.5%</text>
+<rect x="173.0" y="368" width="36.1" height="16" fill="var(--indigo)"><title>id1-cn_packet-injection.pc: header 9.7%</title></rect>
+<text x="213.1" y="380" class="co">9.7%</text>
+<rect x="209.1" y="368" width="162.9" height="16" fill="var(--state)"><title>id1-cn_packet-injection.pc: unread 43.8%</title></rect>
+<text x="215.1" y="380" class="cv">43.8%</text>
+<g class="legend" transform="translate(0,416)">
+<rect x="0" y="-9" width="10" height="10" fill="var(--accent)"/><text x="14" y="0" class="cv">inspected</text>
+<rect x="92" y="-9" width="10" height="10" fill="var(--indigo)"/><text x="106" y="0" class="cv">header</text>
+<rect x="184" y="-9" width="10" height="10" fill="#8fa0a6"/><text x="198" y="0" class="cv">encrypted</text>
+<rect x="276" y="-9" width="10" height="10" fill="var(--state)"/><text x="290" y="0" class="cv">unread</text>
+</g></svg>
+</div>
     </div>
     <div class="area">
       <div><h3>Accounting</h3><p>Every byte classified and reconciled, with the delta printed.</p></div>
@@ -477,6 +679,12 @@ nav .src{position:static;top:auto;right:auto;width:auto;border-top:0;margin:0;
         <h2>Eight real captures, six of them malware exercises with published answers.</h2>
         <p>Full method and per-capture tables are in <a href="https://github.com/Samrudh2006/sakshi/blob/main/docs/MEASUREMENTS.md">docs/MEASUREMENTS.md</a>, written by <span class="mono">bench/measure.py</span>. The corpus is public traffic, not captures generated for the test.</p>
       </div>
+    <figure class="fig">
+      <img src="img/sakshi-report.png" width="992" height="1158" loading="lazy"
+           alt="sakshi's own HTML report on a real Modbus capture: coverage bar showing 6.36% inspected and 15.61% unread, the unread reasons with byte counts, and three findings with their packets">
+      <figcaption>The report this tool writes, on the 118-packet Modbus capture: the coverage bar, the unread reasons with their byte counts, and three findings that each cite their packets.</figcaption>
+    </figure>
+
     </div>
     <div class="tscroll wrap fit">
       <table>
