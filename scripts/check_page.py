@@ -350,6 +350,13 @@ def main() -> int:
         checks += 1
         if "SecurityPolicy None" not in page:
             failures.append("page does not name the OPC UA SecurityPolicy None finding")
+        # One finding covers every None-policy channel, because the run reports it once.
+        # The page said "a high finding on each of the 4 channels" until 29 Dec, which
+        # read as four high findings where the run has one. Keep the aggregate honest.
+        checks += 1
+        if "high finding on each" in page:
+            failures.append("page claims one high finding per channel; the OPC UA run reports "
+                            "a single finding for the None-policy channels")
 
     # The export command is a capability the page states; if it is dropped from the
     # code the sentence has to go too, so the page is checked for it.
