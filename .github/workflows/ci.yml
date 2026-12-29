@@ -49,9 +49,17 @@ jobs:
   termux:
     name: termux (aarch64 userland via docker)
     runs-on: ubuntu-latest
+    # The step below pulls a docker image and then runs `pkg install python` from the
+    # Termux mirror inside it, so it is bounded by that mirror, not by this repository.
+    # Observed: about 8-12 minutes on a warm runner, and still running at 23 minutes on a
+    # cold one (run 52632922618). Without a timeout a hung pull leaves the run in progress
+    # forever, and a run that never concludes teaches a reader to ignore the badge - worse
+    # than a red, because a red gets fixed. This makes it fail at 30 minutes instead.
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - name: Run inside a Termux userland
+        timeout-minutes: 25
         run: |
           docker run --rm -v "$PWD:/src:ro" termux/termux-docker:x86_64 bash -lc '
             set -e
