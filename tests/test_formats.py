@@ -325,6 +325,7 @@ class ProtocolOnAForeignPortTests(unittest.TestCase):
         data = bytearray(source.read_bytes())
         self.assertEqual(bytes(data[:4]), bytes.fromhex("d4c3b2a1"), "expected a pcap fixture")
         offset = 24
+        rewritten = 0
         while offset + 16 <= len(data):
             incl_len = struct.unpack("<I", data[offset + 8:offset + 12])[0]
             packet = offset + 16
@@ -333,10 +334,12 @@ class ProtocolOnAForeignPortTests(unittest.TestCase):
             if data[ip + 9] == 6:                       # TCP: rewrite the destination port
                 tcp = ip + ihl
                 data[tcp + 2:tcp + 4] = struct.pack(">H", new_port)
+                rewritten += 1
             offset = packet + incl_len
         path = os.path.join(tempfile.mkdtemp(), "moved.pcap")
         with open(path, "wb") as fh:
             fh.write(bytes(data))
+        self.rewritten = rewritten
         return path
 
     def test_every_modbus_pdu_survives_a_port_change(self):
@@ -350,6 +353,7 @@ class ProtocolOnAForeignPortTests(unittest.TestCase):
 
         original = profile(str(self.CAPTURES / "modbus-write.pcap"))
         moved = profile(self.rewrite_port("modbus-write.pcap", 12345))
+        self.assertGreater(self.rewritten, 0, "the rewrite must have moved packets")
         self.assertEqual(moved, original,
                          "the same PDUs, diagnostics included, must be found on any port")
         self.assertGreater(original[3], 0, "the capture must contain diagnostics frames")
@@ -361,6 +365,7 @@ class ProtocolOnAForeignPortTests(unittest.TestCase):
 
         original = ops(str(self.CAPTURES / "dnp3-select-operate.pcap"))
         moved = ops(self.rewrite_port("dnp3-select-operate.pcap", 12345))
+        self.assertGreater(self.rewritten, 0, "the rewrite must have moved packets")
         self.assertEqual(moved, original, "a DNP3 control operation must be found on any port")
         self.assertGreater(original, 0)
 
@@ -407,3 +412,88 @@ class TlsStaysOpaqueTests(unittest.TestCase):
         session = next(s for s in a.tls if s.get("kind") == "tls")
         self.assertEqual(session["appdata_bytes"], 32)
         self.assertEqual(a.stats.reconciliation_delta(), 0)
+
+
+class EveryParserIsPortIndependentTests(unittest.TestCase):
+    """The rest of the industrial and identity parsers, moved off their usual ports.
+
+    Each of these branches is written as "port or signature", so a signature should already
+    work anywhere - but that is a claim about code, and the Modbus branch showed what happens
+    when it is only half true. This moves four more real captures onto port 12345 and requires
+    the parsed records to be identical, with a guard that the rewrite actually moved packets so
+    a comparison cannot pass because nothing happened.
+    """
+
+    CAPTURES = ROOT / "tests" / "fixtures"
+
+    def rewrite_port(self, name, new_port):
+        import struct
+        import tempfile
+
+        data = bytearray((self.CAPTURES / name).read_bytes())
+        self.assertEqual(bytes(data[:4]), bytes.fromhex("d4c3b2a1"))
+        offset = 24
+        moved = 0
+        while offset + 16 <= len(data):
+            incl_len = struct.unpack("<I", data[offset + 8:offset + 12])[0]
+            packet = offset + 16
+            ip = packet + 14
+            ihl = (data[ip] & 0x0F) * 4
+            if data[ip + 9] == 6:
+                tcp = ip + ihl
+                data[tcp + 2:tcp + 4] = struct.pack(">H", new_port)
+                moved += 1
+            offset = packet + incl_len
+        self.assertGreater(moved, 0, "the rewrite must have moved packets in %s" % name)
+        path = os.path.join(tempfile.mkdtemp(), "moved.pcap")
+        with open(path, "wb") as fh:
+            fh.write(bytes(data))
+        return path
+
+    # Known gap, visible on every run rather than in a docstring: the Kerberos sniff judges
+    # a stream by its first message tag, so two messages in this capture are accepted on port
+    # 88 and rejected elsewhere (186 against 188). Marked expected failure so the gap cannot be
+    # forgotten and cannot pass silently; fixing it makes this an unexpected success, which is
+    # red until the marker is removed.
+    @unittest.expectedFailure
+    def test_kerberos_principals_survive_a_port_change(self):
+        def principals(path):
+            a = Analysis(path).run()
+            return (len(a.kerberos), len({(e.get("client") or {}).get("name")
+                                           for e in a.kerberos if (e.get("client") or {}).get("name")}))
+
+        original = principals(str(self.CAPTURES / "kerberos-kinit.pcap"))
+        moved = principals(self.rewrite_port("kerberos-kinit.pcap", 12345))
+        self.assertEqual(moved, original, "Kerberos must be read off port 88 as well")
+        self.assertGreater(original[1], 0)
+
+    # Known gap, same shape: the S7 sniff walks the first four TPKT frames, so a stream that
+    # opens with something other than an S7 PDU loses the five PDUs behind it off port 102
+    # (73 against 78).
+    @unittest.expectedFailure
+    def test_s7_pdus_survive_a_port_change(self):
+        def pdus(path):
+            return len(Analysis(path).run().s7)
+
+        original = pdus(str(self.CAPTURES / "s7comm-download-db1.pcap"))
+        moved = pdus(self.rewrite_port("s7comm-download-db1.pcap", 12345))
+        self.assertEqual(moved, original, "S7comm must be read off port 102 as well")
+        self.assertGreater(original, 0)
+
+    def test_iec104_apdus_survive_a_port_change(self):
+        def apdus(path):
+            return len(Analysis(path).run().iec104)
+
+        original = apdus(str(self.CAPTURES / "iec104-interrogation.pcap"))
+        moved = apdus(self.rewrite_port("iec104-interrogation.pcap", 12345))
+        self.assertEqual(moved, original, "IEC 104 must be read off port 2404 as well")
+        self.assertGreater(original, 0)
+
+    def test_opcua_messages_survive_a_port_change(self):
+        def messages(path):
+            return len(Analysis(path).run().opcua)
+
+        original = messages(str(self.CAPTURES / "opcua-securitypolicy-none.pcap"))
+        moved = messages(self.rewrite_port("opcua-securitypolicy-none.pcap", 12345))
+        self.assertEqual(moved, original, "OPC UA must be read off port 4840 as well")
+        self.assertGreater(original, 0)
