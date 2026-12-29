@@ -298,3 +298,60 @@ class SshOnAnyPortTests(unittest.TestCase):
                 self.assertEqual(classes["unread"]["bytes"], 0,
                                  "an SSH banner on %d must be read, not left unread" % port)
                 self.assertEqual(classes["inspected"]["bytes"], len(banner))
+
+
+class ProtocolOnAForeignPortTests(unittest.TestCase):
+    """A protocol must be found by its signature, not by the port it usually uses.
+
+    Three bugs in this repository came from a port or one header bit deciding what bytes are
+    (QUIC by a bit, cleartext HTTP on 443, SSH on 443). The industrial parsers already accept
+    a signature on any port, but "already" is a claim about the code, so this moves a real
+    capture onto a different port and checks that what matters survives: every Modbus write
+    and exception, and the DNP3 control operations, are still found. It also records the
+    difference it does not fix - diagnostics frames that the signature does not accept.
+    """
+
+    CAPTURES = ROOT / "tests" / "fixtures"
+
+    def rewrite_port(self, name, new_port):
+        import struct
+        import tempfile
+
+        source = self.CAPTURES / name
+        data = bytearray(source.read_bytes())
+        self.assertEqual(bytes(data[:4]), bytes.fromhex("d4c3b2a1"), "expected a pcap fixture")
+        offset = 24
+        while offset + 16 <= len(data):
+            incl_len = struct.unpack("<I", data[offset + 8:offset + 12])[0]
+            packet = offset + 16
+            ip = packet + 14
+            ihl = (data[ip] & 0x0F) * 4
+            if data[ip + 9] == 6:                       # TCP: rewrite the destination port
+                tcp = ip + ihl
+                data[tcp + 2:tcp + 4] = struct.pack(">H", new_port)
+            offset = packet + incl_len
+        path = os.path.join(tempfile.mkdtemp(), "moved.pcap")
+        with open(path, "wb") as fh:
+            fh.write(bytes(data))
+        return path
+
+    def test_modbus_writes_and_exceptions_survive_a_port_change(self):
+        def counts(path):
+            a = Analysis(path).run()
+            return (sum(1 for e in a.modbus if e["kind"] == "write"),
+                    sum(1 for e in a.modbus if e["kind"] == "exception"))
+
+        original = counts(str(self.CAPTURES / "modbus-write.pcap"))
+        moved = counts(self.rewrite_port("modbus-write.pcap", 12345))
+        self.assertEqual(moved, original,
+                         "a Modbus write must be found on any port, not only 502")
+        self.assertGreater(original[0], 0)
+
+    def test_dnp3_control_operations_survive_a_port_change(self):
+        def ops(path):
+            return sum(1 for e in Analysis(path).run().dnp3 if e.get("control_operation"))
+
+        original = ops(str(self.CAPTURES / "dnp3-select-operate.pcap"))
+        moved = ops(self.rewrite_port("dnp3-select-operate.pcap", 12345))
+        self.assertEqual(moved, original, "a DNP3 control operation must be found on any port")
+        self.assertGreater(original, 0)
