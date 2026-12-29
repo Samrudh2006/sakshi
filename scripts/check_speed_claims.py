@@ -18,6 +18,11 @@ TARGETS = [ROOT / "docs" / "index.html", ROOT / "README.md"]
 
 def main():
     data = json.loads(SPEED.read_text(encoding="utf-8"))
+    env = data.get("environment") or {}
+    if not env.get("cpu_model") or not env.get("cpu_count"):
+        print("FAIL bench/speed.json records no machine: a parse time without its hardware "
+              "is not reproducible")
+        return 1
     tokens = []
     for f in data["files"]:
         tokens.append(f"{f['file_bytes'] / 1e6:.1f} MB")
@@ -32,7 +37,8 @@ def main():
         for f in failures:
             print(f"FAIL {f}")
         return 1
-    print(f"speed claims match bench/speed.json: {', '.join(tokens)}")
+    print(f"speed claims match bench/speed.json: {', '.join(tokens)} "
+          f"on {env['cpu_model']} x{env['cpu_count']}")
     return 0
 
 

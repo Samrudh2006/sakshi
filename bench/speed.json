@@ -1,5 +1,5 @@
 {
- "method": "Three cold runs per file, one process each, median reported. python3 -c 'from sakshi.analyzer import Analysis; Analysis(path).run()' on a single core, standard library only.",
+ "method": "Three cold runs per file, one process each, median reported. python3 -c 'from sakshi.analyzer import Analysis; Analysis(path).run()' on a single core, standard library only. The machine that produced these times is recorded in environment; a parse time without its hardware is not reproducible.",
  "runs": 3,
  "files": [
   {
@@ -24,5 +24,11 @@
    ],
    "sha256": "d6d892b8901d1148a023256bc86ad52be02deb5ad59296dadada3b5a80ab55fe"
   }
- ]
+ ],
+ "environment": {
+  "python": "3.10.12",
+  "platform": "Linux-7.3.4-x86_64-with-glibc2.35",
+  "cpu_model": "Intel(R) Xeon(R) 6975P-C",
+  "cpu_count": 1
+ }
 }
