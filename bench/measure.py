@@ -193,6 +193,11 @@ def main():
             "classes": {k: v["bytes"] for k, v in led["classes"].items()},
             "gap_bytes": a.ledger.gap_bytes(),
             "gap_percent": round(100.0 * a.ledger.gap_bytes() / max(1, a.stats.packet_bytes), 3),
+            # Where the blind spot sits, by the protocol that carried the bytes. The
+            # reasons say why a byte went unread; this says what it was, which is the
+            # question "which protocols does this tool not read" - a claim the page
+            # makes and, before this field, nothing measured.
+            "unread_by_protocol": led.get("by_protocol", {}),
             "encrypted_percent": round(100.0 * a.ledger.counts["encrypted"] / max(1, a.stats.packet_bytes), 3),
             "stream_gap_bytes": a.stream_gap_bytes,
             "findings": [{"id": f.id, "severity": f.severity, "title": f.title} for f in findings],
