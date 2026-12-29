@@ -53,8 +53,8 @@ h1,h2,h3{margin:0}
 .instwrap .inst{margin-top:0}
 .instwrap::after{content:"";position:absolute;top:1px;right:1px;bottom:1px;width:40px;pointer-events:none;opacity:0;transition:opacity .15s;background:linear-gradient(to right,rgba(255,255,255,0) 0%,var(--card) 72%);border-radius:0 3px 3px 0}
 .instwrap.more::after{opacity:1}
-.inst,p.mono{white-space:pre;overflow-x:auto;overflow-y:hidden;overflow-wrap:normal}
-.inst::-webkit-scrollbar,p.mono::-webkit-scrollbar{height:6px}
+.inst,.inst-line{white-space:pre;overflow-x:auto;overflow-y:hidden;overflow-wrap:normal}
+.inst::-webkit-scrollbar,.inst-line::-webkit-scrollbar{height:6px}
 .panel{background:var(--card);border:1px solid var(--line2);box-shadow:0 18px 44px rgba(20,20,14,.08)}
 .pbar{display:flex;align-items:center;gap:8px;padding:9px 13px;border-bottom:1px solid var(--line);font:11.5px/1 var(--mono);color:var(--muted);letter-spacing:.04em}
 .pbar .tag{margin-left:auto;color:var(--accent)}
@@ -321,6 +321,53 @@ nav .src{position:static;top:auto;right:auto;width:auto;border-top:0;margin:0;
         <h2>A capture where 40% went unread looks exactly like a clean capture.</h2>
         <p>Every pcap tool shows you what it found. Almost none tells you what it skipped. No alerts and a green light is how an analyst misses the one stream that mattered, because the tool never said it could not read it.</p>
       </div>
+<!--blindchart:start-->
+<div class="wide-only">
+<svg class="chart" viewBox="0 0 1100 200" role="img" aria-label="Where the unread bytes are against where the encrypted bytes are">
+<text x="0" y="16" class="ct">Where the unread bytes are, against where the encrypted bytes are</text>
+<text x="4" y="52" class="cl">unread</text>
+<rect x="150.0" y="40" width="437.1" height="18" fill="var(--accent)"><title>HTTP: 108,694 bytes</title></rect>
+<rect x="587.1" y="40" width="301.9" height="18" fill="var(--state)"><title>no parser: 75,057 bytes</title></rect>
+<rect x="889.0" y="40" width="81.0" height="18" fill="#8fa0a6"><title>framing: 20,142 bytes</title></rect>
+<rect x="970.0" y="40" width="2.0" height="18" fill="var(--indigo)"><title>TLS: 1 bytes</title></rect>
+<text x="980.0" y="53" class="cv">203,894</text>
+<text x="4" y="90" class="cl">encrypted</text>
+<rect x="150.0" y="78" width="2.0" height="18" fill="#8fa0a6"><title>framing: 147,542 bytes</title></rect>
+<rect x="152.0" y="78" width="818.4" height="18" fill="var(--indigo)"><title>TLS: 74,087,486 bytes</title></rect>
+<text x="978.4" y="91" class="cv">74,235,028</text>
+<rect x="150" y="112" width="10" height="10" fill="var(--accent)"/>
+<text x="164" y="121" class="co">HTTP</text>
+<rect x="242" y="112" width="10" height="10" fill="var(--state)"/>
+<text x="256" y="121" class="co">no parser</text>
+<rect x="334" y="112" width="10" height="10" fill="#8fa0a6"/>
+<text x="348" y="121" class="co">framing</text>
+<rect x="426" y="112" width="10" height="10" fill="var(--indigo)"/>
+<text x="440" y="121" class="co">TLS</text>
+<text x="150" y="146" class="cl">HTTP 108,694 &middot; no parser 75,057 &middot; framing 20,142 &middot; TLS 1</text>
+<text x="150" y="166" class="cl">each bar is 100% of its own total: unread 203,894 bytes against encrypted 74,235,028 bytes, from bench/results.json</text>
+<text x="150" y="186" class="cl">the single unread TLS byte is drawn as a hairline and named here rather than rounded away</text>
+</svg>
+</div>
+<div class="narrow-only">
+<svg class="chart" viewBox="0 0 380 190" role="img" aria-label="Where the unread bytes are against where the encrypted bytes are">
+<text x="0" y="14" class="ct">Unread against encrypted</text>
+<text x="4" y="42" class="cl">unread</text>
+<rect x="92.0" y="30" width="107.7" height="18" fill="var(--accent)"><title>HTTP: 108,694 bytes</title></rect>
+<rect x="199.7" y="30" width="74.4" height="18" fill="var(--state)"><title>no parser: 75,057 bytes</title></rect>
+<rect x="274.0" y="30" width="20.0" height="18" fill="#8fa0a6"><title>framing: 20,142 bytes</title></rect>
+<rect x="294.0" y="30" width="2.0" height="18" fill="var(--indigo)"><title>TLS: 1 bytes</title></rect>
+<text x="304.0" y="43" class="cv">203,894</text>
+<text x="4" y="76" class="cl">encrypted</text>
+<rect x="92.0" y="64" width="2.0" height="18" fill="#8fa0a6"><title>framing: 147,542 bytes</title></rect>
+<rect x="94.0" y="64" width="201.6" height="18" fill="var(--indigo)"><title>TLS: 74,087,486 bytes</title></rect>
+<text x="303.6" y="77" class="cv">74,235,028</text>
+<text x="0" y="106" class="cl">HTTP 108,694 &middot; no parser 75,057</text>
+<text x="0" y="124" class="cl">framing 20,142 &middot; TLS 1 unread</text>
+<text x="0" y="146" class="cl">unread 203,894 bytes against encrypted 74,235,028</text>
+<text x="0" y="164" class="cl">each bar is 100% of its own total</text>
+</svg>
+</div>
+<!--blindchart:end-->
     </div>
     <div class="grid2">
       <div class="card quiet">
@@ -821,7 +868,7 @@ nav .src{position:static;top:auto;right:auto;width:auto;border-top:0;margin:0;
     <div class="grid2">
       <div class="card">
         <h3>Install</h3>
-        <p class="mono" style="line-height:1.9">pip install git+https://github.com/Samrudh2006/sakshi<br>sakshi scan capture.pcap</p>
+        <p class="mono inst-line" style="line-height:1.9">pip install git+https://github.com/Samrudh2006/sakshi<br>sakshi scan capture.pcap</p>
         <p style="margin-top:10px">Not on PyPI yet, so the install comes from the repository. From a clone it is the same thing: <span class="mono">pip install .</span>. Windows (cmd or PowerShell): <span class="mono">py -m pip install git+https://github.com/Samrudh2006/sakshi</span>. Termux first time: <span class="mono">pkg install python</span> before that line.</p>
       </div>
       <div class="card">
@@ -858,7 +905,7 @@ nav .src{position:static;top:auto;right:auto;width:auto;border-top:0;margin:0;
   <p>sakshi 0.1.0 &middot; MIT &middot; Python 3.8+ &middot; standard library only</p>
   <p><a href="https://github.com/Samrudh2006/sakshi">github.com/Samrudh2006/sakshi</a> &middot; corpus credit: malware-traffic-analysis.net and Netresec</p>
   <p><a href="privacy.html">Privacy</a> &middot; <a href="terms.html">Terms</a> &middot; <a href="sitemap.xml">Sitemap</a></p>
-  <p class="build" style="font:400 11.5px var(--mono);color:var(--muted)"><!--build:start-->page build <a href="https://github.com/Samrudh2006/sakshi/commit/b0a43de978f9e632642773dabf4d4ff2962e7d25">main@b0a43de</a> &middot; content <span class="mono">24dc594ce3f3</span><!--build:end--></p>
+  <p class="build" style="font:400 11.5px var(--mono);color:var(--muted)"><!--build:start-->page build <a href="https://github.com/Samrudh2006/sakshi/commit/c20c3b4081bdc891095ad7523dcc75e0856d9c8c">main@c20c3b4</a> &middot; content <span class="mono">02ef0536c57d</span><!--build:end--></p>
 </div></footer>
 <script>
 (function(){
