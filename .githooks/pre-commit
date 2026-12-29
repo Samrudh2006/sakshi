@@ -1,10 +1,10 @@
 #!/bin/sh
-# Refuse a commit that carries a file git's stat cache skipped, or that leaves a
-# changed file unstaged. The list is everything a commit would carry, staged or not,
-# because a staged-only list can never contain the file this exists to find.
-# --intends-all is not used: as shipped it builds its list from `git diff --name-only`,
-# which is empty once everything is staged, so it examines nothing and passes.
+# Refuse a commit that would carry a file git did not actually stage.
+#
+# The trap: a restored file keeps an older mtime, git's stat cache calls it unchanged, `git add`
+# skips it silently and `git status` reports a clean tree. This compares blob hashes, so it sees
+# the edit the status output hides.
+#
+#   git config core.hooksPath .githooks    # once per clone; it was /dev/null in this one
 set -e
-cd "$(git rev-parse --show-toplevel)"
-files=$(git diff HEAD --name-only)
-exec python3 scripts/check_staged.py --intends $files
+python3 scripts/check_staged.py --intends-all
