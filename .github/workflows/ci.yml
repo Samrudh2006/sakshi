@@ -100,6 +100,7 @@ jobs:
           python3 scripts/check_rendered_sizes.py
           python3 scripts/check_protocol_table.py
           python3 scripts/check_protocol_claims.py
+          python3 scripts/check_console_samples.py
       - name: the measurements document still matches its generator
         run: python3 bench/render_measurements.py --check
       - name: every published figure still matches the file that owns it
