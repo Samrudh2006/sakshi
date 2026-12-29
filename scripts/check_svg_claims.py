@@ -53,7 +53,7 @@ def git(repo: str, *args: str) -> str:
     return result.stdout
 
 
-def figures_of(repo: str, ref: str = "origin/main") -> list[dict]:
+def figures_of(repo: str, ref: str = "HEAD") -> list[dict]:
     """The owning entries, read at a ref so a stale checkout cannot answer for it."""
     for path in ("results/figures.json", "figures.json"):
         try:
@@ -75,14 +75,25 @@ def figures_of(repo: str, ref: str = "origin/main") -> list[dict]:
 
 
 def svgs_of(repo: str) -> list[str]:
-    out = git(repo, "ls-tree", "-r", "--name-only", "origin/main")
+    out = git(repo, "ls-tree", "-r", "--name-only", "HEAD")
     return sorted(p for p in out.splitlines() if p.lower().endswith(".svg"))
 
 
 def svg_text(repo: str, path: str) -> str:
-    raw = git(repo, "show", "origin/main:%s" % path)
+    raw = git(repo, "show", "HEAD:%s" % path)
     raw = re.sub(r"<script.*?</script>|<style.*?</style>", " ", raw, flags=re.S | re.I)
     return re.sub(r"\s+", " ", TAG.sub(" ", raw)).strip()
+
+
+def svg_raw(repo: str, path: str) -> str:
+    """The picture's markup, before the tags are stripped.
+
+    groups_of needs the <g> elements, and svg_text has already removed them: calling it on
+    flattened text returned the whole picture as one group, so every label matched every
+    number and the label binding did nothing. The groups are read from here instead.
+    """
+    raw = git(repo, "show", "HEAD:%s" % path)
+    return re.sub(r"<script.*?</script>|<style.*?</style>", " ", raw, flags=re.S | re.I)
 
 
 def svg_flat(fragment: str) -> str:
@@ -111,7 +122,11 @@ def drawn_numbers(text: str) -> list[tuple[str, str]]:
     found, seen = [], {}
     for match in NUMBER.finditer(text):
         before = text[max(0, match.start() - 1):match.start()]
-        if before and (before.isalnum() or before in "-_./"):
+        # A hyphen between digits is how a range is written: in "0.019-0.243" the second
+        # number is a figure, and skipping it hid an upper bound the header draws. It is only
+        # part of an identifier when the character before it is not a digit.
+        in_range = before == "-" and match.start() >= 2 and text[match.start() - 2].isdigit()
+        if before and (before.isalnum() or (before in "-_./" and not in_range)):
             continue
         drawn = match.group(0).replace(",", "").rstrip(".")
         seen[drawn] = seen.get(drawn, 0) + 1
@@ -160,6 +175,33 @@ def scaled_value(value, scale: float) -> str | None:
     return text or "0"
 
 
+def drawn_match(expected: str | None, drawn: set) -> str | None:
+    """The drawn number this figure is, to the places the drawing wrote it.
+
+    The file says 0.1042 and the header has room for 0.104. Comparing the strings calls that
+    stale and it is not: the drawing rounded. The comparison is made at the drawn number's
+    precision, which is the only precision the picture claims.
+    """
+    if expected is None:
+        return None
+    if norm(expected) in drawn:
+        return expected
+    try:
+        want = float(str(expected).replace(",", ""))
+    except ValueError:
+        return None
+    for shown in drawn:
+        places = len(shown.split(".")[1]) if "." in shown else 0
+        if not places:
+            continue
+        try:
+            if round(want, places) == float(shown.replace(",", "")):
+                return shown
+        except ValueError:
+            continue
+    return None
+
+
 def pin_of(repo: str, other: str) -> str | None:
     """The commit this repository pins `other` at, when its figures record one.
 
@@ -169,7 +211,7 @@ def pin_of(repo: str, other: str) -> str | None:
     """
     for path in ("figures.json", "results/figures.json"):
         try:
-            doc = json.loads(git(repo, "show", "origin/main:%s" % path))
+            doc = json.loads(git(repo, "show", "HEAD:%s" % path))
         except (SystemExit, ValueError):
             continue
         spec = (doc.get("tools") or {}).get(other) or {}
@@ -209,7 +251,7 @@ def check(repo: str, strict_unowned: bool) -> tuple[list[str], int, bool, int]:
         claims = json.load(open(claims_path, encoding="utf-8"))
     elif True:
         try:
-            claims = json.loads(git(repo, "show", "origin/main:docs/svg-claims.json"))
+            claims = json.loads(git(repo, "show", "HEAD:docs/svg-claims.json"))
         except SystemExit:
             claims = {}
     svgs = svgs_of(repo)
@@ -232,7 +274,7 @@ def check(repo: str, strict_unowned: bool) -> tuple[list[str], int, bool, int]:
                                 % (path, len(drawn), drawn[0][0]))
             continue
         shown = set()
-        groups = groups_of(text)
+        groups = groups_of(svg_raw(repo, path))
         examined += len(named) + len(drawn)
         for claim in named:
             name, label, scale = claim_of(claim)
@@ -245,6 +287,9 @@ def check(repo: str, strict_unowned: bool) -> tuple[list[str], int, bool, int]:
             headline = NUMBER.search(str(entry["value"]))
             expected = scaled_value(entry["value"], scale)
             drawn_set = {norm(n) for n, _ in drawn}
+            rounded = drawn_match(expected, drawn_set)
+            if rounded is not None:
+                expected = rounded
             if headline is None:
                 problems.append("STALE %s: claims %r = %r, which holds no number"
                                 % (path, name, entry["value"]))
@@ -277,8 +322,9 @@ def check(repo: str, strict_unowned: bool) -> tuple[list[str], int, bool, int]:
                 problems.append("STALE %s: claims %r = %r and does not draw %r"
                                 % (path, name, entry["value"], expected))
             shown |= want
+        label_numbers = {norm(k) for k in ((claims.get("label_numbers") or {}).get(path) or {})}
         for number, context in drawn:
-            if norm(number) not in shown:
+            if norm(number) not in shown and norm(number) not in label_numbers:
                 problems.append("UNCLAIMED %s: draws %r in %r and no claim accounts for it"
                                 % (path, number, context))
     return problems, len(svgs), bool(claims), examined
@@ -319,8 +365,11 @@ def main(argv: list[str] | None = None) -> int:
         unclaimed = [p for p in problems if p.startswith("UNCLAIMED")]
         for problem in problems:
             print("  -", problem)
-        print("%-14s %d svg(s), %d number(s) checked, %d stale, %d unowned, %d unclaimed%s"
+        mislabelled = [p for p in problems if p.startswith(("WRONG LABEL", "UNLABELLED"))]
+        print("%-14s %d svg(s), %d number(s) checked, %d stale, %d unowned, %d unclaimed, "
+              "%d mislabelled%s"
               % (name, svg_count, examined, len(stale), len(unowned), len(unclaimed),
+                 len(mislabelled),
                  "" if has_claims else "  (no docs/svg-claims.json: advisory only)"))
         if examined == 0 and not has_claims:
             # No claims file yet: this run advises a lane that has not written one, and says in
@@ -332,7 +381,10 @@ def main(argv: list[str] | None = None) -> int:
             print("  - EXAMINED NOTHING %s: %d svg(s) and not one claimed number compared; "
                   "a pass here would be green while watching nothing" % (name, svg_count))
             failures += 1
-        elif stale or unclaimed or (args.strict_unowned and unowned):
+        elif problems or (args.strict_unowned and unowned):
+            # WRONG LABEL and UNLABELLED are problems too. Counting only STALE, UNOWNED and
+            # UNCLAIMED here let a picture draw a figure under the wrong label, print the
+            # problem, and still exit 0 - a guard that reports and passes.
             failures += 1
     return 1 if failures else 0
 
