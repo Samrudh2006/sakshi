@@ -38,6 +38,7 @@ class Analysis(object):
         self.dnp3 = []
         self.bacnet = []
         self.opcua = []
+        self.smb = []
         self.stream_records = []
         self.stream_gaps = []
         self.stream_gap_bytes = 0
@@ -157,6 +158,10 @@ class Analysis(object):
             app = "dnp3"
         elif 4840 in (sport, dport) or proto.looks_like_opcua(client_buf, server_buf):
             app = "opcua"
+        elif (445 in (sport, dport) or 139 in (sport, dport)
+              or proto.looks_like_smb(client_buf) is not None
+              or proto.looks_like_smb(server_buf) is not None):
+            app = "smb"
         else:
             for port in (sport, dport):
                 if port in CLEAR_PORTS:
@@ -440,6 +445,40 @@ class Analysis(object):
                         "request_id": msg.get("request_id"),
                         "header_bytes": msg["header_bytes"],
                         "payload_bytes": msg["payload_bytes"],
+                        "packet": client.packet_indices[0] if client.packet_indices else None,
+                        "stream": record["key"]})
+        elif app == "smb":
+            # SMB1 and SMB2 framing, the negotiate dialects, the NTLMSSP fields of
+            # session setup, the share of a tree connect and the file of a create.
+            # File data is not reassembled: the payload behind the header is named
+            # unread rather than counted as inspected.
+            client_msgs = proto.parse_smb(client_buf)
+            server_msgs = proto.parse_smb(server_buf)
+            for direction, result in ((client, client_msgs), (server, server_msgs)):
+                if result["undecoded_bytes"]:
+                    take = min(result["undecoded_bytes"], direction.parked)
+                    if take:
+                        self.ledger.resolve(take, reason="smb_not_framed", where=record["key"])
+            parsed_a = client_msgs["parsed_bytes"]
+            parsed_b = server_msgs["parsed_bytes"]
+            for result, direction, src, dst in ((client_msgs, "request", key[0][0][0], key[0][1][0]),
+                                                (server_msgs, "response", key[0][1][0], key[0][0][0])):
+                for msg in result["messages"]:
+                    nt = msg.get("ntlmssp") or {}
+                    self.smb.append({
+                        "ts": client.first_ts, "src": src, "dst": dst,
+                        "sport": sport, "dport": dport, "direction": direction,
+                        "protocol": msg["protocol"],
+                        "command": msg["command"], "command_name": msg["command_name"],
+                        "response": msg["response"], "status": msg["status"],
+                        "message_id": msg.get("message_id"),
+                        "tree_id": msg.get("tree_id"), "session_id": msg.get("session_id"),
+                        "dialects": msg.get("dialect_names") or [],
+                        "share": msg.get("share"), "path": msg.get("path"),
+                        "ntlm_type": nt.get("type_name"), "ntlm_domain": nt.get("domain"),
+                        "ntlm_user": nt.get("user"), "ntlm_workstation": nt.get("workstation"),
+                        "ntlm_v1": nt.get("ntlm_v1"),
+                        "nt_response_bytes": nt.get("nt_response_bytes"),
                         "packet": client.packet_indices[0] if client.packet_indices else None,
                         "stream": record["key"]})
         elif app in ("ftp", "smtp", "pop3", "imap", "telnet"):

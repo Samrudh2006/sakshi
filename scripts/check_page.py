@@ -357,6 +357,30 @@ def main() -> int:
     if "sakshi export --format conn" not in page:
         failures.append("page no longer states the conn.log export")
 
+    # The SMB figures on the page must be the ones the committed run produced.
+    SMB_EVAL = os.path.join(ROOT, "eval", "smb2-session.json")
+    if not os.path.exists(SMB_EVAL):
+        failures.append("eval/smb2-session.json is missing: the page cites it for the SMB numbers")
+    else:
+        smb = json.load(open(SMB_EVAL, encoding="utf-8"))
+        sc = smb["coverage"]["classes"]
+        checks += 1
+        if not smb["coverage"]["reconciled"] or smb["capture"]["reconciliation_delta"] != 0:
+            failures.append("the SMB run does not reconcile, and the page says it does")
+        for token, why in ((f"{sc['inspected']['percent']:.2f}%", "inspected share"),
+                           (f"{smb['capture']['packets']:,}-packet", "packet count"),
+                           (f"{smb['summary']['smb_messages']} messages", "message count"),
+                           (f"{smb['summary']['smb_shares']} shares", "share count")):
+            checks += 1
+            if token not in page:
+                failures.append(f"page is missing {token!r} from the SMB run ({why})")
+        checks += 1
+        if not any("SMB1 in use" in f["title"] for f in smb["findings"]):
+            failures.append("the SMB run raises no SMB1 finding, and the page says it does")
+        checks += 1
+        if "SMB1 negotiate" not in page:
+            failures.append("page no longer states the SMB1 finding")
+
     for what, tokens in UNGUARDED:
         for token in tokens:
             checks += 1

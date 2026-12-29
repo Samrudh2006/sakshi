@@ -1558,3 +1558,235 @@ def parse_opcua(buf):
     if not undecoded and pos < end:
         undecoded = end - pos
     return {"messages": messages, "parsed_bytes": pos, "undecoded_bytes": undecoded}
+
+
+# ---------------------------------------------------------------- SMB2 / SMB1
+
+SMB2_SIGNATURE = b"\xfeSMB"
+SMB1_SIGNATURE = b"\xffSMB"
+SMB3_SIGNATURE = b"\xfdSMB"
+
+SMB2_COMMANDS = {
+    0: "negotiate", 1: "session setup", 2: "logoff", 3: "tree connect",
+    4: "tree disconnect", 5: "create", 6: "close", 7: "flush", 8: "read",
+    9: "write", 10: "lock", 11: "ioctl", 12: "cancel", 13: "echo",
+    14: "query directory", 15: "change notify", 16: "query info",
+    17: "set info", 18: "oplock break",
+}
+
+SMB1_COMMANDS = {
+    0x72: "negotiate", 0x73: "session setup", 0x74: "logoff", 0x75: "tree connect",
+    0x2E: "create", 0xA2: "nt create andx", 0x2F: "open", 0x03: "close",
+    0x04: "write", 0x0A: "read", 0x32: "trans2", 0x25: "trans",
+}
+
+SMB2_DIALECTS = {
+    0x0202: "2.0.2", 0x0210: "2.1", 0x0300: "3.0", 0x0302: "3.0.2", 0x0311: "3.1.1",
+}
+
+NTLMSSP_SIGNATURE = b"NTLMSSP\x00"
+NTLMSSP_TYPES = {1: "negotiate", 2: "challenge", 3: "authenticate"}
+
+
+def looks_like_smb(data):
+    """Where the SMB signature starts in a TCP payload, or None.
+
+    SMB over 445 puts the signature first; over 139 it sits behind a four-byte
+    NetBIOS session-service header, and both shapes appear in real captures.
+    """
+    if len(data) < 8:
+        return None
+    for offset in (0, 4):
+        if data[offset:offset + 4] in (SMB2_SIGNATURE, SMB1_SIGNATURE, SMB3_SIGNATURE):
+            return offset
+    return None
+
+
+def _utf16(buf, start, length):
+    chunk = buf[start:start + length]
+    if len(chunk) < 2:
+        return ""
+    try:
+        return chunk.decode("utf-16-le", "replace").rstrip("\x00")
+    except Exception:  # pragma: no cover - decode with replace cannot raise
+        return ""
+
+
+def _smb_string(buf, start, length):
+    """A name that may be UTF-16 or, in an OEM session, single-byte text."""
+    chunk = buf[start:start + length]
+    if not chunk:
+        return ""
+    # UTF-16 text has a zero in every second byte; OEM text does not.
+    if len(chunk) % 2 == 0 and chunk and all(b == 0 for b in chunk[1::2]):
+        return chunk.decode("utf-16-le", "replace").rstrip("\x00")
+    return chunk.decode("cp437", "replace").rstrip("\x00")
+
+
+def _ntlmssp(blob):
+    """The authentication fields an NTLMSSP message carries, when it carries them."""
+    index = blob.find(NTLMSSP_SIGNATURE)
+    if index < 0 or len(blob) < index + 12:
+        return None
+    body = blob[index:]
+    kind = int.from_bytes(body[8:12], "little")
+    info = {"type": kind, "type_name": NTLMSSP_TYPES.get(kind, str(kind)),
+            "domain": None, "user": None, "workstation": None,
+            "nt_response_bytes": None, "flags": None, "ntlm_v1": None}
+    if kind == 3 and len(body) >= 52:
+        def field(offset):
+            length, _maxlen, start = int.from_bytes(body[offset:offset + 2], "little"), \
+                int.from_bytes(body[offset + 2:offset + 4], "little"), \
+                int.from_bytes(body[offset + 4:offset + 8], "little")
+            return body[start:start + length]
+        info["domain"] = _smb_string(body, 0, 0) or None
+        lm = field(12)
+        nt = field(20)
+        dom = field(28)
+        usr = field(36)
+        wks = field(44)
+        def text(chunk):
+            if not chunk:
+                return None
+            return _smb_string(chunk, 0, len(chunk)) or None
+        info["domain"] = text(dom)
+        info["user"] = text(usr)
+        info["workstation"] = text(wks)
+        info["nt_response_bytes"] = len(nt)
+        # A 24-byte NT response is NTLMv1; anything longer is NTLMv2.
+        info["ntlm_v1"] = len(nt) == 24
+        info["lm_response_bytes"] = len(lm)
+        if len(body) >= 64:
+            info["flags"] = int.from_bytes(body[60:64], "little")
+    elif kind == 2 and len(body) >= 32:
+        info["flags"] = int.from_bytes(body[20:24], "little")
+    elif kind == 1 and len(body) >= 16:
+        info["flags"] = int.from_bytes(body[12:16], "little")
+    return info
+
+
+def _smb2_message(body, offset, limit=None):
+    """One SMB2 message, read where the header says it is."""
+    if len(body) < offset + 48:
+        return None
+    (structure, credit_charge, status, command, credits, flags, next_command,
+     message_id, process_id, tree_id, session_id) = struct.unpack(
+        "<HHIHHIIQIIQ", body[offset + 4:offset + 48])
+    message = {
+        "protocol": "SMB2" if body[offset:offset + 4] == SMB2_SIGNATURE else "SMB3",
+        "command": command,
+        "command_name": SMB2_COMMANDS.get(command, "0x%02x" % command),
+        "flags": flags,
+        "response": bool(flags & 0x01),
+        "status": status,
+        "message_id": message_id,
+        "tree_id": tree_id,
+        "session_id": session_id,
+        "credits": credits,
+        "size": offset + next_command if next_command else (len(body) if limit is None else limit),
+        "dialects": [],
+        "share": None,
+        "path": None,
+        "ntlmssp": None,
+    }
+    payload_start = offset + 64
+    payload = body[payload_start:]
+    if command == 0 and not message["response"] and len(payload) >= 4:
+        count = int.from_bytes(payload[2:4], "little")
+        dialects = []
+        for index in range(min(count, 64)):
+            start = 36 + index * 2
+            if start + 2 > len(payload):
+                break
+            dialects.append(int.from_bytes(payload[start:start + 2], "little"))
+        message["dialects"] = dialects
+        message["dialect_names"] = [SMB2_DIALECTS.get(d, "0x%04x" % d) for d in dialects]
+    elif command == 1:
+        message["ntlmssp"] = _ntlmssp(payload)
+    elif command == 3 and not message["response"] and len(payload) >= 8:
+        path_offset = int.from_bytes(payload[4:6], "little")
+        path_length = int.from_bytes(payload[6:8], "little")
+        message["share"] = _utf16(body, offset + path_offset, path_length) or None
+    elif command == 5 and not message["response"] and len(payload) >= 52:
+        name_offset = int.from_bytes(payload[44:46], "little")
+        name_length = int.from_bytes(payload[46:48], "little")
+        message["path"] = _smb_string(body, offset + name_offset, name_length) or None
+    return message
+
+
+def _smb1_message(body, offset):
+    if len(body) < offset + 32:
+        return None
+    command = body[offset + 4]
+    response = bool(int.from_bytes(body[offset + 9:offset + 11], "little") & 0x80)
+    # The SMB1 negotiate lists the dialects the client offers, as NUL-terminated
+    # ASCII after the word count and the byte count. It is left unread rather than
+    # half-read: the dialects the session actually used are what the SMB2 side says.
+    dialects = []
+    message = {
+        "protocol": "SMB1",
+        "command": command,
+        "command_name": SMB1_COMMANDS.get(command, "0x%02x" % command),
+        "flags": int.from_bytes(body[offset + 9:offset + 11], "little"),
+        "response": response,
+        "status": int.from_bytes(body[offset + 5:offset + 9], "little"),
+        "message_id": None,
+        "tree_id": int.from_bytes(body[offset + 24:offset + 26], "little"),
+        "session_id": int.from_bytes(body[offset + 28:offset + 32], "little"),
+        "credits": None,
+        "size": len(body),
+        "dialects": dialects,
+        "share": None,
+        "path": None,
+        "ntlmssp": _ntlmssp(body[offset:]),
+    }
+    return message
+
+
+def parse_smb(data):
+    """Read every SMB1 and SMB2 message out of one reassembled TCP stream.
+
+    Two shapes appear in real captures and both are handled: a four-byte NetBIOS
+    session-service header in front of each frame (what SMB over 139 and most
+    modern clients send), and a bare SMB2 message with NextCommand chaining
+    several messages into one frame. A frame whose length runs past the bytes
+    present is left unread rather than guessed at.
+    """
+    result = {"messages": [], "parsed_bytes": 0, "undecoded_bytes": len(data),
+              "framing": None}
+    pos = 0
+    while pos + 8 <= len(data):
+        if data[pos:pos + 4] in (SMB2_SIGNATURE, SMB3_SIGNATURE, SMB1_SIGNATURE):
+            message = (_smb2_message(data, pos)
+                       if data[pos:pos + 4] != SMB1_SIGNATURE else _smb1_message(data, pos))
+            if message is None:
+                break
+            result["messages"].append(message)
+            result["framing"] = result["framing"] or "direct"
+            if message["size"] > pos:
+                pos = message["size"]
+            else:
+                pos = len(data)
+            continue
+        # a NetBIOS session-service header: one byte of type, three of length
+        if data[pos] == 0x00:
+            length = int.from_bytes(data[pos + 1:pos + 4], "big")
+            if length <= 0 or pos + 4 + length > len(data):
+                break
+            frame_start = pos + 4
+            frame_end = frame_start + length
+            if data[frame_start:frame_start + 4] == SMB1_SIGNATURE:
+                message = _smb1_message(data, frame_start)
+            else:
+                message = _smb2_message(data, frame_start, frame_end)
+            if message is None:
+                break
+            result["messages"].append(message)
+            result["framing"] = result["framing"] or "netbios"
+            pos = frame_end
+            continue
+        break
+    if result["messages"]:
+        result["parsed_bytes"] = pos
+        result["undecoded_bytes"] = len(data) - pos
+    return result

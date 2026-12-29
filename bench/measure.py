@@ -53,6 +53,12 @@ CAPTURES = [
     ("bacnet-array-elements.pcap", None, "industrial"),
     ("bacnet-ip-mstp-mix.pcap", None, "industrial"),
     ("opcua-securitypolicy-none.pcap", None, "industrial"),
+    # SMB is its own corpus: real SMB sessions from Zeek's test traces, shipped as
+    # fixtures so they reproduce without a download.
+    ("smb2-session.pcap", None, "smb"),
+    ("smb2-file-copy.pcap", None, "smb"),
+    ("smb2-ntlm-auth.pcap", None, "smb"),
+    ("smb2-smbghost-probe.pcap", None, "smb"),
 ]
 
 

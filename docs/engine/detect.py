@@ -674,6 +674,125 @@ def detect_opcua_session(analysis):
     return findings
 
 
+
+def detect_smb_sessions(analysis):
+    """What an SMB session says about the machine it ran on.
+
+    SMB1, NTLMv1 and a failed or anonymous session setup are the three shapes a
+    lateral-movement or ransomware capture is full of, and all three are visible
+    without a key. The shares and files are reported with the user that opened
+    them, because "who touched what" is the question an SMB capture exists to
+    answer.
+    """
+    findings = []
+    messages = getattr(analysis, "smb", [])
+    if not messages:
+        return findings
+
+    smb1 = [m for m in messages if m["protocol"] == "SMB1"]
+    if smb1:
+        findings.append(Finding(
+            "smb1-in-use-%s" % smb1[0]["packet"],
+            "SMB1 in use: %d message%s" % (len(smb1), "" if len(smb1) == 1 else "s"),
+            "high",
+            "The session negotiated SMB1, the dialect every piece of SMB ransomware from "
+            "WannaCry onward has used, from %s." % ", ".join(
+                sorted({"%s->%s" % (m["src"], m["dst"]) for m in smb1})[:3]),
+            "SMB1 has no pre-authentication integrity, no encryption and a decades-long list of "
+            "remote-code-execution bugs; Microsoft ships it off by default. A host still "
+            "speaking it is a host whose SMB hardening never happened.",
+            evidence={"packets": _cited(smb1)},
+            rows=[[m["src"], m["dst"], m["command_name"], str(m["packet"])] for m in smb1[:20]],
+            columns=["client", "server", "command", "packet"]))
+
+    v1 = [m for m in messages if m.get("ntlm_v1")]
+    if v1:
+        findings.append(Finding(
+            "smb-ntlmv1-%s" % v1[0]["packet"],
+            "NTLMv1 authentication over SMB",
+            "high",
+            "%d session setup%s carried a 24-byte NT response, which is NTLMv1."
+            % (len(v1), "" if len(v1) == 1 else "s"),
+            "An NTLMv1 response is crackable with rainbow tables in minutes, and relaying it "
+            "needs no cracking at all. The capture proves the response was accepted, because "
+            "the session continued afterwards.",
+            evidence={"packets": _cited(v1)},
+            rows=[[m["src"], m["dst"], m.get("ntlm_user") or "", m.get("ntlm_domain") or "",
+                   str(m["packet"])] for m in v1[:20]],
+            columns=["client", "server", "user", "domain", "packet"]))
+
+    # 0xc0000016 is MORE_PROCESSING_REQUIRED, which is how a normal handshake continues.
+    failed = [m for m in messages if m["command_name"] == "session setup" and m["response"]
+              and m["status"] not in (0, 0xC0000016)]
+    anonymous = [m for m in messages if m.get("ntlm_type") == "authenticate"
+                 and not m.get("ntlm_user")]
+    if failed or anonymous:
+        evidence_rows = failed + anonymous
+        findings.append(Finding(
+            "smb-auth-failed-%s" % evidence_rows[0]["packet"],
+            "SMB authentication refused or anonymous: %d attempt%s"
+            % (len(evidence_rows), "" if len(evidence_rows) == 1 else "s"),
+            "medium",
+            "%d session setup%s were refused (status 0x%08x) and %d carried no user name."
+            % (len(failed), "" if len(failed) == 1 else "s",
+               failed[0]["status"] if failed else 0, len(anonymous)),
+            "A refused session setup is what a password spray or a wrong credential looks like, "
+            "and an anonymous one is what a null session looks like. Both are worth a look when "
+            "they repeat.",
+            evidence={"packets": _cited(evidence_rows)},
+            rows=[[m["src"], m["dst"], m["command_name"], "0x%08x" % m["status"],
+                   str(m["packet"])] for m in evidence_rows[:20]],
+            columns=["client", "server", "command", "status", "packet"]))
+
+    users = [m for m in messages if m.get("ntlm_user")]
+    if users:
+        rows = []
+        seen = set()
+        for m in users:
+            who = "%s\\%s" % (m.get("ntlm_domain") or ".", m["ntlm_user"])
+            if who in seen:
+                continue
+            seen.add(who)
+            rows.append([who, m.get("ntlm_workstation") or "", m["src"], m["dst"],
+                         str(m["packet"])])
+        findings.append(Finding(
+            "smb-users-%s" % users[0]["packet"],
+            "SMB sessions authenticated as %d account%s"
+            % (len(rows), "" if len(rows) == 1 else "s"),
+            "info",
+            "The capture names who authenticated: %s." % ", ".join(
+                r[0] for r in rows[:4]),
+            "An SMB capture answers who touched the file server. The password is not in the "
+            "capture and this does not claim to have it: what is here is the account, the "
+            "workstation it came from and the packets that prove it.",
+            evidence={"packets": _cited(users)},
+            rows=rows[:20],
+            columns=["account", "workstation", "client", "server", "packet"]))
+
+    shares = {}
+    for m in messages:
+        if m.get("share"):
+            shares.setdefault(m["share"], []).append(m)
+    if shares:
+        rows = []
+        for share in sorted(shares):
+            touches = shares[share]
+            files = sorted({t["path"] for t in touches if t.get("path")})[:5]
+            rows.append([share, str(len(touches)), ", ".join(files) or "-",
+                         str(touches[0]["packet"])])
+        findings.append(Finding(
+            "smb-shares-%s" % messages[0]["packet"],
+            "SMB shares accessed: %d" % len(shares),
+            "low",
+            "Tree connects name the shares: %s." % ", ".join(sorted(shares)[:4]),
+            "A share name is the first half of lateral movement: ADMIN$, C$ and IPC$ are the "
+            "ones an operator reaches for, and a file name next to them is the payload.",
+            evidence={"packets": _cited([m for m in messages if m.get("share")])},
+            rows=rows[:20],
+            columns=["share", "messages", "files seen", "packet"]))
+    return findings
+
+
 def detect_bacnet_control(analysis):
     """BACnet commands plant: a WriteProperty moves a setpoint, and
     DeviceCommunicationControl or ReinitializeDevice takes a controller off the
@@ -1004,6 +1123,7 @@ def build_findings(analysis):
     findings.extend(detect_dnp3_control(analysis))
     findings.extend(detect_bacnet_control(analysis))
     findings.extend(detect_opcua_session(analysis))
+    findings.extend(detect_smb_sessions(analysis))
     findings.extend(detect_files(analysis))
     findings.extend(detect_dga(analysis))
     findings.extend(detect_dns_tunneling(analysis))

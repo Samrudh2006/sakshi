@@ -286,6 +286,31 @@ def render_html(analysis, findings, redact=False):
         out.append(_table(["client", "server", "message", "chunk", "bytes", "channel",
                            "security policy", "request", "packet"], rows, limit=80))
 
+    if analysis.smb:
+        protocols = {}
+        for e in analysis.smb:
+            protocols[e["protocol"]] = protocols.get(e["protocol"], 0) + 1
+        users = sorted({"%s\\%s" % (e.get("ntlm_domain") or ".", e["ntlm_user"])
+                        for e in analysis.smb if e.get("ntlm_user")})
+        shares = sorted({e["share"] for e in analysis.smb if e.get("share")})
+        dialects = sorted({d for e in analysis.smb for d in (e.get("dialects") or [])})
+        out.append("<h2>SMB <span class='count'>%d messages, %d share%s, %d account%s</span></h2>"
+                   % (len(analysis.smb), len(shares), "" if len(shares) == 1 else "s",
+                      len(users), "" if len(users) == 1 else "s"))
+        out.append("<p class='note'>File sharing, which is where lateral movement and ransomware "
+                   "show up first. The session is read to the account that authenticated, the "
+                   "share that was opened and the file that was created; the file's contents are "
+                   "not reassembled, and the report does not pretend otherwise. Dialects seen: %s."
+                   % (", ".join(dialects) or "none") + "</p>")
+        rows = []
+        for e in analysis.smb[:400]:
+            rows.append([e["src"], e["dst"], e["protocol"], e["command_name"],
+                         "response" if e["response"] else "request",
+                         e.get("share") or "", e.get("path") or "",
+                         e.get("ntlm_user") or "", str(e.get("packet", ""))])
+        out.append(_table(["client", "server", "protocol", "command", "dir", "share", "file",
+                           "user", "packet"], rows, limit=80))
+
     if analysis.bacnet:
         writes = sum(1 for e in analysis.bacnet if e.get("write"))
         out.append("<h2>BACnet/IP <span class='count'>%d datagrams, %d write%s</span></h2>"
@@ -438,6 +463,11 @@ def render_json(analysis, findings, redact=False):
             "opcua_secure_channels": sum(1 for e in analysis.opcua if e.get("security_policy")),
             "opcua_none_policy": sum(1 for e in analysis.opcua
                                      if e.get("security_policy_none")),
+            "smb_messages": len(analysis.smb),
+            "smb_smb1_messages": sum(1 for e in analysis.smb if e["protocol"] == "SMB1"),
+            "smb_shares": len({e["share"] for e in analysis.smb if e.get("share")}),
+            "smb_accounts": len({e["ntlm_user"] for e in analysis.smb if e.get("ntlm_user")}),
+            "smb_ntlmv1": sum(1 for e in analysis.smb if e.get("ntlm_v1")),
         },
         "notes": analysis.notes,
         "flows": [f.as_dict() for f in sorted(analysis.flows.flows.values(),
@@ -455,6 +485,7 @@ def render_json(analysis, findings, redact=False):
         "dnp3": analysis.dnp3[:2000],
         "bacnet": analysis.bacnet[:2000],
         "opcua": analysis.opcua[:2000],
+        "smb": analysis.smb[:2000],
         "streams": analysis.stream_records[:1000],
     }
     if redact:

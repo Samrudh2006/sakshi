@@ -143,6 +143,42 @@
    "source": "ITI/ICS-Security-Tools (GitHub) - OPC UA client opening a secure channel with SecurityPolicy None, shipped as a test fixture",
    "download": "https://raw.githubusercontent.com/ITI/ICS-Security-Tools/master/pcaps/OPC/opc-ua-ap-method-wireshark-freeze.pcap",
    "sha256": "2a7bc18fc97829db65d04be564ef8db4d4e3950d0b0b07f77197449fbc9300de"
+  },
+  {
+   "file": "smb2-session.pcap",
+   "label": "smb",
+   "ground_truth": null,
+   "fixture": "tests/fixtures/smb2-session.pcap",
+   "source": "zeek/zeek test trace smb/smb2.pcap - a real SMB2 session with an SMB1 negotiate in front of it, shipped as a test fixture",
+   "download": "https://raw.githubusercontent.com/zeek/zeek/master/testing/btest/Traces/smb/smb2.pcap",
+   "sha256": "2985eff0750e2b69fa6df74091b4680e72391f2648c0c29b1bd08d0a64e4b272"
+  },
+  {
+   "file": "smb2-file-copy.pcap",
+   "label": "smb",
+   "ground_truth": null,
+   "fixture": "tests/fixtures/smb2-file-copy.pcap",
+   "source": "zeek/zeek test trace smb/smb2_100_small_files.pcap - a real SMB2 file copy of 100 small files",
+   "download": "https://raw.githubusercontent.com/zeek/zeek/master/testing/btest/Traces/smb/smb2_100_small_files.pcap",
+   "sha256": "af5928da2ec416066b303cec414d38d6bfeddb75214c0eb44b11836ff98f7ac6"
+  },
+  {
+   "file": "smb2-ntlm-auth.pcap",
+   "label": "smb",
+   "ground_truth": null,
+   "fixture": "tests/fixtures/smb2-ntlm-auth.pcap",
+   "source": "zeek/zeek test trace smb/smb2-ntlm-oem-username.pcap - a real NTLM session setup over SMB2",
+   "download": "https://raw.githubusercontent.com/zeek/zeek/master/testing/btest/Traces/smb/smb2-ntlm-oem-username.pcap",
+   "sha256": "9a767a4e2da8916f4f1ce207e3c2add66a566f0c6e1c16bf2d6599f3f8b27e72"
+  },
+  {
+   "file": "smb2-smbghost-probe.pcap",
+   "label": "smb",
+   "ground_truth": null,
+   "fixture": "tests/fixtures/smb2-smbghost-probe.pcap",
+   "source": "zeek/zeek test trace smb/SMBGhost.pcap - the SMBv3 negotiate a CVE-2020-0796 probe sends",
+   "download": "https://raw.githubusercontent.com/zeek/zeek/master/testing/btest/Traces/smb/SMBGhost.pcap",
+   "sha256": "feee508e1ba612fe2afab18203ec9a0e8aea20cd55ffdfd9b2fcb897ac360649"
   }
  ]
 }

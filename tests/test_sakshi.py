@@ -603,3 +603,51 @@ class TestConnExport(unittest.TestCase):
         analysis = self._analysis()
         states = {conn_state(f) for f in analysis.flows.flows.values()}
         self.assertTrue(states.issubset({"S0", "S1", "SF", "RSTO", "RSTR", "F1", "OTH"}))
+
+
+class TestSmb(unittest.TestCase):
+    """SMB, read from real sessions: Zeek's own test traces, captured traffic."""
+
+    SESSION = os.path.join(FIXTURES, "smb2-session.pcap")
+    NTLM = os.path.join(FIXTURES, "smb2-ntlm-auth.pcap")
+
+    def test_it_reads_the_negotiated_dialects(self):
+        analysis = Analysis(self.NTLM).run()
+        dialects = {d for e in analysis.smb for d in (e.get("dialects") or [])}
+        self.assertIn("3.1.1", dialects)
+        self.assertIn("2.0.2", dialects)
+
+    def test_it_reads_the_share_and_the_file(self):
+        analysis = Analysis(self.SESSION).run()
+        shares = {e["share"] for e in analysis.smb if e.get("share")}
+        files = {e["path"] for e in analysis.smb if e.get("path")}
+        self.assertIn("\\\\10.0.0.12\\smb2", shares)
+        self.assertTrue(any("WP_SMBPlugin" in f for f in files), files)
+
+    def test_it_reads_the_account_that_authenticated(self):
+        analysis = Analysis(self.SESSION).run()
+        users = [e for e in analysis.smb if e.get("ntlm_user")]
+        self.assertTrue(users)
+        self.assertEqual(users[0]["ntlm_user"], "Administrator")
+        self.assertEqual(users[0]["ntlm_domain"], "CONTOSO")
+        self.assertEqual(users[0]["ntlm_workstation"], "SERVER01")
+        # a 266-byte NT response is NTLMv2, not NTLMv1
+        self.assertFalse(users[0]["ntlm_v1"])
+
+    def test_it_names_smb1_where_the_session_used_it(self):
+        analysis = Analysis(self.SESSION).run()
+        self.assertEqual(sum(1 for e in analysis.smb if e["protocol"] == "SMB1"), 1)
+        titles = [f.title for f in detect.build_findings(analysis)]
+        self.assertTrue(any(t.startswith("SMB1 in use") for t in titles), titles)
+
+    def test_the_session_is_read_and_reconciled(self):
+        analysis = Analysis(self.SESSION).run()
+        self.assertEqual(analysis.stats.reconciliation_delta(), 0)
+        classes = analysis.ledger.to_dict(analysis.stats.packet_bytes)["classes"]
+        self.assertGreater(classes["inspected"]["percent"], 90.0)
+        self.assertEqual(classes["unread"]["percent"], 0.0)
+
+    def test_a_failed_or_anonymous_setup_is_not_silent(self):
+        analysis = Analysis(self.NTLM).run()
+        self.assertEqual(analysis.stats.reconciliation_delta(), 0)
+        self.assertTrue(any(e.get("ntlm_user") for e in analysis.smb))

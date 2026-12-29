@@ -1,0 +1,193 @@
+{
+  "captures": [
+    {
+      "capture": "smb2-session.pcap",
+      "label": "smb",
+      "packets": 1178,
+      "bytes": 1585815,
+      "file_bytes": 1604687,
+      "format": "pcap (microsecond)",
+      "parse_seconds": 0.018,
+      "reconciled_delta": 0,
+      "classes": {
+        "header": 63636,
+        "inspected": 1522131,
+        "encrypted": 0,
+        "unread": 48,
+        "pending": 0
+      },
+      "gap_bytes": 0,
+      "gap_percent": 0.0,
+      "encrypted_percent": 0.0,
+      "stream_gap_bytes": 0,
+      "findings": [
+        {
+          "id": "F01",
+          "severity": "high",
+          "title": "SMB1 in use: 1 message"
+        },
+        {
+          "id": "F02",
+          "severity": "low",
+          "title": "SMB shares accessed: 2"
+        },
+        {
+          "id": "F03",
+          "severity": "info",
+          "title": "SMB sessions authenticated as 1 account"
+        },
+        {
+          "id": "F04",
+          "severity": "info",
+          "title": "Unread traffic: 0.0% of captured bytes were not inspected"
+        }
+      ],
+      "indicators": [],
+      "baseline": {
+        "conversations": 2,
+        "packets": 1178,
+        "unparsed_packets": 0
+      },
+      "flows": 2
+    },
+    {
+      "capture": "smb2-file-copy.pcap",
+      "label": "smb",
+      "packets": 979,
+      "bytes": 223046,
+      "file_bytes": 238734,
+      "format": "pcap (microsecond)",
+      "parse_seconds": 0.012,
+      "reconciled_delta": 0,
+      "classes": {
+        "header": 64630,
+        "inspected": 158416,
+        "encrypted": 0,
+        "unread": 0,
+        "pending": 0
+      },
+      "gap_bytes": 0,
+      "gap_percent": 0.0,
+      "encrypted_percent": 0.0,
+      "stream_gap_bytes": 0,
+      "findings": [
+        {
+          "id": "F01",
+          "severity": "low",
+          "title": "SMB shares accessed: 2"
+        },
+        {
+          "id": "F02",
+          "severity": "info",
+          "title": "SMB sessions authenticated as 1 account"
+        },
+        {
+          "id": "F03",
+          "severity": "info",
+          "title": "Unread traffic: 0.0% of captured bytes were not inspected"
+        }
+      ],
+      "indicators": [],
+      "baseline": {
+        "conversations": 2,
+        "packets": 979,
+        "unparsed_packets": 0
+      },
+      "flows": 2
+    },
+    {
+      "capture": "smb2-ntlm-auth.pcap",
+      "label": "smb",
+      "packets": 27,
+      "bytes": 4727,
+      "file_bytes": 5183,
+      "format": "pcap (microsecond)",
+      "parse_seconds": 0.001,
+      "reconciled_delta": 0,
+      "classes": {
+        "header": 1786,
+        "inspected": 2941,
+        "encrypted": 0,
+        "unread": 0,
+        "pending": 0
+      },
+      "gap_bytes": 0,
+      "gap_percent": 0.0,
+      "encrypted_percent": 0.0,
+      "stream_gap_bytes": 0,
+      "findings": [
+        {
+          "id": "F01",
+          "severity": "low",
+          "title": "SMB shares accessed: 1"
+        },
+        {
+          "id": "F02",
+          "severity": "info",
+          "title": "SMB sessions authenticated as 1 account"
+        },
+        {
+          "id": "F03",
+          "severity": "info",
+          "title": "Unread traffic: 0.0% of captured bytes were not inspected"
+        }
+      ],
+      "indicators": [],
+      "baseline": {
+        "conversations": 2,
+        "packets": 27,
+        "unparsed_packets": 0
+      },
+      "flows": 2
+    },
+    {
+      "capture": "smb2-smbghost-probe.pcap",
+      "label": "smb",
+      "packets": 9,
+      "bytes": 1232,
+      "file_bytes": 1400,
+      "format": "pcap (microsecond)",
+      "parse_seconds": 0.0,
+      "reconciled_delta": 0,
+      "classes": {
+        "header": 518,
+        "inspected": 714,
+        "encrypted": 0,
+        "unread": 0,
+        "pending": 0
+      },
+      "gap_bytes": 0,
+      "gap_percent": 0.0,
+      "encrypted_percent": 0.0,
+      "stream_gap_bytes": 0,
+      "findings": [
+        {
+          "id": "F01",
+          "severity": "info",
+          "title": "Unread traffic: 0.0% of captured bytes were not inspected"
+        }
+      ],
+      "indicators": [],
+      "baseline": {
+        "conversations": 2,
+        "packets": 9,
+        "unparsed_packets": 0
+      },
+      "flows": 2
+    }
+  ],
+  "totals": {
+    "captures": 4,
+    "packets": 2193,
+    "bytes": 1814820,
+    "reconciled_all": true,
+    "indicators_observable": 0,
+    "indicators_surfaced": 0,
+    "domains_observable": 0,
+    "domains_surfaced": 0,
+    "ips_observable": 0,
+    "ips_surfaced": 0
+  },
+  "captures_dir": "/tmp/ind",
+  "missing": []
+}

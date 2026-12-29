@@ -7,7 +7,7 @@
       "bytes": 8269,
       "file_bytes": 10181,
       "format": "pcap (microsecond)",
-      "parse_seconds": 0.001,
+      "parse_seconds": 0.002,
       "reconciled_delta": 0,
       "classes": {
         "header": 6452,
@@ -52,7 +52,7 @@
       "bytes": 8011,
       "file_bytes": 9523,
       "format": "pcap (microsecond)",
-      "parse_seconds": 0.001,
+      "parse_seconds": 0.002,
       "reconciled_delta": 0,
       "classes": {
         "header": 5078,
@@ -97,7 +97,7 @@
       "bytes": 8431,
       "file_bytes": 10135,
       "format": "pcap (microsecond)",
-      "parse_seconds": 0.001,
+      "parse_seconds": 0.002,
       "reconciled_delta": 0,
       "classes": {
         "header": 5686,
@@ -177,7 +177,7 @@
       "bytes": 720,
       "file_bytes": 936,
       "format": "pcap (microsecond)",
-      "parse_seconds": 0.0,
+      "parse_seconds": 0.001,
       "reconciled_delta": 0,
       "classes": {
         "header": 648,
@@ -292,7 +292,7 @@
       "bytes": 79453,
       "file_bytes": 118053,
       "format": "pcap (microsecond)",
-      "parse_seconds": 0.009,
+      "parse_seconds": 0.011,
       "reconciled_delta": 0,
       "classes": {
         "header": 35770,
@@ -327,7 +327,7 @@
       "bytes": 45052,
       "file_bytes": 46516,
       "format": "pcap (microsecond)",
-      "parse_seconds": 0.001,
+      "parse_seconds": 0.002,
       "reconciled_delta": 0,
       "classes": {
         "header": 5980,
