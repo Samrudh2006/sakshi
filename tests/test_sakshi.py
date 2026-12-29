@@ -651,3 +651,39 @@ class TestSmb(unittest.TestCase):
         analysis = Analysis(self.NTLM).run()
         self.assertEqual(analysis.stats.reconciliation_delta(), 0)
         self.assertTrue(any(e.get("ntlm_user") for e in analysis.smb))
+
+
+class TestRdp(unittest.TestCase):
+    """RDP, read from real connections: Zeek's test traces, captured traffic."""
+
+    DOWNGRADE = os.path.join(FIXTURES, "rdp-downgrade.pcap")
+    TLS = os.path.join(FIXTURES, "rdp-to-tls.pcap")
+
+    def test_it_reads_the_account_offered_in_the_cookie(self):
+        analysis = Analysis(self.DOWNGRADE).run()
+        accounts = {e["account"] for e in analysis.rdp if e.get("account")}
+        self.assertEqual(accounts, {"FTBCO\\A70"})
+
+    def test_it_names_standard_rdp_security(self):
+        analysis = Analysis(self.DOWNGRADE).run()
+        self.assertTrue(any("standard RDP security" in (e["protocols"] or [])
+                            for e in analysis.rdp))
+        titles = [f.title for f in detect.build_findings(analysis)]
+        self.assertTrue(any(t.startswith("RDP without TLS") for t in titles), titles)
+
+    def test_it_reads_the_downgrade_order(self):
+        analysis = Analysis(self.DOWNGRADE).run()
+        protocols = [e["protocols"] for e in analysis.rdp
+                     if e["x224"] == "connection request"]
+        # first ask for TLS, then come back with standard security
+        self.assertIn(["TLS"], protocols)
+        self.assertIn(["standard RDP security"], protocols)
+        self.assertTrue(any(e.get("negotiation") == "connection failure" for e in analysis.rdp))
+
+    def test_a_tls_session_is_counted_as_encrypted_not_unread(self):
+        analysis = Analysis(self.TLS).run()
+        classes = analysis.ledger.to_dict(analysis.stats.packet_bytes)["classes"]
+        self.assertGreater(classes["encrypted"]["percent"], 50.0)
+        self.assertEqual(analysis.stats.reconciliation_delta(), 0)
+        titles = [f.title for f in detect.build_findings(analysis)]
+        self.assertFalse(any(t.startswith("RDP without TLS") for t in titles), titles)

@@ -179,6 +179,42 @@
    "source": "zeek/zeek test trace smb/SMBGhost.pcap - the SMBv3 negotiate a CVE-2020-0796 probe sends",
    "download": "https://raw.githubusercontent.com/zeek/zeek/master/testing/btest/Traces/smb/SMBGhost.pcap",
    "sha256": "feee508e1ba612fe2afab18203ec9a0e8aea20cd55ffdfd9b2fcb897ac360649"
+  },
+  {
+   "file": "rdp-downgrade.pcap",
+   "label": "rdp",
+   "ground_truth": null,
+   "fixture": "tests/fixtures/rdp-downgrade.pcap",
+   "source": "zeek/zeek test trace rdp/rdp-proprietary-encryption.pcap - a real RDP connection that asks for TLS, is refused, and comes back with standard RDP security",
+   "download": "https://raw.githubusercontent.com/zeek/zeek/master/testing/btest/Traces/rdp/rdp-proprietary-encryption.pcap",
+   "sha256": "df7117b972ca63e1c334a543a2883a9d1dbceec50e371d6279e68ba1eafeb73f"
+  },
+  {
+   "file": "rdp-to-tls.pcap",
+   "label": "rdp",
+   "ground_truth": null,
+   "fixture": "tests/fixtures/rdp-to-tls.pcap",
+   "source": "zeek/zeek test trace rdp/rdp-to-ssl.pcap - a real RDP connection that upgrades to TLS",
+   "download": "https://raw.githubusercontent.com/zeek/zeek/master/testing/btest/Traces/rdp/rdp-to-ssl.pcap",
+   "sha256": "ff44d3567d2583bd17c1a6fdd765049b082c800f671481a4d01bdf70721654eb"
+  },
+  {
+   "file": "rdp-standard-security.pcap",
+   "label": "rdp",
+   "ground_truth": null,
+   "fixture": "tests/fixtures/rdp-standard-security.pcap",
+   "source": "zeek/zeek test trace rdp/rdp-x509.pcap - a real RDP connection using standard RDP security",
+   "download": "https://raw.githubusercontent.com/zeek/zeek/master/testing/btest/Traces/rdp/rdp-x509.pcap",
+   "sha256": "0173bcff16fd0fd86024f467ed2c7fe5df6930311981a03837545de221cf067b"
+  },
+  {
+   "file": "rdp-no-cookie.pcap",
+   "label": "rdp",
+   "ground_truth": null,
+   "fixture": "tests/fixtures/rdp-no-cookie.pcap",
+   "source": "zeek/zeek test trace rdp/rdp-no-cookie-mstshash.pcap - a real RDP connection with no mstshash cookie",
+   "download": "https://raw.githubusercontent.com/zeek/zeek/master/testing/btest/Traces/rdp/rdp-no-cookie-mstshash.pcap",
+   "sha256": "2f4d62f26e793f5003b20125f39db8cb572e06a874261a75341031e672801c72"
   }
  ]
 }

@@ -39,6 +39,7 @@ class Analysis(object):
         self.bacnet = []
         self.opcua = []
         self.smb = []
+        self.rdp = []
         self.stream_records = []
         self.stream_gaps = []
         self.stream_gap_bytes = 0
@@ -158,6 +159,9 @@ class Analysis(object):
             app = "dnp3"
         elif 4840 in (sport, dport) or proto.looks_like_opcua(client_buf, server_buf):
             app = "opcua"
+        elif 3389 in (sport, dport) or proto.looks_like_rdp(client_buf) \
+                or proto.looks_like_rdp(server_buf):
+            app = "rdp"
         elif (445 in (sport, dport) or 139 in (sport, dport)
               or proto.looks_like_smb(client_buf) is not None
               or proto.looks_like_smb(server_buf) is not None):
@@ -479,6 +483,42 @@ class Analysis(object):
                         "ntlm_user": nt.get("user"), "ntlm_workstation": nt.get("workstation"),
                         "ntlm_v1": nt.get("ntlm_v1"),
                         "nt_response_bytes": nt.get("nt_response_bytes"),
+                        "packet": client.packet_indices[0] if client.packet_indices else None,
+                        "stream": record["key"]})
+        elif app == "rdp":
+            # The X.224 connection exchange: who asked, and with what security. The
+            # session itself is encrypted and stays unread, and is named as such.
+            client_msgs = proto.parse_rdp(client_buf)
+            server_msgs = proto.parse_rdp(server_buf)
+            negotiated = {name for result in (client_msgs, server_msgs)
+                          for msg in result["messages"] for name in (msg.get("protocols") or [])}
+            encrypted_session = bool(negotiated & {"TLS", "CredSSP", "HYBRID", "HYBRID_EX"})
+            for result, direction in ((client_msgs, client), (server_msgs, server)):
+                if result["undecoded_bytes"] and not encrypted_session:
+                    take = min(result["undecoded_bytes"], direction.parked)
+                    if take:
+                        self.ledger.resolve(take, reason="rdp_not_framed", where=record["key"])
+            parsed_a = client_msgs["parsed_bytes"]
+            parsed_b = server_msgs["parsed_bytes"]
+            if encrypted_session:
+                # Once TLS or CredSSP is negotiated the rest of the session is
+                # encrypted by design: it belongs in the encrypted column, not in
+                # the unread one, and saying so is the difference between a gap and
+                # a decision.
+                enc_a = max(0, client_msgs["undecoded_bytes"])
+                enc_b = max(0, server_msgs["undecoded_bytes"])
+            for result, direction, src, dst in ((client_msgs, "request", key[0][0][0], key[0][1][0]),
+                                                (server_msgs, "response", key[0][1][0], key[0][0][0])):
+                for msg in result["messages"]:
+                    self.rdp.append({
+                        "ts": client.first_ts, "src": src, "dst": dst,
+                        "sport": sport, "dport": dport, "direction": direction,
+                        "x224": msg["x224_name"], "tpkt_length": msg["tpkt_length"],
+                        "cookie": msg.get("cookie"),
+                        "account": msg.get("cookie_account"),
+                        "negotiation": msg.get("neg_type_name"),
+                        "protocols": msg.get("protocols") or [],
+                        "protocol_bits": msg.get("protocol_bits"),
                         "packet": client.packet_indices[0] if client.packet_indices else None,
                         "stream": record["key"]})
         elif app in ("ftp", "smtp", "pop3", "imap", "telnet"):

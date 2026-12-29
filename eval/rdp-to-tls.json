@@ -1,0 +1,409 @@
+{
+  "tool": "sakshi",
+  "version": "0.1.0",
+  "capture": {
+    "path": "rdp-to-tls.pcap",
+    "file_size": 134982,
+    "format": "pcap (microsecond)",
+    "linktypes": {
+      "ETHERNET": 658
+    },
+    "packets": 658,
+    "packet_bytes": 124430,
+    "missing_wire_bytes": 0,
+    "container_bytes": 10552,
+    "unknown_block_bytes": 0,
+    "trailing_bytes": 0,
+    "error_bytes": 0,
+    "errors": [],
+    "reconciliation_delta": 0,
+    "first_ts": 1297551041.283662,
+    "last_ts": 1297551082.679566,
+    "interfaces": {
+      "0": {
+        "linktype": 1,
+        "snaplen": 65535
+      }
+    }
+  },
+  "coverage": {
+    "packet_bytes": 124430,
+    "classes": {
+      "header": {
+        "bytes": 35572,
+        "percent": 28.59
+      },
+      "inspected": {
+        "bytes": 132,
+        "percent": 0.11
+      },
+      "encrypted": {
+        "bytes": 88534,
+        "percent": 71.15
+      },
+      "unread": {
+        "bytes": 192,
+        "percent": 0.15
+      },
+      "pending": {
+        "bytes": 0,
+        "percent": 0
+      }
+    },
+    "reasons": [
+      {
+        "reason": "tls_application_data",
+        "bytes": 88534,
+        "occurrences": 4,
+        "percent": 71.15,
+        "group": "opaque",
+        "examples": [
+          "192.168.1.150:3389 <-> 192.168.1.200:49206",
+          "192.168.1.150:3389 <-> 192.168.1.200:49206",
+          "192.168.1.150:3389 <-> 192.168.1.200:49207",
+          "192.168.1.150:3389 <-> 192.168.1.200:49207"
+        ]
+      },
+      {
+        "reason": "ethernet_padding",
+        "bytes": 192,
+        "occurrences": 32,
+        "percent": 0.15,
+        "group": "opaque",
+        "examples": [
+          "packet 4",
+          "packet 14",
+          "packet 17",
+          "packet 18",
+          "packet 23",
+          "packet 32"
+        ]
+      }
+    ],
+    "gap_bytes": 0,
+    "opaque_bytes": 88726,
+    "unclassified_reason_bytes": 0,
+    "reconciled": true
+  },
+  "findings": [
+    {
+      "id": "F01",
+      "key": "rdp-attempts-3",
+      "title": "RDP connection attempts: 2 from 1 client",
+      "severity": "low",
+      "score": 1,
+      "summary": "The X.224 cookies name AWAKECODI.",
+      "why": "The mstshash cookie is offered before authentication, so it names the account a client tried and proves nothing about whether it worked. Repeated attempts with different names is what a password spray looks like on the wire.",
+      "evidence": {
+        "packets": [
+          3,
+          22
+        ]
+      },
+      "columns": [
+        "client",
+        "server",
+        "account offered",
+        "negotiation",
+        "protocols",
+        "packet"
+      ],
+      "rows": [
+        [
+          "192.168.1.150",
+          "192.168.1.200",
+          "AWAKECODI",
+          "connection request",
+          "TLS, CredSSP",
+          "3"
+        ],
+        [
+          "192.168.1.150",
+          "192.168.1.200",
+          "AWAKECODI",
+          "connection request",
+          "TLS, CredSSP",
+          "22"
+        ]
+      ],
+      "kind": "detection"
+    },
+    {
+      "id": "F02",
+      "key": "coverage",
+      "title": "Unread traffic: 0.0% of captured bytes were not inspected",
+      "severity": "info",
+      "score": 0,
+      "summary": "0 of 124430 packet bytes (0 B) fell into a blind spot; 88534 B were encrypted by design and named as such.",
+      "why": "Every byte is accounted for. Bytes below are ones no parser read: the reasons are listed with counts so you can decide whether the blind spot matters. Top reasons: tls_application_data 88534 B, ethernet_padding 192 B.",
+      "evidence": {
+        "gap_bytes": 0,
+        "total_bytes": 124430,
+        "percent": 0,
+        "reconciliation_delta": 0
+      },
+      "columns": [
+        "reason",
+        "group",
+        "bytes",
+        "share",
+        "occurrences"
+      ],
+      "rows": [
+        [
+          "tls_application_data",
+          "opaque",
+          "88534",
+          "71.15%",
+          "4"
+        ],
+        [
+          "ethernet_padding",
+          "opaque",
+          "192",
+          "0.15%",
+          "32"
+        ]
+      ],
+      "kind": "coverage"
+    }
+  ],
+  "summary": {
+    "packets": 658,
+    "packet_bytes": 124430,
+    "duration_seconds": 0.007,
+    "flows": 4,
+    "streams": 2,
+    "dns_messages": 0,
+    "tls_sessions": 0,
+    "http_requests": 0,
+    "files": 0,
+    "credentials": 0,
+    "modbus_pdus": 0,
+    "modbus_writes": 0,
+    "s7_pdus": 0,
+    "s7_downloads": 0,
+    "s7_writes": 0,
+    "iec104_apdus": 0,
+    "iec104_commands": 0,
+    "dnp3_frames": 0,
+    "dnp3_control_operations": 0,
+    "dnp3_crc_errors": 0,
+    "bacnet_datagrams": 0,
+    "bacnet_writes": 0,
+    "opcua_messages": 0,
+    "opcua_secure_channels": 0,
+    "opcua_none_policy": 0,
+    "smb_messages": 0,
+    "smb_smb1_messages": 0,
+    "smb_shares": 0,
+    "smb_accounts": 0,
+    "smb_ntlmv1": 0,
+    "rdp_connection_requests": 2,
+    "rdp_accounts_offered": 1,
+    "rdp_standard_security": 0
+  },
+  "notes": [],
+  "flows": [
+    {
+      "src": "192.168.1.150",
+      "sport": 3389,
+      "dst": "192.168.1.200",
+      "dport": 49207,
+      "proto": 6,
+      "packets": 403,
+      "bytes": 92792,
+      "payload_bytes": 70854,
+      "first_ts": 1297551078.958594,
+      "last_ts": 1297551082.679566,
+      "duration": 3.720972
+    },
+    {
+      "src": "192.168.1.200",
+      "sport": 49207,
+      "dst": "192.168.1.150",
+      "dport": 3389,
+      "proto": 6,
+      "packets": 236,
+      "bytes": 27433,
+      "payload_bytes": 14681,
+      "first_ts": 1297551078.958079,
+      "last_ts": 1297551082.678981,
+      "duration": 3.720902
+    },
+    {
+      "src": "192.168.1.150",
+      "sport": 3389,
+      "dst": "192.168.1.200",
+      "dport": 49206,
+      "proto": 6,
+      "packets": 10,
+      "bytes": 2195,
+      "payload_bytes": 1619,
+      "first_ts": 1297551041.284217,
+      "last_ts": 1297551044.66823,
+      "duration": 3.384013
+    },
+    {
+      "src": "192.168.1.200",
+      "sport": 49206,
+      "dst": "192.168.1.150",
+      "dport": 3389,
+      "proto": 6,
+      "packets": 9,
+      "bytes": 2010,
+      "payload_bytes": 1512,
+      "first_ts": 1297551041.283662,
+      "last_ts": 1297551044.667751,
+      "duration": 3.384089
+    }
+  ],
+  "dns": [],
+  "tls": [],
+  "http": [],
+  "files": [],
+  "modbus": [],
+  "s7": [],
+  "iec104": [],
+  "dnp3": [],
+  "bacnet": [],
+  "opcua": [],
+  "smb": [],
+  "rdp": [
+    {
+      "ts": 1297551041.284715,
+      "src": "192.168.1.150",
+      "dst": "192.168.1.200",
+      "sport": 3389,
+      "dport": 49206,
+      "direction": "request",
+      "x224": "connection request",
+      "tpkt_length": 47,
+      "cookie": "Cookie: mstshash=AWAKECODI",
+      "account": "AWAKECODI",
+      "negotiation": "connection request",
+      "protocols": [
+        "TLS",
+        "CredSSP"
+      ],
+      "protocol_bits": 3,
+      "packet": 3,
+      "stream": "192.168.1.150:3389 <-> 192.168.1.200:49206"
+    },
+    {
+      "ts": 1297551041.284715,
+      "src": "192.168.1.200",
+      "dst": "192.168.1.150",
+      "sport": 3389,
+      "dport": 49206,
+      "direction": "response",
+      "x224": "connection confirm",
+      "tpkt_length": 19,
+      "cookie": null,
+      "account": null,
+      "negotiation": "connection confirm",
+      "protocols": [
+        "CredSSP"
+      ],
+      "protocol_bits": 2,
+      "packet": 3,
+      "stream": "192.168.1.150:3389 <-> 192.168.1.200:49206"
+    },
+    {
+      "ts": 1297551078.958821,
+      "src": "192.168.1.150",
+      "dst": "192.168.1.200",
+      "sport": 3389,
+      "dport": 49207,
+      "direction": "request",
+      "x224": "connection request",
+      "tpkt_length": 47,
+      "cookie": "Cookie: mstshash=AWAKECODI",
+      "account": "AWAKECODI",
+      "negotiation": "connection request",
+      "protocols": [
+        "TLS",
+        "CredSSP"
+      ],
+      "protocol_bits": 3,
+      "packet": 22,
+      "stream": "192.168.1.150:3389 <-> 192.168.1.200:49207"
+    },
+    {
+      "ts": 1297551078.958821,
+      "src": "192.168.1.200",
+      "dst": "192.168.1.150",
+      "sport": 3389,
+      "dport": 49207,
+      "direction": "response",
+      "x224": "connection confirm",
+      "tpkt_length": 19,
+      "cookie": null,
+      "account": null,
+      "negotiation": "connection confirm",
+      "protocols": [
+        "CredSSP"
+      ],
+      "protocol_bits": 2,
+      "packet": 22,
+      "stream": "192.168.1.150:3389 <-> 192.168.1.200:49207"
+    }
+  ],
+  "streams": [
+    {
+      "key": "192.168.1.150:3389 <-> 192.168.1.200:49206",
+      "app": "rdp",
+      "bytes_client": 1512,
+      "bytes_server": 1619,
+      "closed_by": "end of capture",
+      "packets": [
+        3,
+        7,
+        9,
+        11,
+        13,
+        5,
+        8,
+        10,
+        12,
+        15
+      ],
+      "gaps": [],
+      "gap_bytes": 0,
+      "started_mid_capture": true,
+      "parsed_bytes": 66,
+      "unread_bytes": 0
+    },
+    {
+      "key": "192.168.1.150:3389 <-> 192.168.1.200:49207",
+      "app": "rdp",
+      "bytes_client": 14681,
+      "bytes_server": 70854,
+      "closed_by": "end of capture",
+      "packets": [
+        22,
+        25,
+        27,
+        29,
+        31,
+        34,
+        35,
+        38,
+        24,
+        26,
+        28,
+        30,
+        33,
+        37,
+        41,
+        43
+      ],
+      "gaps": [],
+      "gap_bytes": 0,
+      "started_mid_capture": true,
+      "parsed_bytes": 66,
+      "unread_bytes": 0
+    }
+  ],
+  "credentials": []
+}

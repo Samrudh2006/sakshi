@@ -793,6 +793,70 @@ def detect_smb_sessions(analysis):
     return findings
 
 
+
+def detect_rdp_sessions(analysis):
+    """What an RDP connection says before it is encrypted.
+
+    The X.224 exchange carries the account the client offers in its cookie and the
+    security it asks for. A connection that falls back to standard RDP security has
+    no TLS in front of it, and the account in the cookie is what a brute-force run
+    leaves behind whether or not it succeeded.
+    """
+    findings = []
+    events = getattr(analysis, "rdp", [])
+    if not events:
+        return findings
+    requests = [e for e in events if e["x224"] == "connection request"]
+    standard = [e for e in events if "standard RDP security" in (e["protocols"] or [])]
+    if standard:
+        findings.append(Finding(
+            "rdp-standard-security-%s" % standard[0]["packet"],
+            "RDP without TLS: standard RDP security negotiated",
+            "high",
+            "%d X.224 message%s selected or offered standard RDP security instead of TLS or "
+            "CredSSP, from %s." % (len(standard), "" if len(standard) == 1 else "s",
+                                   ", ".join(sorted({e["src"] for e in standard})[:4])),
+            "Standard RDP security is RC4 with a server key that anyone on the path can take "
+            "part in; it is the setting behind most RDP man-in-the-middle tooling. A session "
+            "that negotiates it is readable and alterable in transit.",
+            evidence={"packets": _cited(standard)},
+            rows=[[e["src"], e["dst"], e["x224"], ", ".join(e["protocols"] or []),
+                   str(e["packet"])] for e in standard[:20]],
+            columns=["client", "server", "message", "protocols", "packet"]))
+    if requests:
+        accounts = sorted({e["account"] for e in requests if e.get("account")})
+        clients = sorted({e["src"] for e in requests})
+        findings.append(Finding(
+            "rdp-attempts-%s" % requests[0]["packet"],
+            "RDP connection attempts: %d from %d client%s"
+            % (len(requests), len(clients), "" if len(clients) == 1 else "s"),
+            "medium" if len(requests) > 2 else "low",
+            "The X.224 cookies name %s." % (", ".join(accounts[:6]) or "no account"),
+            "The mstshash cookie is offered before authentication, so it names the account a "
+            "client tried and proves nothing about whether it worked. Repeated attempts with "
+            "different names is what a password spray looks like on the wire.",
+            evidence={"packets": _cited(requests)},
+            rows=[[e["src"], e["dst"], e.get("account") or "-", e["negotiation"] or "-",
+                   ", ".join(e["protocols"] or []) or "-", str(e["packet"])]
+                  for e in requests[:20]],
+            columns=["client", "server", "account offered", "negotiation", "protocols", "packet"]))
+    failures = [e for e in events if e.get("negotiation") == "connection failure"]
+    if failures:
+        findings.append(Finding(
+            "rdp-negotiation-failure-%s" % failures[0]["packet"],
+            "RDP negotiation refused: %d" % len(failures),
+            "low",
+            "The server answered a connection request with a failure, which is what a "
+            "downgrade attempt or a client offering only a protocol the server refuses looks like.",
+            "A refusal followed by a second connection request with weaker protocols is a "
+            "downgrade in progress; the packets are here so the order can be read.",
+            evidence={"packets": _cited(failures)},
+            rows=[[e["src"], e["dst"], ", ".join(e["protocols"] or []), str(e["packet"])]
+                  for e in failures[:20]],
+            columns=["client", "server", "protocols offered", "packet"]))
+    return findings
+
+
 def detect_bacnet_control(analysis):
     """BACnet commands plant: a WriteProperty moves a setpoint, and
     DeviceCommunicationControl or ReinitializeDevice takes a controller off the
@@ -1124,6 +1188,7 @@ def build_findings(analysis):
     findings.extend(detect_bacnet_control(analysis))
     findings.extend(detect_opcua_session(analysis))
     findings.extend(detect_smb_sessions(analysis))
+    findings.extend(detect_rdp_sessions(analysis))
     findings.extend(detect_files(analysis))
     findings.extend(detect_dga(analysis))
     findings.extend(detect_dns_tunneling(analysis))

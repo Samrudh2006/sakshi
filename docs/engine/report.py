@@ -286,6 +286,25 @@ def render_html(analysis, findings, redact=False):
         out.append(_table(["client", "server", "message", "chunk", "bytes", "channel",
                            "security policy", "request", "packet"], rows, limit=80))
 
+    if analysis.rdp:
+        requests = [e for e in analysis.rdp if e["x224"] == "connection request"]
+        accounts = sorted({e["account"] for e in requests if e.get("account")})
+        out.append("<h2>RDP <span class='count'>%d connection request%s, %d account%s "
+                   "offered</span></h2>"
+                   % (len(requests), "" if len(requests) == 1 else "s", len(accounts),
+                      "" if len(accounts) == 1 else "s"))
+        out.append("<p class='note'>Remote desktop. The X.224 exchange is read: the account the "
+                   "client offers in its cookie, and the security it asks for. Once TLS or "
+                   "CredSSP is negotiated the session is encrypted by design and its bytes are "
+                   "counted as encrypted, not as a gap.</p>")
+        rows = []
+        for e in analysis.rdp[:400]:
+            rows.append([e["src"], e["dst"], e["x224"], e.get("account") or "",
+                         e.get("negotiation") or "", ", ".join(e["protocols"] or []),
+                         str(e.get("packet", ""))])
+        out.append(_table(["client", "server", "message", "account offered", "negotiation",
+                           "protocols", "packet"], rows, limit=80))
+
     if analysis.smb:
         protocols = {}
         for e in analysis.smb:
@@ -468,6 +487,11 @@ def render_json(analysis, findings, redact=False):
             "smb_shares": len({e["share"] for e in analysis.smb if e.get("share")}),
             "smb_accounts": len({e["ntlm_user"] for e in analysis.smb if e.get("ntlm_user")}),
             "smb_ntlmv1": sum(1 for e in analysis.smb if e.get("ntlm_v1")),
+            "rdp_connection_requests": sum(1 for e in analysis.rdp
+                                           if e["x224"] == "connection request"),
+            "rdp_accounts_offered": len({e["account"] for e in analysis.rdp if e.get("account")}),
+            "rdp_standard_security": sum(1 for e in analysis.rdp
+                                         if "standard RDP security" in (e["protocols"] or [])),
         },
         "notes": analysis.notes,
         "flows": [f.as_dict() for f in sorted(analysis.flows.flows.values(),
@@ -486,6 +510,7 @@ def render_json(analysis, findings, redact=False):
         "bacnet": analysis.bacnet[:2000],
         "opcua": analysis.opcua[:2000],
         "smb": analysis.smb[:2000],
+        "rdp": analysis.rdp[:2000],
         "streams": analysis.stream_records[:1000],
     }
     if redact:

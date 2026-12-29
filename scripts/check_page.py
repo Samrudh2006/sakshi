@@ -381,6 +381,34 @@ def main() -> int:
         if "SMB1 negotiate" not in page:
             failures.append("page no longer states the SMB1 finding")
 
+    # The RDP figures on the page must be the ones the committed runs produced.
+    RDP_TLS = os.path.join(ROOT, "eval", "rdp-to-tls.json")
+    RDP_DOWN = os.path.join(ROOT, "eval", "rdp-downgrade.json")
+    for path, why in ((RDP_TLS, "the TLS upgrade"), (RDP_DOWN, "the downgrade")):
+        checks += 1
+        if not os.path.exists(path):
+            failures.append(f"eval/{os.path.basename(path)} is missing: the page cites it for {why}")
+    if os.path.exists(RDP_TLS) and os.path.exists(RDP_DOWN):
+        tls = json.load(open(RDP_TLS, encoding="utf-8"))
+        down = json.load(open(RDP_DOWN, encoding="utf-8"))
+        for run in (tls, down):
+            checks += 1
+            if not run["coverage"]["reconciled"] or run["capture"]["reconciliation_delta"] != 0:
+                failures.append(f"{run['capture']['path']}: the RDP run does not reconcile")
+        for token, why in ((f"{tls['coverage']['classes']['encrypted']['percent']:.2f}%",
+                            "encrypted share of the TLS session"),
+                           (f"{down['capture']['packets']}-packet", "downgrade packet count")):
+            checks += 1
+            if token not in page:
+                failures.append(f"page is missing {token!r} from the RDP runs ({why})")
+        checks += 1
+        if not any("standard RDP security" in f["title"] or "RDP without TLS" in f["title"]
+                   for f in down["findings"]):
+            failures.append("the RDP downgrade run raises no standard-security finding")
+        checks += 1
+        if "standard RDP security" not in page:
+            failures.append("page no longer names standard RDP security")
+
     for what, tokens in UNGUARDED:
         for token in tokens:
             checks += 1

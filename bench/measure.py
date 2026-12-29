@@ -59,6 +59,11 @@ CAPTURES = [
     ("smb2-file-copy.pcap", None, "smb"),
     ("smb2-ntlm-auth.pcap", None, "smb"),
     ("smb2-smbghost-probe.pcap", None, "smb"),
+    # RDP likewise: real connections from Zeek's traces, shipped as fixtures.
+    ("rdp-downgrade.pcap", None, "rdp"),
+    ("rdp-to-tls.pcap", None, "rdp"),
+    ("rdp-standard-security.pcap", None, "rdp"),
+    ("rdp-no-cookie.pcap", None, "rdp"),
 ]
 
 

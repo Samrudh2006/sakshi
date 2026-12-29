@@ -1,0 +1,193 @@
+{
+  "captures": [
+    {
+      "capture": "rdp-downgrade.pcap",
+      "label": "rdp",
+      "packets": 542,
+      "bytes": 134214,
+      "file_bytes": 142910,
+      "format": "pcap (microsecond)",
+      "parse_seconds": 0.007,
+      "reconciled_delta": 0,
+      "classes": {
+        "header": 29436,
+        "inspected": 28839,
+        "encrypted": 0,
+        "unread": 75939,
+        "pending": 0
+      },
+      "gap_bytes": 4852,
+      "gap_percent": 3.615,
+      "encrypted_percent": 0.0,
+      "stream_gap_bytes": 9136,
+      "findings": [
+        {
+          "id": "F01",
+          "severity": "high",
+          "title": "RDP without TLS: standard RDP security negotiated"
+        },
+        {
+          "id": "F02",
+          "severity": "low",
+          "title": "RDP connection attempts: 2 from 1 client"
+        },
+        {
+          "id": "F03",
+          "severity": "low",
+          "title": "RDP negotiation refused: 1"
+        },
+        {
+          "id": "F04",
+          "severity": "low",
+          "title": "Unread traffic: 3.6% of captured bytes were not inspected"
+        }
+      ],
+      "indicators": [],
+      "baseline": {
+        "conversations": 4,
+        "packets": 542,
+        "unparsed_packets": 0
+      },
+      "flows": 4
+    },
+    {
+      "capture": "rdp-to-tls.pcap",
+      "label": "rdp",
+      "packets": 658,
+      "bytes": 124430,
+      "file_bytes": 134982,
+      "format": "pcap (microsecond)",
+      "parse_seconds": 0.007,
+      "reconciled_delta": 0,
+      "classes": {
+        "header": 35572,
+        "inspected": 132,
+        "encrypted": 88534,
+        "unread": 192,
+        "pending": 0
+      },
+      "gap_bytes": 0,
+      "gap_percent": 0.0,
+      "encrypted_percent": 71.152,
+      "stream_gap_bytes": 0,
+      "findings": [
+        {
+          "id": "F01",
+          "severity": "low",
+          "title": "RDP connection attempts: 2 from 1 client"
+        },
+        {
+          "id": "F02",
+          "severity": "info",
+          "title": "Unread traffic: 0.0% of captured bytes were not inspected"
+        }
+      ],
+      "indicators": [],
+      "baseline": {
+        "conversations": 4,
+        "packets": 658,
+        "unparsed_packets": 0
+      },
+      "flows": 4
+    },
+    {
+      "capture": "rdp-standard-security.pcap",
+      "label": "rdp",
+      "packets": 15,
+      "bytes": 2871,
+      "file_bytes": 3135,
+      "format": "pcap (microsecond)",
+      "parse_seconds": 0.001,
+      "reconciled_delta": 0,
+      "classes": {
+        "header": 870,
+        "inspected": 1983,
+        "encrypted": 0,
+        "unread": 18,
+        "pending": 0
+      },
+      "gap_bytes": 0,
+      "gap_percent": 0.0,
+      "encrypted_percent": 0.0,
+      "stream_gap_bytes": 0,
+      "findings": [
+        {
+          "id": "F01",
+          "severity": "high",
+          "title": "RDP without TLS: standard RDP security negotiated"
+        },
+        {
+          "id": "F02",
+          "severity": "low",
+          "title": "RDP connection attempts: 1 from 1 client"
+        },
+        {
+          "id": "F03",
+          "severity": "info",
+          "title": "Unread traffic: 0.0% of captured bytes were not inspected"
+        }
+      ],
+      "indicators": [],
+      "baseline": {
+        "conversations": 2,
+        "packets": 15,
+        "unparsed_packets": 0
+      },
+      "flows": 2
+    },
+    {
+      "capture": "rdp-no-cookie.pcap",
+      "label": "rdp",
+      "packets": 20,
+      "bytes": 4004,
+      "file_bytes": 4348,
+      "format": "pcap (microsecond)",
+      "parse_seconds": 0.0,
+      "reconciled_delta": 0,
+      "classes": {
+        "header": 1128,
+        "inspected": 1464,
+        "encrypted": 1388,
+        "unread": 24,
+        "pending": 0
+      },
+      "gap_bytes": 0,
+      "gap_percent": 0.0,
+      "encrypted_percent": 34.665,
+      "stream_gap_bytes": 0,
+      "findings": [
+        {
+          "id": "F01",
+          "severity": "low",
+          "title": "RDP connection attempts: 1 from 1 client"
+        },
+        {
+          "id": "F02",
+          "severity": "info",
+          "title": "Unread traffic: 0.0% of captured bytes were not inspected"
+        }
+      ],
+      "indicators": [],
+      "baseline": {
+        "conversations": 2,
+        "packets": 20,
+        "unparsed_packets": 0
+      },
+      "flows": 2
+    }
+  ],
+  "totals": {
+    "captures": 4,
+    "packets": 1235,
+    "bytes": 265519,
+    "reconciled_all": true,
+    "indicators_observable": 0,
+    "indicators_surfaced": 0,
+    "domains_observable": 0,
+    "domains_surfaced": 0,
+    "ips_observable": 0,
+    "ips_surfaced": 0
+  },
+  "captures_dir": "/tmp/ind",
+  "missing": []
+}

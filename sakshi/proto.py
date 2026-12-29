@@ -1790,3 +1790,93 @@ def parse_smb(data):
         result["parsed_bytes"] = pos
         result["undecoded_bytes"] = len(data) - pos
     return result
+
+
+# ------------------------------------------------------------------------ RDP
+
+RDP_NEG_TYPES = {1: "connection request", 2: "connection confirm", 3: "connection failure"}
+RDP_PROTOCOLS = [
+    (0x00000001, "TLS"),
+    (0x00000002, "CredSSP"),
+    (0x00000004, "RDSTLS"),
+    (0x00000008, "HYBRID"),
+    (0x00000010, "HYBRID_EX"),
+]
+
+
+def looks_like_rdp(data):
+    """An RDP connection starts with a TPKT header and an X.224 connection PDU."""
+    if len(data) < 7:
+        return False
+    if data[0] != 0x03 or data[1] != 0x00:
+        return False
+    length = int.from_bytes(data[2:4], "big")
+    if length < 7 or length > 65535:
+        return False
+    return data[5] in (0xE0, 0xD0)
+
+
+def _rdp_protocols(value):
+    names = [name for bit, name in RDP_PROTOCOLS if value & bit]
+    if value == 0:
+        return ["standard RDP security"]
+    return names or ["0x%08x" % value]
+
+
+def parse_rdp(data):
+    """The X.224 connection exchange: who asked, and with what security.
+
+    The account in the mstshash cookie is the one a client offers before any
+    authentication happens, which is exactly what a brute-force run leaves behind.
+    """
+    result = {"messages": [], "parsed_bytes": 0, "undecoded_bytes": len(data)}
+    if not looks_like_rdp(data):
+        return result
+    pos = 0
+    while pos + 7 <= len(data):
+        if data[pos] != 0x03 or data[pos + 1] != 0x00:
+            break
+        length = int.from_bytes(data[pos + 2:pos + 4], "big")
+        if length < 7 or pos + length > len(data):
+            break
+        frame = data[pos:pos + length]
+        message = {
+            "tpkt_length": length,
+            "x224_type": frame[5],
+            "x224_name": {0xE0: "connection request", 0xD0: "connection confirm",
+                          0x80: "disconnect request"}.get(frame[5], "0x%02x" % frame[5]),
+            "cookie": None,
+            "cookie_account": None,
+            "neg_type": None,
+            "neg_type_name": None,
+            "protocols": [],
+            "protocol_bits": None,
+        }
+        body = frame[7:]
+        index = body.find(b"Cookie: ")
+        if index >= 0:
+            end = body.find(b"\r\n", index)
+            cookie = body[index:end if end >= 0 else len(body)].decode("latin-1", "replace")
+            message["cookie"] = cookie
+            marker = cookie.find("mstshash=")
+            if marker >= 0:
+                message["cookie_account"] = cookie[marker + len("mstshash="):].strip() or None
+        # the RDP negotiation structure follows the cookie, or the X.224 header
+        search_from = (end + 2) if index >= 0 and end >= 0 else 0
+        for offset in range(search_from, max(search_from, len(body) - 7)):
+            if body[offset] in (1, 2, 3) and body[offset + 1] in (0x00, 0x01):
+                neg_length = int.from_bytes(body[offset + 2:offset + 4], "little")
+                if neg_length in (8, 8 + 0):
+                    bits = int.from_bytes(body[offset + 4:offset + 8], "little")
+                    message["neg_type"] = body[offset]
+                    message["neg_type_name"] = RDP_NEG_TYPES.get(body[offset],
+                                                                str(body[offset]))
+                    message["protocol_bits"] = bits
+                    message["protocols"] = _rdp_protocols(bits)
+                    break
+        result["messages"].append(message)
+        pos += length
+    if result["messages"]:
+        result["parsed_bytes"] = pos
+        result["undecoded_bytes"] = len(data) - pos
+    return result
