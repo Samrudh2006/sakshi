@@ -52,6 +52,20 @@ def main():
             print("FAIL %s: the console carries %s bytes (%s...), the fixture is %s..."
                   % (name, len(raw), got[:12], wanted[:12]))
             failures += 1
+    # "The scan runs here, in this tab, on the bytes you gave it. Nothing is uploaded." The
+    # only network call the console is allowed is a GET of an engine module from ./engine/,
+    # so an upload cannot exist without this failing first.
+    for forbidden in ("FormData", "sendBeacon", "XMLHttpRequest", "method: \"POST\"",
+                      "method: 'POST'", "method: \"PUT\""):
+        if forbidden in page:
+            print("FAIL docs/console.html uses %s, and the page says nothing is uploaded"
+                  % forbidden)
+            failures += 1
+    for call in re.findall(r"fetch\((.{0,60})", page):
+        if "ENGINE_BASE" not in call:
+            print("FAIL docs/console.html fetches something other than an engine module: %r"
+                  % call[:40])
+            failures += 1
     if './engine/' not in page:
         print("FAIL the console does not load its analyser from ./engine/")
         failures += 1
