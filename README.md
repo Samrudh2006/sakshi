@@ -122,6 +122,7 @@ their own answers, plus two real non-malware captures. No capture was generated 
 | findings adjudicated against published answers | **10 true positive, 0 false positive, 3 undetermined** | hand-checked, verdict and basis listed per finding |
 | detection findings on the two non-malware captures | 0 | only the informational coverage line fires |
 | speed | 8.6 MB in 0.15 s, 47.6 MB in 0.50 s | median of three cold runs, Intel(R) Xeon(R) 6975P-C single core, Python 3.10.12, standard library only (bench/speed.json) |
+| memory | 122 MB peak on a 50.5 MB capture | peak resident set, one child process per capture, measured by bench/measure.py (bench/results.json) |
 
 **What those numbers do not say.** 38 of 38 measures *surfacing*, meaning the report named the
 indicator with its evidence, not that it flagged anything as malicious. The corpus is eight
