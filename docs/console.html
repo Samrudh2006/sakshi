@@ -143,9 +143,18 @@ footer{border-top:1px solid var(--line);padding:16px 0 40px;font-family:var(--mo
       out.textContent = "ready. press Run the scan.";
     } catch (err) {
       bootPromise = null;  // a later attempt may succeed; do not cache a failure
-      statusEl.textContent = "the engine did not load: " + (err && err.message || err);
+      var why = String((err && err.message) || err);
       statusEl.className = "status failed";
-      out.textContent = String(err && err.stack || err);
+      if (typeof loadPyodide === "undefined" || /loadPyodide|failed to fetch|network/i.test(why)) {
+        // The runtime comes from a CDN, so this is the offline or blocked case the page
+        // already warns about. Say what a visitor can do about it instead of naming a
+        // JavaScript symbol they cannot act on.
+        statusEl.textContent = "the runtime could not be loaded from its CDN, so a scan cannot start here. The page still reads without it. On a machine with the package, scan the file from the command line.";
+        out.textContent = "sakshi scan " + (currentName || "your-capture.pcap");
+      } else {
+        statusEl.textContent = "the engine did not load: " + why;
+        out.textContent = String((err && err.stack) || err);
+      }
     }
   }
   function showVerdict(text){

@@ -66,6 +66,14 @@ def main():
             print("FAIL docs/console.html fetches something other than an engine module: %r"
                   % call[:40])
             failures += 1
+    # The page says that offline it still reads and the scan cannot start. That has to be a
+    # message a visitor can act on, not a JavaScript symbol: the failure path names the CDN and
+    # gives the command line. Verified in a browser with the CDN blocked.
+    for phrase in ("could not be loaded from its CDN", "scan the file from the command line"):
+        if phrase not in page:
+            print("FAIL docs/console.html no longer tells a visitor what to do when the runtime "
+                  "cannot load: %r is missing" % phrase)
+            failures += 1
     # the stated ceiling and the code's own limit must be the same number
     limit = re.search(r"var limit = (\d+) \* 1024 \* 1024;", page)
     if not limit:
