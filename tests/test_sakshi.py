@@ -188,6 +188,53 @@ class TestCli(unittest.TestCase):
     @unittest.skipUnless(hasattr(os, "mkfifo"),
                          "named pipes need os.mkfifo, which Windows does not have; the "
                          "refusal is exercised on the POSIX runners only")
+    def test_a_capture_is_read_from_stdin(self):
+        """`sakshi scan -` reads the capture on stdin, and gets the same packets as the file."""
+        import subprocess as _sp
+        with open(os.path.join(FIXTURES, "modbus-write.pcap"), "rb") as fh:
+            data = fh.read()
+        piped = _sp.run([sys.executable, "-m", "sakshi", "scan", "-", "-o", os.devnull],
+                        input=data, capture_output=True, cwd=ROOT, timeout=60)
+        self.assertEqual(piped.returncode, 0, piped.stdout.decode() + piped.stderr.decode())
+        text = piped.stdout.decode()
+        self.assertIn("packets     118", text)
+        self.assertIn("sakshi 0.1.0  -", text)
+
+    def test_a_truncated_stream_on_stdin_says_what_it_could_not_read(self):
+        """The truncation contract holds for a stream, not only for a file on disk."""
+        import subprocess as _sp
+        with open(os.path.join(FIXTURES, "modbus-write.pcap"), "rb") as fh:
+            data = fh.read()[:200]
+        piped = _sp.run([sys.executable, "-m", "sakshi", "scan", "-", "-o", os.devnull],
+                        input=data, capture_output=True, cwd=ROOT, timeout=60)
+        self.assertEqual(piped.returncode, 0, piped.stdout.decode() + piped.stderr.decode())
+        self.assertIn("could not be read", piped.stdout.decode())
+
+    def test_the_named_pipe_refusal_instructs_something_that_works(self):
+        """Every instruction in a refusal message is executed by a test, or it is not given.
+
+        The message tells a reader to pass `-` for a stream. This runs that instruction rather
+        than trusting it: the same bytes that a pipe would carry, through stdin.
+        """
+        import subprocess as _sp
+        if not hasattr(os, "mkfifo"):
+            self.skipTest("named pipes need os.mkfifo, which Windows does not have")
+        path = os.path.join(tempfile.mkdtemp(), "stream.pcap")
+        os.mkfifo(path)
+        try:
+            refused = _sp.run([sys.executable, "-m", "sakshi", "scan", path, "-o", os.devnull],
+                              capture_output=True, text=True, cwd=ROOT, timeout=30)
+        finally:
+            os.unlink(path)
+        self.assertEqual(refused.returncode, 2)
+        self.assertIn("pass - to read a stream on stdin", refused.stderr)
+        with open(os.path.join(FIXTURES, "modbus-write.pcap"), "rb") as fh:
+            data = fh.read()
+        piped = _sp.run([sys.executable, "-m", "sakshi", "scan", "-", "-o", os.devnull],
+                        input=data, capture_output=True, cwd=ROOT, timeout=60)
+        self.assertEqual(piped.returncode, 0,
+                         "the refusal tells a reader to pass '-', so '-' must work")
+
     def test_a_named_pipe_is_refused_instead_of_hanging(self):
         """open() on a FIFO blocks until a writer appears: a scan of one hung for ever, silently."""
         import subprocess as _sp

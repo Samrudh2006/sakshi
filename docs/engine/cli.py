@@ -1,9 +1,11 @@
 """Command line interface: one command to run it anywhere Python runs."""
 
 import argparse
+import atexit
 import json
 import os
 import sys
+import tempfile
 
 from . import __version__
 from .analyzer import Analysis
@@ -14,6 +16,47 @@ from .export import conn_tsv
 
 SEV_LABEL = {"high": "HIGH", "medium": "MED ", "low": "LOW ", "info": "INFO"}
 
+STDIN_TEMP = []
+
+
+def _drop_stdin_temp():
+    for path in STDIN_TEMP:
+        try:
+            os.unlink(path)
+        except OSError:
+            pass
+
+
+atexit.register(_drop_stdin_temp)
+
+
+def _materialise_stdin():
+    """The capture on stdin, written to a temp file so the reader sees a whole file.
+
+    A scan reads the whole capture: it reconciles every byte and reports what it could not
+    read, which needs the end of the stream. So stdin is read to the end first, under the same
+    ceiling the file reader applies, and the message that refuses a named pipe can point here.
+    """
+    from .capture import MAX_CAPTURE_BYTES
+    data = sys.stdin.buffer.read(MAX_CAPTURE_BYTES + 1)
+    if len(data) > MAX_CAPTURE_BYTES:
+        raise ValueError("past the %.1f GiB a scan holds in memory" % (MAX_CAPTURE_BYTES / float(1 << 30)))
+    handle = tempfile.NamedTemporaryFile(delete=False, suffix=".pcap")
+    with handle:
+        handle.write(data)
+    STDIN_TEMP.append(handle.name)
+    return handle.name
+
+
+def _source(path):
+    """Where to read the capture from, and why not when stdin is too large."""
+    if path != "-":
+        return path, None
+    try:
+        return _materialise_stdin(), None
+    except ValueError as exc:
+        return None, "sakshi: stdin: %s" % exc
+
 
 def _human(n):
     for unit in ("B", "KB", "MB", "GB"):
@@ -23,10 +66,14 @@ def _human(n):
 
 
 def scan(args):
-    if not os.path.exists(args.capture):
+    source, refusal = _source(args.capture)
+    if refusal:
+        print(refusal, file=sys.stderr)
+        return 2
+    if not os.path.exists(source):
         print("sakshi: no such file: %s" % args.capture, file=sys.stderr)
         return 2
-    analysis = Analysis(args.capture).run(max_seconds=args.max_seconds)
+    analysis = Analysis(source).run(max_seconds=args.max_seconds)
     stats = analysis.stats
     if stats.format == "unknown":
         reason = stats.errors[0][1] if stats.errors else "not a capture file"

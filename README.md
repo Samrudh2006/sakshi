@@ -172,7 +172,7 @@ makes it true, and `scripts/check_limits_backed.py` fails if a named test stops 
 - **SMB transfers are joined by offset; no capture here splits a download.** A write carries where its bytes belong in the file, so writes of one id are joined into one file. A read response does not, so each response is paired with the request that asked for it, which gives it the offset and the name; a download split across several reads would join the same way, but no capture in this repository contains one, so that path is held by the parser test and the join test rather than end to end. A hole between two offsets is reported as missing bytes, and a file written and read back in one session is two transfers, not one.
 - **RDP is read up to the security handshake.** The negotiation, the chosen security, the cookie account and a downgrade are read. Session graphics and keystrokes are not decoded, so what a user did inside the session is not in the report.
 - **A payload a parser cannot frame stays unread, with a reason.** When bytes do not fit a protocol's own structure the parser refuses them and the ledger records why (`iec104_not_framed`, `dnp3_not_framed`, `opcua_not_framed`, `smb_not_framed`, `rdp_not_framed`, `kerberos_not_framed`, `s7_payload_not_decoded`, `bacnet_not_decoded`) instead of counting them as inspected.
-- **No streaming mode beyond one file.** A capture larger than 1 GiB is refused, naming its size and the ceiling, instead of being read until the machine runs out of memory; a named pipe or a device is refused too, because a scan reads a whole file and opening a pipe blocks until a writer appears. Peak memory is about 2.5 times the file. Two captures can be compared with `sakshi diff before.pcap after.pcap`, which reports findings that appeared, findings that went, and the change in byte coverage; it does not align packets or reassemble a conversation across the two files.
+- **No streaming mode beyond one file.** A capture larger than 1 GiB is refused, naming its size and the ceiling, instead of being read until the machine runs out of memory; a named pipe or a device is refused too, because a scan reads a whole file and opening a pipe blocks until a writer appears; a stream belongs on stdin, which is spelled `-`. Peak memory is about 2.5 times the file. Two captures can be compared with `sakshi diff before.pcap after.pcap`, which reports findings that appeared, findings that went, and the change in byte coverage; it does not align packets or reassemble a conversation across the two files.
 - **Findings are heuristics with their evidence attached, never verdicts.** Every threshold and weight is written down in [`docs/METHOD.md`](docs/METHOD.md).
 
 **How each of these is checked.** One row per limit, same order. A limit nobody tests is a
@@ -197,6 +197,7 @@ sakshi scan capture.pcap -o report.html --json report.json      # both outputs
 sakshi scan capture.pcap --redact                               # mask recovered passwords
 sakshi scan capture.pcap --max-seconds 30                       # stop early; unread is reported
 sakshi scan capture.pcap --fail-on high                         # exit 1 for CI gates
+sakshi scan - -o report.html                                     # read the capture on stdin
 sakshi coverage capture.pcap                                    # accounting only
 ```
 

@@ -295,11 +295,11 @@ def read_capture(path, stats=None):
     if st is not None and not stat.S_ISREG(st.st_mode):
         # This check has to come before open(), not after it: open() on a named pipe blocks
         # until a writer appears, and a FIFO with no writer hung a scan for ever with no
-        # output at all. There is no stdin mode yet, so the message must not promise one.
+        # output at all. A stream belongs on stdin, which the CLI spells '-'.
         kind = ("a named pipe" if stat.S_ISFIFO(st.st_mode) else
                 "a directory" if stat.S_ISDIR(st.st_mode) else "not a regular file")
-        stats.note_error(0, "this path is %s; a scan reads a whole file, so write the stream "
-                            "to a file first" % kind, 0)
+        stats.note_error(0, "this path is %s; a scan reads a whole file - pass - to read a "
+                            "stream on stdin" % kind, 0)
         return stats, iter(())
     if stats.file_size > MAX_CAPTURE_BYTES:
         stats.note_error(0, "this file is %.1f GiB; a scan holds the capture in memory and "
