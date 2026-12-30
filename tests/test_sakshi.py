@@ -185,6 +185,36 @@ class TestCli(unittest.TestCase):
             code = cli_main(["scan", MIXED, "-o", html, "--fail-on", "high", "-q"])
             self.assertEqual(code, 0)
 
+    def test_a_named_pipe_is_refused_instead_of_hanging(self):
+        """open() on a FIFO blocks until a writer appears: a scan of one hung for ever, silently."""
+        import subprocess as _sp
+        path = os.path.join(tempfile.mkdtemp(), "stream.pcap")
+        os.mkfifo(path)
+        try:
+            proc = _sp.run([sys.executable, "-m", "sakshi", "scan", path, "-o", os.devnull],
+                           capture_output=True, text=True, cwd=ROOT, timeout=25)
+        finally:
+            os.unlink(path)
+        self.assertEqual(proc.returncode, 2, proc.stdout + proc.stderr)
+        self.assertIn("named pipe", proc.stderr + proc.stdout)
+        self.assertNotIn("Traceback", proc.stderr)
+
+    def test_a_capture_past_the_memory_ceiling_is_refused_with_its_size(self):
+        """4 GiB of sparse zeros was killed by the kernel with no message at all."""
+        import struct as _struct
+        import subprocess as _sp
+        from sakshi import capture as _capture
+        path = os.path.join(tempfile.mkdtemp(), "huge.pcap")
+        with open(path, "wb") as fh:
+            fh.write(_struct.pack("<IHHiIII", 0xA1B2C3D4, 2, 4, 0, 0, 65535, 1))
+        os.truncate(path, _capture.MAX_CAPTURE_BYTES + (64 << 20))
+        proc = _sp.run([sys.executable, "-m", "sakshi", "scan", path, "-o", os.devnull],
+                       capture_output=True, text=True, cwd=ROOT, timeout=60)
+        os.unlink(path)
+        self.assertEqual(proc.returncode, 2, proc.stdout + proc.stderr)
+        self.assertIn("reads at most 1.0 GiB", proc.stderr + proc.stdout)
+        self.assertNotIn("Traceback", proc.stderr)
+
     def test_a_file_with_no_packet_records_says_so(self):
         """A global header and nothing else reconciles perfectly and tells a reader nothing."""
         import struct as _struct

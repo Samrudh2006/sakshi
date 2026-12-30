@@ -6,6 +6,7 @@ or a byte it could not place - and the last kind is reported, never ignored.
 """
 
 import os
+import stat
 import struct
 
 PCAP_MAGIC_LE = 0xA1B2C3D4
@@ -13,6 +14,11 @@ PCAP_MAGIC_BE = 0xD4C3B2A1
 PCAP_MAGIC_NS_LE = 0xA1B23C4D
 PCAP_MAGIC_NS_BE = 0x4D3CB2A1
 PCAPNG_MAGIC = 0x0A0D0D0A
+
+# A scan holds the whole capture in memory, so a file past this ceiling is refused with the
+# size and the limit rather than read until the kernel kills the process. 4 GiB of sparse
+# zeros was killed with no message at all; the ceiling is the measured bound of this reader.
+MAX_CAPTURE_BYTES = 1 << 30
 
 LINKTYPE_NAMES = {
     0: "NULL",
@@ -280,8 +286,26 @@ def _read_pcapng(fh, stats):
 
 def read_capture(path, stats=None):
     """Yield Packet objects, filling in a CaptureStats as it goes."""
+    try:
+        st = os.stat(path)
+    except OSError:
+        st = None
     if stats is None:
-        stats = CaptureStats(path, os.path.getsize(path))
+        stats = CaptureStats(path, st.st_size if st is not None else 0)
+    if st is not None and not stat.S_ISREG(st.st_mode):
+        # This check has to come before open(), not after it: open() on a named pipe blocks
+        # until a writer appears, and a FIFO with no writer hung a scan for ever with no
+        # output at all. There is no stdin mode yet, so the message must not promise one.
+        kind = ("a named pipe" if stat.S_ISFIFO(st.st_mode) else
+                "a directory" if stat.S_ISDIR(st.st_mode) else "not a regular file")
+        stats.note_error(0, "this path is %s; a scan reads a whole file, so write the stream "
+                            "to a file first" % kind, 0)
+        return stats, iter(())
+    if stats.file_size > MAX_CAPTURE_BYTES:
+        stats.note_error(0, "this file is %.1f GiB; a scan holds the capture in memory and "
+                            "reads at most %.1f GiB" % (stats.file_size / float(1 << 30),
+                                                        MAX_CAPTURE_BYTES / float(1 << 30)), 0)
+        return stats, iter(())
     try:
         fh = open(path, "rb")
     except OSError as exc:
