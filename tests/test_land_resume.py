@@ -91,6 +91,23 @@ class ProgressRecordTests(unittest.TestCase):
                              "a fresh lock must block where there is no pid probe")
             land.drop_lock()
 
+    def test_age_is_the_only_takeover_where_there_is_no_pid_probe(self):
+        """Assuming held must not become assuming held forever.
+
+        On a platform with no pid probe, a fresh lock is held and an aged one is reclaimed by the
+        age limit alone - so a land killed mid-run costs at most LOCK_STALE_SECONDS, not every
+        later land.
+        """
+        with mock.patch.object(land.os, "name", "nt"):
+            with open(self.lock, "w", encoding="utf-8") as fh:
+                fh.write(str(os.getpid()))
+            self.assertFalse(land.take_lock(), "a fresh lock is held where nothing can probe it")
+            old = time.time() - land.LOCK_STALE_SECONDS - 60
+            os.utime(self.lock, (old, old))
+            self.assertTrue(land.take_lock(),
+                            "the age limit must be the takeover path where nothing can probe")
+            land.drop_lock()
+
     @unittest.skipUnless(os.name == "posix", "the pid probe is POSIX-only by design")
     def test_a_lock_left_by_a_killed_run_is_taken_over(self):
         self.assertTrue(land.take_lock())
