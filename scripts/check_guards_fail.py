@@ -412,6 +412,22 @@ def run_case(repo: str, case: dict, clean: dict) -> list:
         problems.append("ACCEPTED %s exited 0 with the fault in place (%s): the guard cannot see "
                         "it" % (name, case["why"]))
         return problems
+    # A crash is not a rejection: a guard that dies on a KeyError also exits non-zero, and counting
+    # that as "the guard saw the fault" is the same mistake as crediting a skip. The output has to
+    # carry the guard's own failure words, and must not be a traceback.
+    text = result.stdout + result.stderr
+    if "Traceback (most recent call last)" in text:
+        problems.append("CRASHED %s exited %d with a traceback instead of rejecting the fault "
+                        "(%s): a crash is not a rejection" % (name, result.returncode, case["why"]))
+        return problems
+    # Any message counts, in the guard's own vocabulary: guards here print "FAIL", "MISSING",
+    # "figures: ...", "problems:" and several other shapes. What cannot count is silence, because a
+    # non-zero exit with nothing printed is indistinguishable from a crash that swallowed its error.
+    if not text.strip():
+        problems.append("SILENT %s exited %d and printed nothing for the fault (%s): the case "
+                        "cannot tell a rejection from a crash with no message"
+                        % (name, result.returncode, case["why"]))
+        return problems
     if tree_key:
         os.makedirs(cache, exist_ok=True)
         atomic_io.write_text(cached, "0\n")
@@ -487,11 +503,21 @@ def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--list", action="store_true", help="print which guards have a case")
     parser.add_argument("--guard", help="run the cases for one guard")
+    parser.add_argument("--shard", help="run one shard of the cases, as i/n, to fit a time budget")
     parser.add_argument("--self-test", action="store_true", help="prove this harness can fail")
     args = parser.parse_args(argv)
 
     grouped = cases_by_guard()
     known = enumerated()
+    shard = None
+    if args.shard:
+        try:
+            index, count = (int(part) for part in args.shard.split("/"))
+        except ValueError:
+            parser.error("--shard takes i/n")
+        if not 1 <= index <= count:
+            parser.error("--shard i/n needs 1 <= i <= n")
+        shard = (index - 1, count)
     if args.list:
         for name in known:
             state = "case " if name in grouped else ("exempt" if name in EXEMPT else "none ")
@@ -505,6 +531,7 @@ def main(argv=None) -> int:
     clean: dict = {}
     repo = sandbox()
     if True:
+        order = sorted(grouped)
         for name in (known if not args.guard else [args.guard]):
             if name not in grouped:
                 if args.guard and name in EXEMPT:
@@ -515,6 +542,8 @@ def main(argv=None) -> int:
                     return 1
                 continue
             for case in grouped[name]:
+                if shard is not None and order.index(name) % shard[1] != shard[0]:
+                    continue
                 found = run_case(repo, case, clean)
                 problems += found
                 if not found:
@@ -528,6 +557,10 @@ def main(argv=None) -> int:
           % (len(covered), len(known), floor(), len(uncovered), len(exempt)))
     for name in exempt:
         print("exempt %s: %s" % (name, EXEMPT[name]))
+    if shard is not None:
+        print("shard %d/%d: this run proves only the cases it ran; the full run prints the total"
+              % (shard[0] + 1, shard[1]))
+        return 1 if problems else 0
     if not args.guard and len(covered) < floor():
         problems.append("RATCHET %d guards have a case, below the floor of %d: a case was removed"
                         % (len(covered), floor()))
