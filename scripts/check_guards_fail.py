@@ -172,6 +172,15 @@ CASES = [
          why="the protocol table on the page no longer matches what the renderer produces from a "
              "scan of the fixtures",
          mutation=("replace", "docs/index.html", "<td>Modbus/TCP</td>", "<td>Modbus-TCP</td>")),
+    dict(guard="render_measurements",
+         why="the measurement page states a total the corpus files do not carry, so the page and "
+             "the bench disagree",
+         mutation=("replace", "docs/MEASUREMENTS.md", "177,737", "177,738")),
+    dict(guard="check_ci_parity",
+         why="the build runs a check that no guard and no test covers, so CI reports a gate nobody "
+             "can name",
+         mutation=("append", ".github/workflows/ci.yml",
+                   "\n      - run: python3 scripts/check_planted_uncovered.py\n")),
 ]
 
 
@@ -191,6 +200,9 @@ EXEMPT = {
     "check_staged": "reads the real index: which paths are staged, and against which HEAD",
     "check_worktree_matches_index": "reads the real repository's stat cache and index, which a "
                                     "copy does not have",
+    "check_guards_fail": "a harness cannot prove itself by planting a fault in itself; its "
+                         "self-test does that, and a case here would be the harness grading its own "
+                         "homework",
 }
 
 def guard_path(name: str) -> str:
