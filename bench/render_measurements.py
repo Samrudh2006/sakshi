@@ -4,6 +4,9 @@
 import json
 import os
 import sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'scripts'))
+import atomic_io  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -253,5 +256,5 @@ if "--check" in sys.argv:
     print("docs/MEASUREMENTS.md matches bench/results.json")
     raise SystemExit(0)
 os.makedirs(os.path.dirname(out), exist_ok=True)
-open(out, "w", encoding="utf-8").write(text)
+atomic_io.write_text(out, text)
 print("wrote", out)

@@ -29,6 +29,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
 from sakshi.analyzer import Analysis  # noqa: E402
+import atomic_io  # noqa: E402
 
 RECORD = os.path.join(ROOT, "scripts", "inspected_credit.json")
 CLASSES = ("header", "inspected", "encrypted", "unread")
@@ -119,9 +120,7 @@ def main() -> int:
     args = ap.parse_args()
     if args.record:
         data = record()
-        with open(RECORD, "w", encoding="utf-8") as fh:
-            json.dump(data, fh, indent=2, sort_keys=True)
-            fh.write("\n")
+        atomic_io.write_json(RECORD, data, indent=2)
         print("recorded the credit of %d fixtures in scripts/inspected_credit.json" % len(data))
         return 0
     if not os.path.exists(RECORD):

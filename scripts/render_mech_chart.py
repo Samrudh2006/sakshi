@@ -13,7 +13,10 @@ to bench/results.json.
 import json
 import pathlib
 import re
+import os
 import sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import atomic_io  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 PAGE = ROOT / "docs" / "index.html"
@@ -92,7 +95,7 @@ def main():
         raise SystemExit("render_mech_chart: markers missing from docs/index.html")
     i = html.index(START)
     j = html.index(END) + len(END)
-    PAGE.write_text(html[:i] + block() + html[j:], encoding="utf-8")
+    atomic_io.write_text(str(PAGE), html[:i] + block() + html[j:])
     print("mech chart written: %d captures, %d findings"
           % (len(rows()), sum(r[2] for r in rows())))
 

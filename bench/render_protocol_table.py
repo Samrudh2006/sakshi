@@ -16,6 +16,7 @@ is touched.
 """
 import json
 import pathlib
+import os
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -24,6 +25,8 @@ sys.path.insert(0, str(ROOT))
 from sakshi.analyzer import Analysis          # noqa: E402
 from sakshi.detect import build_findings      # noqa: E402
 from sakshi.report import render_json         # noqa: E402
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'scripts'))
+import atomic_io  # noqa: E402
 
 PAGE = ROOT / "docs" / "index.html"
 START = "<!-- protocol-table:start -->"
@@ -148,7 +151,7 @@ def main():
             return 1
         print("the protocol table matches a fresh scan of the captures it names")
         return 0
-    PAGE.write_text(updated, encoding="utf-8")
+    atomic_io.write_text(str(PAGE), updated)
     print("wrote the protocol table into docs/index.html")
     return 0
 

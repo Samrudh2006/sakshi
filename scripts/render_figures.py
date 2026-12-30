@@ -21,6 +21,8 @@ from __future__ import annotations
 import json
 import os
 import sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import atomic_io  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "results", "figures.json")
@@ -197,9 +199,7 @@ def main(argv=None) -> int:
         return check()
     document = build()
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
-    with open(OUT, "w", encoding="utf-8") as handle:
-        json.dump(document, handle, indent=1)
-        handle.write("\n")
+    atomic_io.write_json(OUT, document, indent=1)
     print("wrote %s: %d figures" % (os.path.relpath(OUT, ROOT), len(document["figures"])))
     return 0
 

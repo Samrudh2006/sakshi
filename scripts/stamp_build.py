@@ -16,7 +16,10 @@ import hashlib
 import pathlib
 import re
 import subprocess
+import os
 import sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import atomic_io  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 PAGE = ROOT / "docs" / "index.html"
@@ -50,7 +53,7 @@ def main():
     )
     i = html.index(START)
     j = html.index(END) + len(END)
-    PAGE.write_text(html[:i] + stamp + html[j:], encoding="utf-8")
+    atomic_io.write_text(str(PAGE), html[:i] + stamp + html[j:])
     print(f"stamped main@{short} content {h}")
 
 
