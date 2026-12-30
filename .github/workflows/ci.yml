@@ -63,7 +63,25 @@ jobs:
         run: |
           docker run --rm -v "$PWD:/src:ro" termux/termux-docker:x86_64 bash -lc '
             set -e
-            pkg install -y python >/dev/null 2>&1 || pkg install -y python
+            # The mirror baked into the image stopped serving x86_64 packages: run 750b789
+            # failed with "404 Not Found ... binary-x86_64/Packages" from termux.librehat.com,
+            # exit 100, before this repository was touched. So the mirror is chosen here rather
+            # than inherited, and a mirror that does not serve python fails loudly with the
+            # list, because a job that installs nothing and then reports a green is worse than
+            # a red.
+            MIRRORS="https://packages.termux.dev/apt/termux-main https://termux.librehat.com/apt/termux-main"
+            installed=""
+            for m in $MIRRORS; do
+              echo "deb $m stable main" > "$PREFIX/etc/apt/sources.list"
+              if pkg update -y >/dev/null 2>&1 && pkg install -y python >/dev/null 2>&1; then
+                installed="$m"; break
+              fi
+              echo "mirror did not serve python: $m"
+            done
+            if [ -z "$installed" ]; then
+              echo "no termux mirror served python; tried: $MIRRORS"; exit 1
+            fi
+            echo "python came from $installed"
             mkdir -p "$HOME/build" && cp -r /src/. "$HOME/build"
             cd "$HOME/build"
             python -m pip install --no-cache-dir . >"$HOME/pip.log" 2>&1 || { tail -30 "$HOME/pip.log"; exit 1; }
