@@ -1779,6 +1779,31 @@ def _smb2_message(body, offset, limit=None):
         name_offset = int.from_bytes(payload[44:46], "little")
         name_length = int.from_bytes(payload[46:48], "little")
         message["path"] = _smb_string(body, offset + name_offset, name_length) or None
+    elif command == 5 and message["response"] and len(payload) >= 80:
+        # The response carries the file id the rest of the session uses, which is how a
+        # read or a write is tied back to the name the create asked for.
+        message["file_id"] = payload[64:80].hex()
+    elif command == 8 and message["response"] and len(payload) >= 12:
+        # SMB2 READ response: StructureSize(2) DataOffset(1) Reserved(1) DataLength(4)
+        # DataRemaining(4), then the bytes the server sent.
+        data_offset = payload[2]
+        data_length = int.from_bytes(payload[4:8], "little")
+        start = offset + data_offset
+        data = body[start:start + data_length]
+        if data:
+            message["data"] = data
+            message["data_length"] = data_length
+            message["file_id"] = payload[12:28].hex() if len(payload) >= 28 else None
+    elif command == 9 and not message["response"] and len(payload) >= 32:
+        # SMB2 WRITE request: StructureSize(2) DataOffset(2) Length(4) Offset(8) FileId(16).
+        data_offset = int.from_bytes(payload[2:4], "little")
+        data_length = int.from_bytes(payload[4:8], "little")
+        start = offset + data_offset
+        data = body[start:start + data_length]
+        if data:
+            message["data"] = data
+            message["data_length"] = data_length
+            message["file_id"] = payload[16:32].hex()
     return message
 
 

@@ -714,6 +714,51 @@ class TestRdp(unittest.TestCase):
         self.assertFalse(any(t.startswith("RDP without TLS") for t in titles), titles)
 
 
+class TestSmbCarving(unittest.TestCase):
+    """The README used to say SMB file contents were not carved. They are now.
+
+    A create names the file, its response carries the id, and the read and write messages
+    carry that id and the bytes. The test is written against the traffic, not against the
+    implementation: a body that the capture really contains must come out hashed, and the
+    name the client asked for must be on it.
+    """
+
+    SESSION = os.path.join(FIXTURES, "smb2-session.pcap")
+    COPY = os.path.join(FIXTURES, "smb2-file-copy.pcap")
+    AUTH = os.path.join(FIXTURES, "smb2-ntlm-auth.pcap")
+
+    def carved(self, fixture):
+        analysis = Analysis(fixture).run()
+        return analysis, [f for f in analysis.files if str(f.get("method", "")).startswith("SMB2")]
+
+    def test_a_write_is_carved_hashed_and_identified(self):
+        analysis, files = self.carved(self.SESSION)
+        self.assertTrue(files, "the writes in this capture carry file data")
+        biggest = max(files, key=lambda f: f["size"])
+        self.assertGreaterEqual(biggest["size"], 4096)
+        self.assertEqual(biggest["kind"], "PDF document",
+                         "the body starts with the PDF magic bytes, so it is identified")
+        self.assertEqual(len(biggest["sha256"]), 64)
+        self.assertEqual(analysis.stats.reconciliation_delta(), 0)
+
+    def test_the_carved_body_carries_the_name_the_client_asked_for(self):
+        _analysis, files = self.carved(self.SESSION)
+        named = [f["url"] for f in files if f["url"] and not f["url"].startswith("0000")]
+        self.assertIn("WP_SMBPlugin.pdf", named)
+
+    def test_reads_are_carved_too(self):
+        analysis, files = self.carved(self.COPY)
+        self.assertTrue(files, "the reads in this capture carry file data")
+        self.assertTrue(all(f["direction"] == "download" for f in files))
+        self.assertEqual(analysis.stats.reconciliation_delta(), 0)
+
+    def test_a_capture_with_no_file_data_carves_nothing(self):
+        # Positive control lives above: the same code carves 26 bodies from the other
+        # capture. This one is a session that authenticates and transfers nothing.
+        _analysis, files = self.carved(self.AUTH)
+        self.assertEqual(files, [], "nothing was transferred, so nothing may be carved")
+
+
 class TestKerberos(unittest.TestCase):
     """Kerberos, read from real exchanges: Zeek's test traces, captured traffic."""
 

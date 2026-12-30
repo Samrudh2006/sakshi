@@ -151,7 +151,7 @@ unread for the truncated-capture reason above.
 | **OPC UA** | the Hello/Ack and open-channel handshake, the endpoint security policy, and a finding when the policy is `None`. Fixture: `tests/fixtures/opcua-securitypolicy-none.pcap` |
 | **Kerberos** | the KDC exchange: principal, realm, service, the encryption types offered, and pre-authentication failures. Fixture: `tests/fixtures/kerberos-kinit.pcap` |
 | **RDP** | the X.224 negotiation, the chosen security, the account in the cookie, and a downgrade finding. Fixtures: `tests/fixtures/rdp-to-tls.pcap`, `tests/fixtures/rdp-downgrade.pcap` |
-| **SMB** | negotiation and dialects, the share and the file names, the account that authenticated, and SMB1 named where the session used it. Fixtures: `tests/fixtures/smb2-session.pcap`, `tests/fixtures/smb2-file-copy.pcap` |
+| **SMB** | negotiation and dialects, the share and the file names, the account that authenticated, SMB1 named where the session used it, and the bodies behind SMB2 reads and writes carved with SHA-256 + MD5. Fixtures: `tests/fixtures/smb2-session.pcap`, `tests/fixtures/smb2-file-copy.pcap` |
 | **Cleartext logins** | FTP, SMTP (AUTH LOGIN/PLAIN), POP3, IMAP, Telnet, SNMP community strings |
 | **Behaviour** | beaconing with interval mean/stdev/CV, port scans, host sweeps |
 | **Files** | executables and archives identified by magic bytes, hashed, tied to the stream they came from |
@@ -169,7 +169,7 @@ makes it true, and `scripts/check_limits_backed.py` fails if a named test stops 
 
 - **QUIC is named, never inspected.** A QUIC initial packet is counted as encrypted and named, because a reader with no key cannot see inside it. It is not parsed, and nothing in its payload is surfaced.
 - **TLS payload stays opaque.** A pcapng decryption-secrets block is counted, named in the errors and then left alone: a supplied key does not make TLS readable.
-- **SMB is read for the session, not for file contents.** Negotiation, dialects, the share and the file names, and the account that authenticated are read; a file transferred over SMB is not carved out of the stream.
+- **SMB bodies are carved, not reassembled.** Negotiation, dialects, the share, the file names and the account that authenticated are read, and the bytes behind an SMB2 read or write are hashed and identified by magic bytes like an HTTP body. A file sent in several writes appears as several carved bodies, because the bodies are not joined back into one file yet, and a body whose file id was never named in the capture is reported under that id.
 - **RDP is read up to the security handshake.** The negotiation, the chosen security, the cookie account and a downgrade are read. Session graphics and keystrokes are not decoded, so what a user did inside the session is not in the report.
 - **A payload a parser cannot frame stays unread, with a reason.** When bytes do not fit a protocol's own structure the parser refuses them and the ledger records why (`iec104_not_framed`, `dnp3_not_framed`, `opcua_not_framed`, `smb_not_framed`, `rdp_not_framed`, `kerberos_not_framed`, `s7_payload_not_decoded`, `bacnet_not_decoded`) instead of counting them as inspected.
 - **No streaming mode beyond one file.** A capture larger than memory is not handled yet, and peak memory is about 2.5 times the file. Two captures can be compared with `sakshi diff before.pcap after.pcap`, which reports findings that appeared, findings that went, and the change in byte coverage; it does not align packets or reassemble a conversation across the two files.
@@ -184,7 +184,7 @@ true; a row that says `untested` states what a test would have to do, and the co
 | --- | --- |
 | QUIC is named, never inspected | `test_a_quic_initial_is_encrypted_not_unread`, `test_a_long_header_with_an_unknown_version_is_not_quic` |
 | TLS payload stays opaque | `test_a_decryption_secrets_block_reconciles_and_is_named`, `test_tls_parser_rejects_non_tls` |
-| SMB is read for the session, not for file contents | `test_an_smb_capture_names_the_session_and_carves_no_file`, `test_the_carver_still_works_elsewhere` |
+| SMB bodies are carved, not reassembled | `test_a_write_is_carved_hashed_and_identified`, `test_reads_are_carved_too`, `test_a_capture_with_no_file_data_carves_nothing`, `test_the_carved_body_carries_the_name_the_client_asked_for` |
 | RDP is read up to the security handshake | `test_the_session_after_a_standard_security_handshake_is_unread_with_a_reason`, `test_a_tls_session_is_counted_as_encrypted_not_unread` |
 | A payload a parser cannot frame stays unread, with a reason | `test_the_parser_refuses_what_is_not_modbus`, `test_the_parser_refuses_what_is_not_s7`, `test_it_refuses_what_is_not_iec104`, `test_it_refuses_what_is_not_dnp3`, `test_a_datagram_that_is_not_bacnet_is_refused`, `test_it_refuses_what_is_not_opcua`, `test_a_frame_that_is_not_s7_is_named_unread` |
 | No streaming mode beyond one file | `scripts/check_memory_claim.py`, `test_the_diff_payload_has_no_packet_alignment` |

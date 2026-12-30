@@ -475,6 +475,18 @@ class Analysis(object):
             # unread rather than counted as inspected.
             client_msgs = proto.parse_smb(client_buf)
             server_msgs = proto.parse_smb(server_buf)
+            # A create names the file, its response carries the id the session uses, and the
+            # read and write messages after it carry that id. Joining the three is what lets a
+            # carved body be reported under the name the client asked for rather than a hex id.
+            named = {}
+            for result in (client_msgs, server_msgs):
+                for msg in result["messages"]:
+                    if msg.get("command_name") == "create" and msg.get("path"):
+                        named[msg.get("message_id")] = msg["path"]
+            for result in (client_msgs, server_msgs):
+                for msg in result["messages"]:
+                    if msg.get("file_id") and msg.get("message_id") in named:
+                        named[msg["file_id"]] = named[msg["message_id"]]
             for direction, result in ((client, client_msgs), (server, server_msgs)):
                 if result["undecoded_bytes"]:
                     take = min(result["undecoded_bytes"], direction.parked)
@@ -486,6 +498,21 @@ class Analysis(object):
                                                 (server_msgs, "response", key[0][1][0], key[0][0][0])):
                 for msg in result["messages"]:
                     nt = msg.get("ntlmssp") or {}
+                    body = msg.get("data")
+                    if body:
+                        # The bytes behind an SMB2 read or write header are file content, and
+                        # the header is enough to say which file: hash it and report it the way
+                        # an HTTP body is reported, instead of calling the payload unread.
+                        h = proto.hashes(body)
+                        self.files.append({
+                            "sha256": h["sha256"], "md5": h["md5"], "size": len(body),
+                            "kind": proto.identify(body),
+                            "ts": client.first_ts, "src": src, "dst": dst,
+                            "method": "SMB2 %s" % msg["command_name"],
+                            "url": named.get(msg.get("file_id")) or (msg.get("file_id") or ""),
+                            "direction": "download" if msg["response"] else "upload",
+                            "packets": client.packet_indices[:3],
+                        })
                     self.smb.append({
                         "ts": client.first_ts, "src": src, "dst": dst,
                         "sport": sport, "dport": dport, "direction": direction,
