@@ -136,7 +136,9 @@ def take_lock():
                 holder = int((fh.read() or "0").strip())
         except (OSError, ValueError):
             holder = None
-        alive = False
+        # A lock is held until it is proved abandoned. On a platform where the pid cannot be
+        # probed, a fresh lock is treated as held and only age can take it over.
+        alive = True
         if holder and os.name == "posix":
             # Only on POSIX. os.kill(pid, 0) is not a probe on Windows: it terminates the process,
             # so a lock check there would be a way to kill an unrelated pid. On Windows the age
