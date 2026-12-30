@@ -138,10 +138,18 @@ def walk(doc, pointer: str):
     return node
 
 
+# The commit being checked, for this repository's own files. Reading them at origin/main reads
+# the base branch: on a push that is the commit before the one under test, so a commit that
+# fixes a stale row can never pass the guard that checks it. A sibling repository is different
+# and stays at its pin - what is true of a sibling is true of the commit this repository
+# recorded, not of whatever the sibling has pushed since.
+WORKTREE = "HEAD"
+
+
 def pin_of(repo: str, other: str) -> str | None:
     for path in ("figures.json", "results/figures.json"):
         try:
-            doc = json.loads(git(repo, "show", "origin/main:%s" % path))
+            doc = json.loads(git(repo, "show", "%s:%s" % (WORKTREE, path)))
         except (SystemExit, ValueError):
             continue
         spec = (doc.get("tools") or {}).get(other) or {}
@@ -156,7 +164,7 @@ def source_numbers(repo: str, name: str, path: str, pointer: str, cache: dict) -
     if key in cache:
         return cache[key]
     target = repo
-    ref = "origin/main"
+    ref = WORKTREE
     # A lane that writes "phishscope/weights.json" inside phishscope means weights.json: the
     # path repeats the repository it is already in. Strip it rather than resolve a doubled path.
     own = os.path.basename(repo.rstrip("/"))
@@ -220,7 +228,7 @@ def rows_of(text: str):
         yield ("row", header, cells)
 
 
-def check(repo: str, ref: str = "origin/main") -> tuple[list[str], int, int]:
+def check(repo: str, ref: str = WORKTREE) -> tuple[list[str], int, int]:
     text = git(repo, "show", "%s:README.md" % ref)
     problems: list[str] = []
     cache: dict = {}
@@ -355,7 +363,9 @@ def check(repo: str, ref: str = "origin/main") -> tuple[list[str], int, int]:
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--repo", default=".")
-    ap.add_argument("--ref", default="origin/main", help="git ref to read (default origin/main)")
+    ap.add_argument("--ref", default=WORKTREE,
+                    help="git ref to read (default HEAD: the commit being checked, not the "
+                         "base branch)")
     args = ap.parse_args(argv)
     repo = os.path.abspath(args.repo)
     name = os.path.basename(repo.rstrip("/"))

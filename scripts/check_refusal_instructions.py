@@ -44,6 +44,8 @@ MARKERS = (r"\bpass -", r"\btry\b", r"\bre-run\b", r"\buse --", r"\brun `", r"\b
 INSTRUCTIONS = {
     "pass - to read a stream on stdin":
         "test_the_named_pipe_refusal_instructs_something_that_works",
+    "re-run with":
+        "test_with_redact_the_report_still_warns",
 }
 
 
@@ -76,27 +78,23 @@ def _is_refusal_call(node):
 
 
 def fragments():
-    """The strings that can reach a reader as a refusal, function by function.
+    """Every string a reader could be shown: refusals, warnings, and report copy.
 
     A refusal is often built from parts - the pipe's route is a fragment concatenated onto a
-    sentence - so scanning only the call's own arguments misses the instruction that caused
-    this guard to exist. So every string in a function that raises a refusal is in scope. A
-    report's HTML is not a refusal and is out of scope on purpose: its banner is addressed to a
-    reader of a finished report, not to someone whose command was refused.
+    sentence - so scanning only a call's own arguments misses the instruction that caused this
+    guard to exist. The report's banner is not a refusal but it instructs its reader the same
+    way ("re-run with --redact"), and it was the second instruction found with no test behind
+    it, so report copy is in scope too. The markers are narrow enough that prose, stylesheets
+    and protocol descriptions do not match them.
     """
     found = []
     for path in sorted(glob.glob(os.path.join(ROOT, "sakshi", "*.py"))):
         with open(path, encoding="utf-8") as fh:
             tree = ast.parse(fh.read(), filename=path)
-        for func in ast.walk(tree):
-            if not isinstance(func, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Module)):
-                continue
-            if not any(_is_refusal_call(n) for n in ast.walk(func)):
-                continue
-            for node in ast.walk(func):
-                if isinstance(node, ast.Constant) and isinstance(node.value, str):
-                    found.append((os.path.basename(path), getattr(node, "lineno", 0),
-                                  node.value))
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Constant) and isinstance(node.value, str):
+                found.append((os.path.basename(path), getattr(node, "lineno", 0),
+                              node.value))
     # A nested function is walked by its own def and by the one that contains it; the same
     # string must not be reported twice.
     seen, unique = set(), []
