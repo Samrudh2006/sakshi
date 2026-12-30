@@ -93,8 +93,34 @@ CASES = [
              "green while one of its tests never runs",
          mutation=("write", "tests/test_planted_parity.py",
                    "def test_invisible_to_unittest():\n    assert True\n")),
+    dict(guard="check_format_fixtures",
+         why="the page states 17 fixture captures where the generator writes 18, so a reader is "
+             "told the corpus is smaller than it is",
+         mutation=("replace", "docs/index.html", "18 fixture captures", "17 fixture captures")),
+    dict(guard="check_protocol_claims",
+         why="a coverage card's title is renamed on the page, so the number it carries no longer "
+             "belongs to a protocol whose measurement the guard can check",
+         mutation=("replace", "docs/index.html", "<h3>Modbus/TCP</h3>", "<h3>Modbus-TCP</h3>")),
 ]
 
+
+
+# Guards whose fault cannot be planted in a copy of this tree. Named rather than quietly absent:
+# an exemption that is not written down is how a gap becomes permanent.
+EXEMPT = {
+    "check_build_stamp": "the stamp names a commit that must be an ancestor of HEAD; the copy has "
+                         "one commit, so its clean run fails for a reason no case can separate "
+                         "from the fault",
+    "check_commit_identity": "reads the authors and committers in the real history; a copy's "
+                             "history is one synthetic commit",
+    "check_sections": "compares each commit message against the change that commit carried, which "
+                      "needs the real history",
+    "check_live": "compares the deployed site against this tree; a copy does not change what is "
+                  "served, so no planted fault can move it",
+    "check_staged": "reads the real index: which paths are staged, and against which HEAD",
+    "check_worktree_matches_index": "reads the real repository's stat cache and index, which a "
+                                    "copy does not have",
+}
 
 def guard_path(name: str) -> str:
     for folder in ("scripts", "bench"):
@@ -250,18 +276,9 @@ def run_case(repo: str, case: dict, clean: dict) -> list:
     if name not in clean:
         # The clean pass is the same run every time at one commit, and it is half the cost of a
         # case: cached beside the copy, keyed by the copy's base commit.
-        cache = repo.rstrip("/") + ".clean"
-        os.makedirs(cache, exist_ok=True)
-        cached = os.path.join(cache, name + ".exit")
-        if os.path.exists(cached):
-            with open(cached, encoding="utf-8") as handle:
-                clean[name] = int(handle.read().strip() or 0)
-            result = None
-        else:
-            result = run_guard(repo, name)
-            clean[name] = result.returncode
-            atomic_io.write_text(cached, "%d\n" % result.returncode)
-        if clean[name] != 0 and result is not None:
+        result = run_guard(repo, name)
+        clean[name] = result.returncode
+        if clean[name] != 0:
             problems.append("CLEAN REJECTED %s exits %d on an unmutated copy, so its rejection of "
                             "a fault is not evidence it saw the fault: %s"
                             % (name, clean[name], first_fail(result)))
@@ -341,7 +358,8 @@ def main(argv=None) -> int:
     known = enumerated()
     if args.list:
         for name in known:
-            print("%s %s" % ("case " if name in grouped else "none ", name))
+            state = "case " if name in grouped else ("exempt" if name in EXEMPT else "none ")
+            print("%s %s" % (state, name))
         return 0
     if args.self_test:
         return self_test()
@@ -352,6 +370,9 @@ def main(argv=None) -> int:
     if True:
         for name in (known if not args.guard else [args.guard]):
             if name not in grouped:
+                if args.guard and name in EXEMPT:
+                    print("FAIL %s is exempt: %s" % (name, EXEMPT[name]), file=sys.stderr)
+                    return 1
                 if args.guard:
                     print("FAIL %s has no case in this file" % name, file=sys.stderr)
                     return 1
@@ -363,9 +384,12 @@ def main(argv=None) -> int:
                     print("ok   %s rejected: %s" % (name, case["why"]))
 
     covered = sorted(grouped)
-    uncovered = [name for name in known if name not in grouped]
-    print("%d of %d guards have a failing case (floor %d); %d without one"
-          % (len(covered), len(known), floor(), len(uncovered)))
+    uncovered = [name for name in known if name not in grouped and name not in EXEMPT]
+    exempt = [name for name in known if name in EXEMPT]
+    print("%d of %d guards have a failing case (floor %d); %d without one, %d exempt"
+          % (len(covered), len(known), floor(), len(uncovered), len(exempt)))
+    for name in exempt:
+        print("exempt %s: %s" % (name, EXEMPT[name]))
     if len(covered) < floor():
         problems.append("RATCHET %d guards have a case, below the floor of %d: a case was removed"
                         % (len(covered), floor()))

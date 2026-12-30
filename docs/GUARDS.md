@@ -96,3 +96,21 @@ case commits its fault in the copy, because several guards read HEAD on purpose.
 The count is printed every run: how many of the enumerated guards have a case, against
 `guards_fail_floor` in `scripts/check_all.json`. Adding a guard without a case is allowed and the
 gap is named; removing a case is a red build.
+
+### A harness must not write into the repository it checks
+
+The first version of `check_guards_fail.py` ran its cases in a `git worktree` of this repository, so
+a guard that reads ancestry would see the real history. It worked, and then one case's commit was
+cut short when the sandbox restarted mid-write, leaving a corrupt loose object in `.git/objects`:
+`git reset --hard` began failing with `inflate: data stream error`, from a command nobody would
+connect to the harness. `git prune --expire=now` cleared it - the object was unreachable - and
+`git fsck --connectivity-only` came back clean, so no reachable history was damaged.
+
+The rule: a harness that plants faults copies the tree and never writes into the object store of the
+repository it is checking. The cost is a copy - 23 s for this tree, cached per tree state - and that
+is cheaper than a damaged store in the thing you are trying to prove things about.
+
+The ancestry-dependent guards are exempt instead, named with their reason: `check_build_stamp`,
+`check_commit_identity`, `check_sections`, `check_live`, `check_staged`,
+`check_worktree_matches_index`. The count prints every run, so an exemption is visible rather than
+implied.
