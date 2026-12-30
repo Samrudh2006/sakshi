@@ -190,6 +190,11 @@ CASES = [
              "reader sees is a broken frame",
          mutation=("replace", "README.md", "docs/img/sakshi-header.svg",
                    "docs/img/sakshi-header-planted.svg")),
+    dict(guard="check_rendered_sizes",
+         why="a chart is pinned to 240px, the size at which three charts once rendered illegibly "
+             "while every static guard passed",
+         mutation=("replace", "docs/index.html", ".chart{display:block;width:100%;",
+                   ".chart{display:block;width:240px;")),
 ]
 
 
@@ -209,6 +214,8 @@ EXEMPT = {
     "check_staged": "reads the real index: which paths are staged, and against which HEAD",
     "check_worktree_matches_index": "reads the real repository's stat cache and index, which a "
                                     "copy does not have",
+    "check_results": "needs --fresh and a corpus measured on this machine; the CI profile waives it "
+                     "for the same reason with a nightly route, so a copy has nothing to plant",
     "check_guards_fail": "a harness cannot prove itself by planting a fault in itself; its "
                          "self-test does that, and a case here would be the harness grading its own "
                          "homework",
