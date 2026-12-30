@@ -583,6 +583,43 @@ MAGICS = [
 ]
 
 
+# Carving rules: a magic that starts a file and the trailer the format itself writes at its end.
+# A format with no reliable trailer is not carved from the middle of a stream, because the carve
+# would have to guess where the file stops and a guess that runs to the end of the buffer claims
+# bytes nobody identified. That is why ZIP and gzip are absent here and named in the README.
+CARVE_RULES = [
+    (b"\xff\xd8\xff", b"\xff\xd9", "JPEG image"),
+    (b"%PDF-", b"%%EOF", "PDF document"),
+    (b"\x89PNG\r\n\x1a\n", b"IEND\xaeB`\x82", "PNG image"),
+]
+CARVE_MIN = 64          # below this a match is a coincidence, not an artefact
+
+
+def carve(buf, limit=PARSE_LIMIT):
+    """Files found inside a stream by magic, each bounded by its own trailer.
+
+    Returns [{kind, offset, size, sha256, md5}] for every artefact with a complete file between
+    its magic and its trailer. Nothing is returned for a start with no end: an unterminated
+    body is not a file, and saying so is better than carving to the end of the buffer.
+    """
+    data = bytes(buf[:limit])
+    found = []
+    for magic, trailer, kind in CARVE_RULES:
+        pos = data.find(magic)
+        while pos != -1:
+            end = data.find(trailer, pos + len(magic))
+            if end == -1:
+                break
+            end += len(trailer)
+            blob = data[pos:end]
+            if len(blob) >= CARVE_MIN:
+                h = hashes(blob)
+                found.append({"kind": kind, "offset": pos, "size": len(blob),
+                              "sha256": h["sha256"], "md5": h["md5"]})
+            pos = data.find(magic, end)
+    return found
+
+
 def identify(buf):
     head = bytes(buf[:16])
     for magic, kind in MAGICS:

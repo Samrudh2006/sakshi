@@ -5,6 +5,7 @@ a malware capture. Nothing here is synthetic traffic, because the accounting
 claims are about real packets.
 """
 
+import json
 import os
 import struct
 import subprocess
@@ -382,6 +383,46 @@ class TestCli(unittest.TestCase):
 
 
 MODBUS = os.path.join(FIXTURES, "modbus-write.pcap")
+
+
+class CarveTest(unittest.TestCase):
+    """A file inside a stream whose head is missing, found by magic and bounded by its trailer.
+
+    The fixture is built from the reassembler's own buffer for a real capture, with the stream
+    head cut off: the HTTP parser has no response to parse, and the body still carries a PNG.
+    The sha256 below is computed from those same bytes, so the assertion is about the artefact
+    the tool holds, not about a hand-stitched packet list.
+    """
+
+    CAPTURE = os.path.join(FIXTURES, "http-body-carve.pcap")
+    SHA256 = "f3b759edea96954a9e688f116eb4c512d19a7c3e306a7e3605e4796c1ed1ca6a"
+
+    def test_the_file_inside_a_headless_stream_is_carved(self):
+        folder = tempfile.mkdtemp()
+        js = os.path.join(folder, "report.json")
+        result = subprocess.run([sys.executable, "-m", "sakshi", "scan", self.CAPTURE,
+                                 "-o", os.path.join(folder, "r.html"), "--json", js],
+                                cwd=ROOT, capture_output=True, text=True, timeout=90)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        with open(js, encoding="utf-8") as fh:
+            payload = json.load(fh)
+        carved = [f for f in payload.get("files", []) if f.get("method") == "carved from stream"]
+        self.assertEqual(len(carved), 1, payload.get("files"))
+        self.assertEqual(carved[0]["kind"], "PNG image")
+        self.assertEqual(carved[0]["size"], 7468)
+        self.assertEqual(carved[0]["sha256"], self.SHA256)
+        self.assertEqual(carved[0]["offset"], 107)
+
+    def test_a_magic_with_no_trailer_is_not_carved(self):
+        """An unterminated body is not a file, and carving to the end of the buffer would lie."""
+        from sakshi import proto
+        self.assertEqual(proto.carve(b"\x89PNG\r\n\x1a\n" + b"x" * 200), [])
+
+    def test_zip_and_gzip_are_not_carved_mid_stream(self):
+        """No reliable trailer: named as not carved rather than carved to the end of the buffer."""
+        from sakshi import proto
+        self.assertEqual(proto.carve(b"PK\x03\x04" + b"x" * 200), [])
+        self.assertEqual(proto.carve(b"\x1f\x8b\x08" + b"x" * 200), [])
 
 
 class TimeLimitTest(unittest.TestCase):

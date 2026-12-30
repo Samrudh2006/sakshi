@@ -715,6 +715,24 @@ class Analysis(object):
                 self.stream_gaps.append({"stream": record["key"],
                                          "missing_bytes": direction.gap_bytes,
                                          "gaps": direction.gaps[:5]})
+        # A stream whose start is missing has no request line to parse, and its body can still
+        # be a file. Carve by magic, bounded by the format's own trailer, and report the
+        # artefact - never the whole buffer, and never as bytes inspected.
+        known = {f.get("sha256") for f in self.files}
+        for side, buf in (("client", client_buf), ("server", server_buf)):
+            for hit in proto.carve(buf):
+                if hit["sha256"] in known:
+                    continue
+                known.add(hit["sha256"])
+                self.files.append({
+                    "sha256": hit["sha256"], "md5": hit["md5"], "size": hit["size"],
+                    "kind": hit["kind"], "ts": client.first_ts,
+                    "src": key[0][0][0] if side == "client" else key[0][1][0],
+                    "dst": key[0][1][0] if side == "client" else key[0][0][0],
+                    "method": "carved from stream", "url": record["key"],
+                    "direction": "upload" if side == "client" else "download",
+                    "offset": hit["offset"], "packets": [],
+                })
         record["parsed_bytes"] = parsed_a + parsed_b
         record["unread_bytes"] = (client.gap_bytes + server.gap_bytes +
                                   client.cap_bytes + server.cap_bytes)
