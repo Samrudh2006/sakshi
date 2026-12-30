@@ -715,32 +715,45 @@ class Analysis(object):
                 self.stream_gaps.append({"stream": record["key"],
                                          "missing_bytes": direction.gap_bytes,
                                          "gaps": direction.gaps[:5]})
-        # A stream whose start is missing has no request line to parse, and its body can still
-        # be a file. Carve by magic, bounded by the format's own trailer, and report the
-        # artefact - never the whole buffer, and never as bytes inspected.
-        known = {f.get("sha256") for f in self.files}
-        for side, buf in (("client", client_buf), ("server", server_buf)):
-            for hit in proto.carve(buf):
-                if hit["sha256"] in known:
-                    continue
-                known.add(hit["sha256"])
-                self.files.append({
-                    "sha256": hit["sha256"], "md5": hit["md5"], "size": hit["size"],
-                    "kind": hit["kind"], "ts": client.first_ts,
-                    "src": key[0][0][0] if side == "client" else key[0][1][0],
-                    "dst": key[0][1][0] if side == "client" else key[0][0][0],
-                    "method": "carved from stream", "url": record["key"],
-                    "direction": "upload" if side == "client" else "download",
-                    "offset": hit["offset"], "packets": [],
-                })
-        if parsed_a + parsed_b == 0 and app in (None, "unknown"):
-            # No parser read this stream. Say what the bytes look like and say plainly that
-            # nothing was parsed: a shape is a lead, a guess dressed as a parse is a wrong one.
+        # "No parser read this" is not the same as "no bytes were parsed": an SMB2 session's
+        # files come from its own reassembly and parsed_a stays 0, so the test is the app as
+        # well as the byte count. Framed transports are named out because their payload carries
+        # the transport's own headers, and a magic-to-trailer carve through them yields a
+        # corrupt file with a sha256 of its own.
+        no_parser_read = parsed_a + parsed_b == 0 and app in (None, "unknown", "http")
+        if no_parser_read:
+            # Say what the bytes look like, and say plainly that nothing was parsed: a shape is
+            # a lead, a guess dressed as a parse is a wrong one.
             record["shape"] = {
                 "no_parser": "no parser; byte-level shape only",
                 "client": proto.shape(client_buf),
                 "server": proto.shape(server_buf),
             }
+            # A stream whose start is missing has no request line to parse, and its body can still
+            # be a file. Carve by magic, bounded by the format's own trailer, and report the
+            # artefact - never the whole buffer, and never as bytes inspected.
+            #
+            # Only where no parser read the stream: a framed transport interleaves its own
+            # headers into the payload, so carving a magic-to-trailer span out of an SMB2 stream
+            # produced a 1,511,606-byte "PDF document" carrying 23 \xfeSMB headers inside it and
+            # a sha256 of its own. A parser that read the stream knows where the file is; the
+            # carve is for the streams nobody could frame.
+            known = {f.get("sha256") for f in self.files}
+            for side, buf in (("client", client_buf), ("server", server_buf)):
+                for hit in proto.carve(buf):
+                    if hit["sha256"] in known:
+                        continue
+                    known.add(hit["sha256"])
+                    self.files.append({
+                        "sha256": hit["sha256"], "md5": hit["md5"], "size": hit["size"],
+                        "kind": hit["kind"], "ts": client.first_ts,
+                        "src": key[0][0][0] if side == "client" else key[0][1][0],
+                        "dst": key[0][1][0] if side == "client" else key[0][0][0],
+                        "method": "carved from stream", "url": record["key"],
+                        "direction": "upload" if side == "client" else "download",
+                        "offset": hit["offset"], "packets": [],
+                    })
+
         record["parsed_bytes"] = parsed_a + parsed_b
         record["unread_bytes"] = (client.gap_bytes + server.gap_bytes +
                                   client.cap_bytes + server.cap_bytes)

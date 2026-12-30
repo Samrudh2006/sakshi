@@ -413,6 +413,28 @@ class CarveTest(unittest.TestCase):
         self.assertEqual(carved[0]["sha256"], self.SHA256)
         self.assertEqual(carved[0]["offset"], 107)
 
+    def test_a_framed_transport_is_not_carved(self):
+        """An SMB2 stream interleaves its own headers; a magic-to-trailer carve through it lies.
+
+        On this fixture the carve produced a 1,511,606-byte "PDF document" carrying 23 \xfeSMB
+        headers inside it, with its own sha256, beside the parser's correct 1,508,939-byte file.
+        The stream is framed, so it is not carved at all now.
+        """
+        folder = tempfile.mkdtemp()
+        js = os.path.join(folder, "r.json")
+        result = subprocess.run([sys.executable, "-m", "sakshi", "scan",
+                                 os.path.join(FIXTURES, "smb2-session.pcap"),
+                                 "-o", os.path.join(folder, "r.html"), "--json", js],
+                                cwd=ROOT, capture_output=True, text=True, timeout=120)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        with open(js, encoding="utf-8") as fh:
+            payload = json.load(fh)
+        carved = [f for f in payload.get("files", []) if f.get("method") == "carved from stream"]
+        self.assertEqual(carved, [], "a framed transport must not be carved")
+        self.assertNotIn("c5917d6dd484b260",
+                         "".join(f.get("sha256", "") for f in payload.get("files", [])),
+                         "the corrupt carved PDF must not appear at all")
+
     def test_a_magic_with_no_trailer_is_not_carved(self):
         """An unterminated body is not a file, and carving to the end of the buffer would lie."""
         from sakshi import proto
