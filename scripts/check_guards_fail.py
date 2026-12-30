@@ -156,6 +156,14 @@ CASES = [
          why="the console page stops accepting the visitor's own file, leaving a page that can "
              "only replay its own samples",
          mutation=("replace", "docs/console.html", 'type="file"', 'type="text"')),
+    dict(guard="check_console_counter",
+         why="the console stops collecting INFO severities, so the informational line is counted "
+             "as a finding and the number a visitor reads is inflated",
+         mutation=("replace", "docs/console.html", "(HIGH|MED|LOW|INFO)", "(HIGH|MED|LOW)")),
+    dict(guard="check_protocol_table",
+         why="the protocol table on the page no longer matches what the renderer produces from a "
+             "scan of the fixtures",
+         mutation=("replace", "docs/index.html", "<td>Modbus/TCP</td>", "<td>Modbus-TCP</td>")),
 ]
 
 
