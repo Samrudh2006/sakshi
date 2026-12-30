@@ -111,6 +111,19 @@ CASES = [
              "drift the guard exists to catch",
          mutation=("replace", "docs/METHOD.md", "| digit ratio >= 0.15 |",
                    "| digit ratio >= 0.25 |")),
+    dict(guard="check_speed_claims",
+         why="the README states a speed the recorded measurement does not carry - the stale claim "
+             "that guard exists to catch",
+         mutation=("replace", "README.md", "8.6 MB in 0.15 s", "8.6 MB in 0.25 s")),
+    dict(guard="check_industrial_corpus",
+         why="the industrial corpus record claims 8 captures where the measurement covers 9",
+         mutation=("replace", "bench/results-industrial.json", "\"captures\": 9,",
+                   "\"captures\": 8,")),
+    dict(guard="check_console_samples",
+         why="the console offers a sample capture whose name matches no fixture, so a visitor "
+             "clicking it gets nothing",
+         mutation=("replace", "docs/console.html", '"smb2-session-head":"',
+                   '"smb2-session-head-planted":"')),
 ]
 
 
