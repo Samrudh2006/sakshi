@@ -185,6 +185,41 @@ class TestCli(unittest.TestCase):
             code = cli_main(["scan", MIXED, "-o", html, "--fail-on", "high", "-q"])
             self.assertEqual(code, 0)
 
+    def test_a_directory_is_not_told_to_pass_stdin(self):
+        """An instruction must fit its case: passing '-' does not help with a directory.
+
+        The named-pipe refusal tells a reader to pass '-' for a stream, and that instruction is
+        executed by a test. A directory is refused by the same check, so it inherited the same
+        sentence - advice that cannot work for the thing it is attached to.
+        """
+        import subprocess as _sp
+        path = tempfile.mkdtemp()
+        try:
+            refused = _sp.run([sys.executable, "-m", "sakshi", "scan", path, "-o", os.devnull],
+                              capture_output=True, text=True, cwd=ROOT, timeout=30)
+        finally:
+            os.rmdir(path)
+        self.assertEqual(refused.returncode, 2, refused.stdout + refused.stderr)
+        self.assertIn("this path is a directory", refused.stderr)
+        self.assertNotIn("pass -", refused.stderr,
+                         "a directory is not a stream, so the stdin route is not its answer")
+
+    def test_the_size_refusal_gives_no_instruction_it_cannot_keep(self):
+        """The 1 GiB refusal states a fact and offers nothing: there is no streaming mode."""
+        import struct as _struct
+        import subprocess as _sp
+        from sakshi import capture as _capture
+        path = os.path.join(tempfile.mkdtemp(), "huge.pcap")
+        with open(path, "wb") as fh:
+            fh.write(_struct.pack("<IHHiIII", 0xA1B2C3D4, 2, 4, 0, 0, 65535, 1))
+        os.truncate(path, _capture.MAX_CAPTURE_BYTES + (8 << 20))
+        refused = _sp.run([sys.executable, "-m", "sakshi", "scan", path, "-o", os.devnull],
+                          capture_output=True, text=True, cwd=ROOT, timeout=60)
+        os.unlink(path)
+        self.assertEqual(refused.returncode, 2)
+        self.assertIn("GiB", refused.stderr)
+        self.assertNotIn("pass -", refused.stderr)
+
     def test_a_capture_is_read_from_stdin(self):
         """`sakshi scan -` reads the capture on stdin, and gets the same packets as the file."""
         import subprocess as _sp

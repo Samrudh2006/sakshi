@@ -298,8 +298,11 @@ def read_capture(path, stats=None):
         # output at all. A stream belongs on stdin, which the CLI spells '-'.
         kind = ("a named pipe" if stat.S_ISFIFO(st.st_mode) else
                 "a directory" if stat.S_ISDIR(st.st_mode) else "not a regular file")
-        stats.note_error(0, "this path is %s; a scan reads a whole file - pass - to read a "
-                            "stream on stdin" % kind, 0)
+        # Only a pipe has a route out of here. Telling a reader who typed a directory to
+        # "pass - to read a stream on stdin" is an instruction that does not fit the case, and
+        # an instruction nobody can follow is worse than none: it moves the failure onto them.
+        route = (" - pass - to read a stream on stdin" if stat.S_ISFIFO(st.st_mode) else "")
+        stats.note_error(0, "this path is %s; a scan reads a whole file%s" % (kind, route), 0)
         return stats, iter(())
     if stats.file_size > MAX_CAPTURE_BYTES:
         stats.note_error(0, "this file is %.1f GiB; a scan holds the capture in memory and "
