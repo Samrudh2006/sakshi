@@ -164,7 +164,7 @@ Transport: TCP with stream reassembly and gap tracking, UDP, ICMP/ICMPv6.
 
 ## What this does not claim
 
-Eight limits, stated so a reader could argue with them. Each one names the test or guard that
+Nine limits, stated so a reader could argue with them. Each one names the test or guard that
 makes it true, and `scripts/check_limits_backed.py` fails if a named test stops existing.
 
 - **QUIC is named, never inspected.** A QUIC initial packet is counted as encrypted and named, because a reader with no key cannot see inside it. It is not parsed, and nothing in its payload is surfaced.
@@ -173,6 +173,7 @@ makes it true, and `scripts/check_limits_backed.py` fails if a named test stops 
 - **RDP is read up to the security handshake.** The negotiation, the chosen security, the cookie account and a downgrade are read. Session graphics and keystrokes are not decoded, so what a user did inside the session is not in the report.
 - **A payload a parser cannot frame stays unread, with a reason.** When bytes do not fit a protocol's own structure the parser refuses them and the ledger records why (`iec104_not_framed`, `dnp3_not_framed`, `opcua_not_framed`, `smb_not_framed`, `rdp_not_framed`, `kerberos_not_framed`, `s7_payload_not_decoded`, `bacnet_not_decoded`) instead of counting them as inspected.
 - **No streaming mode beyond one file.** A capture larger than 1 GiB is refused, naming its size and the ceiling, instead of being read until the machine runs out of memory; a named pipe or a device is refused too, because a scan reads a whole file and opening a pipe blocks until a writer appears; a stream belongs on stdin, which is spelled `-`. Peak memory is about 2.5 times the file. Two captures can be compared with `sakshi diff before.pcap after.pcap`, which reports findings that appeared, findings that went, and the change in byte coverage; it does not align packets or reassemble a conversation across the two files.
+- **An unparsed stream is described, not decoded.** When no parser reads a stream, the report carries its byte-level shape and says "no parser; byte-level shape only": the byte count in each direction, the Shannon entropy over that whole buffer, and the most repeated 18-byte block with how many times it recurs and at which offsets. No protocol is named and nothing is called decoded. A shape is a lead; a guess dressed as a parse is a worse lead than none.
 - **A file inside a stream is identified, not the stream read.** When a stream's head is missing there is no request line to parse, so a file carried in its body is found by magic and bounded by the format's own trailer: JPEG from `FF D8 FF` to the first `FF D9`, PNG to the end of its `IEND` chunk, PDF to `%%EOF`. Nothing without a trailer is carved - ZIP and gzip have no reliable mid-stream end - and a magic with no trailer yields nothing rather than a file running to the end of the buffer. The carve names the artefact with its sha256 and size; it does not make the surrounding bytes inspected, and the bytes around it stay unread.
 - **Findings are heuristics with their evidence attached, never verdicts.** Every threshold and weight is written down in [`docs/METHOD.md`](docs/METHOD.md).
 
@@ -189,6 +190,7 @@ true; a row that says `untested` states what a test would have to do, and the co
 | RDP is read up to the security handshake | `test_the_session_after_a_standard_security_handshake_is_unread_with_a_reason`, `test_a_tls_session_is_counted_as_encrypted_not_unread` |
 | A payload a parser cannot frame stays unread, with a reason | `test_the_parser_refuses_what_is_not_modbus`, `test_the_parser_refuses_what_is_not_s7`, `test_it_refuses_what_is_not_iec104`, `test_it_refuses_what_is_not_dnp3`, `test_a_datagram_that_is_not_bacnet_is_refused`, `test_it_refuses_what_is_not_opcua`, `test_a_frame_that_is_not_s7_is_named_unread` |
 | No streaming mode beyond one file | `scripts/check_memory_claim.py`, `test_a_capture_past_the_memory_ceiling_is_refused_with_its_size`, `test_a_named_pipe_is_refused_instead_of_hanging`, `test_the_diff_payload_has_no_packet_alignment` |
+| An unparsed stream is described, not decoded | `test_the_shape_says_plainly_that_nothing_was_parsed`, `test_the_shape_reports_measured_numbers_with_their_evidence`, `test_a_parsed_stream_carries_no_shape` |
 | A file inside a stream is identified, not the stream read | `test_the_file_inside_a_headless_stream_is_carved`, `test_a_magic_with_no_trailer_is_not_carved`, `test_zip_and_gzip_are_not_carved_mid_stream` |
 | Findings are heuristics with their evidence attached, never verdicts | `scripts/check_method_thresholds.py` |
 

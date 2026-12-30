@@ -6,6 +6,7 @@ caller can put the remainder on the ledger with a reason.
 
 import base64
 import hashlib
+import math
 import os
 import struct
 import tempfile
@@ -618,6 +619,43 @@ def carve(buf, limit=PARSE_LIMIT):
                               "sha256": h["sha256"], "md5": h["md5"]})
             pos = data.find(magic, end)
     return found
+
+
+SHAPE_BLOCK = 18
+
+
+def shape(buf):
+    """The byte-level shape of a stream no parser reads, and nothing beyond it.
+
+    Every field here is measured on the bytes and can be checked by a reader with the same
+    buffer: the length, the Shannon entropy over that whole window, and the most repeated block
+    of SHAPE_BLOCK bytes with the offsets it recurs at. No protocol is named, no vendor is
+    guessed, and nothing here says any part of the stream was decoded - a shape is a lead for an
+    analyst, and a guess dressed as a parse is a worse lead than none.
+    """
+    data = bytes(buf)
+    if not data:
+        return None
+    counts = {}
+    for byte in data:
+        counts[byte] = counts.get(byte, 0) + 1
+    total = float(len(data))
+    entropy = -sum((count / total) * math.log(count / total, 2) for count in counts.values())
+    blocks = {}
+    for index in range(0, len(data) - SHAPE_BLOCK + 1):
+        blocks.setdefault(data[index:index + SHAPE_BLOCK], []).append(index)
+    if not blocks:
+        return {"bytes": len(data), "entropy_bits_per_byte": round(entropy, 2),
+                "block_size": SHAPE_BLOCK, "block_repeats": 0, "block_first_offsets": []}
+    block, offsets = max(blocks.items(), key=lambda item: len(item[1]))
+    return {
+        "bytes": len(data),
+        "entropy_bits_per_byte": round(entropy, 2),
+        "block_size": SHAPE_BLOCK,
+        "block_repeats": len(offsets),
+        "block_first_offsets": offsets[:6],
+        "block_stride": (offsets[1] - offsets[0]) if len(offsets) > 1 else None,
+    }
 
 
 def identify(buf):

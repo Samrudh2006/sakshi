@@ -1206,3 +1206,50 @@ class TestKerberos(unittest.TestCase):
         classes = analysis.ledger.to_dict(analysis.stats.packet_bytes)["classes"]
         self.assertEqual(classes["unread"]["percent"], 0.0)
         self.assertGreater(classes["inspected"]["percent"], 80.0)
+
+
+class ShapeTest(unittest.TestCase):
+    """A stream no parser reads gets its byte-level shape, and nothing claimed beyond it.
+
+    The fixture is the reassembler's own buffers from a public C2 capture, one direction each,
+    so the numbers asserted here are measured on the bytes the tool holds. Every figure carries
+    its evidence: the window the entropy was computed over is the whole buffer, and the repeated
+    block is stated with its count and offsets.
+    """
+
+    CAPTURE = os.path.join(FIXTURES, "unparsed-c2-shape.pcap")
+
+    def _shape(self):
+        folder = tempfile.mkdtemp()
+        js = os.path.join(folder, "r.json")
+        result = subprocess.run([sys.executable, "-m", "sakshi", "scan", self.CAPTURE,
+                                 "-o", os.path.join(folder, "r.html"), "--json", js],
+                                cwd=ROOT, capture_output=True, text=True, timeout=90)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        with open(js, encoding="utf-8") as fh:
+            payload = json.load(fh)
+        streams = [s for s in payload.get("streams", []) if s.get("shape")]
+        self.assertEqual(len(streams), 1, "exactly one stream has no parser")
+        return streams[0]["shape"]
+
+    def test_the_shape_says_plainly_that_nothing_was_parsed(self):
+        self.assertEqual(self._shape()["no_parser"], "no parser; byte-level shape only")
+
+    def test_the_shape_reports_measured_numbers_with_their_evidence(self):
+        shape = self._shape()
+        client, server = shape["client"], shape["server"]
+        self.assertEqual(client["bytes"], 2373)
+        self.assertEqual(client["entropy_bits_per_byte"], 7.68)
+        self.assertEqual(client["block_repeats"], 7)
+        self.assertEqual(client["block_first_offsets"][:3], [531, 617, 1063])
+        self.assertEqual(server["bytes"], 646)
+        self.assertEqual(server["entropy_bits_per_byte"], 4.86)
+        self.assertEqual(server["block_repeats"], 24)
+        self.assertEqual(server["block_first_offsets"][:3], [19, 38, 57])
+
+    def test_a_parsed_stream_carries_no_shape(self):
+        """A stream a parser read is not described as unparsed."""
+        from sakshi.analyzer import Analysis
+        analysis = Analysis(os.path.join(FIXTURES, "http-basic-auth.pcap"))
+        analysis.run()
+        self.assertFalse(any(r.get("shape") for r in analysis.stream_records))

@@ -733,6 +733,14 @@ class Analysis(object):
                     "direction": "upload" if side == "client" else "download",
                     "offset": hit["offset"], "packets": [],
                 })
+        if parsed_a + parsed_b == 0 and app in (None, "unknown"):
+            # No parser read this stream. Say what the bytes look like and say plainly that
+            # nothing was parsed: a shape is a lead, a guess dressed as a parse is a wrong one.
+            record["shape"] = {
+                "no_parser": "no parser; byte-level shape only",
+                "client": proto.shape(client_buf),
+                "server": proto.shape(server_buf),
+            }
         record["parsed_bytes"] = parsed_a + parsed_b
         record["unread_bytes"] = (client.gap_bytes + server.gap_bytes +
                                   client.cap_bytes + server.cap_bytes)
