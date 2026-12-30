@@ -32,6 +32,7 @@ every run - but the floor may not go down, and the list of guards with no case i
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import shutil
@@ -52,6 +53,7 @@ EMAIL = "samrudhdwivedula12@gmail.com"
 #   ("replace", path, old, new)   swap a string that the guard is supposed to notice
 #   ("append", path, text)        add bytes to a file the guard compares or parses
 #   ("truncate", path, nbytes)    drop the tail, the shape a killed write leaves
+#   ("write", path, text)         a file that was not there: a new test, a new fixture
 CASES = [
     dict(guard="check_page_complete",
          why="a page cut short: the last bytes of docs/index.html dropped, so the file no longer "
@@ -74,6 +76,23 @@ CASES = [
              "figure the row exists to catch",
          mutation=("replace", "README.md", "177,737 packets / 175,978,815 bytes",
                    "177,738 packets / 175,978,815 bytes")),
+    dict(guard="check_malformed_claim",
+         why="the limits section states 8 malformed inputs where the test exercises 7, so the "
+             "page claims a case nobody ran",
+         mutation=("replace", "docs/index.html", "7 malformed inputs", "8 malformed inputs")),
+    dict(guard="check_svg_claims",
+         why="a chart draws 177,999 packets where every measured file says 177,737 - a number "
+             "drawn on an image that no result file states",
+         mutation=("replace", "docs/img/sakshi-header.svg", ">177,737<", ">177,999<")),
+    dict(guard="check_palette",
+         why="the ink colour is removed from the :root palette, so every rule that reads var(--ink) "
+             "has nothing to resolve against",
+         mutation=("replace", "docs/index.html", "--ink:#1b2226;", "")),
+    dict(guard="check_test_parity",
+         why="a test file pytest collects and unittest cannot see, which is how a suite reports "
+             "green while one of its tests never runs",
+         mutation=("write", "tests/test_planted_parity.py",
+                   "def test_invisible_to_unittest():\n    assert True\n")),
 ]
 
 
@@ -103,13 +122,16 @@ def sandbox() -> str:
     gate that runs five times at one commit should pay for the copy once. A dirty worktree gets a
     throwaway copy, because a cache keyed by the commit would then be checking the wrong bytes.
     """
-    sha = head_sha() or "nohead"
-    into = os.path.join(tempfile.gettempdir(), "sakshi-guards-fail", sha)
+    # Keyed by the tree, not only by the commit: a dirty worktree is a different tree, and keying
+    # it by HEAD would either check stale bytes or rebuild on every run. The porcelain listing is
+    # what distinguishes them, so it is part of the key.
+    status = subprocess.run(["git", "-C", ROOT, "status", "--porcelain"],
+                            capture_output=True, text=True).stdout
+    key = (head_sha() or "nohead") + "-" + hashlib.sha256(status.encode()).hexdigest()[:12]
+    into = os.path.join(tempfile.gettempdir(), "sakshi-guards-fail", key)
     marker = os.path.join(into, ".sandbox-sha")
-    if not dirty() and os.path.exists(marker) and os.path.exists(into.rstrip("/") + ".base"):
-        with open(marker, encoding="utf-8") as handle:
-            if handle.read().strip() == sha:
-                return into
+    if os.path.exists(marker) and os.path.exists(into.rstrip("/") + ".base"):
+        return into
     shutil.rmtree(into, ignore_errors=True)
     os.makedirs(into, exist_ok=True)
     tar = subprocess.Popen(["tar", "-cf", "-", "--exclude=.git", "--exclude=__pycache__",
@@ -120,11 +142,11 @@ def sandbox() -> str:
     for command in (["init", "-q"],
                     ["-c", "user.name=" + AUTHOR, "-c", "user.email=" + EMAIL, "add", "-A", "-f"],
                     ["-c", "user.name=" + AUTHOR, "-c", "user.email=" + EMAIL,
-                     "commit", "--quiet", "-m", "base copy of " + sha]):
+                     "commit", "--quiet", "-m", "base copy of " + key]):
         subprocess.run(["git", "-C", into] + command, check=True, capture_output=True)
     base = subprocess.run(["git", "-C", into, "rev-parse", "HEAD"], capture_output=True,
                           text=True).stdout.strip()
-    atomic_io.write_text(marker, sha + "\n")
+    atomic_io.write_text(marker, key + "\n")
     atomic_io.write_text(into.rstrip("/") + ".base", base + "\n")
     return into
 
@@ -159,9 +181,12 @@ def mutate(repo: str, mutation) -> bool:
     """
     kind, path = mutation[0], mutation[1]
     full = os.path.join(repo, path)
-    with open(full, "rb") as handle:
-        before = handle.read()
-    mode = os.stat(full).st_mode
+    existed = os.path.exists(full)
+    before = b""
+    if existed:
+        with open(full, "rb") as handle:
+            before = handle.read()
+    mode = os.stat(full).st_mode if existed else None
     if kind == "replace":
         old, new = mutation[2], mutation[3]
         with open(full, encoding="utf-8") as handle:
@@ -174,13 +199,16 @@ def mutate(repo: str, mutation) -> bool:
         with open(full, encoding="utf-8") as handle:
             text = handle.read()
         atomic_io.write_text(full, text + mutation[2])
+    elif kind == "write":
+        atomic_io.write_text(full, mutation[2])
     elif kind == "truncate":
         with open(full, "rb") as handle:
             raw = handle.read()
         atomic_io.write_bytes(full, raw[:max(0, len(raw) - mutation[2])])
     else:
         raise SystemExit("unknown mutation %r" % (kind,))
-    os.chmod(full, mode)
+    if mode is not None:
+        os.chmod(full, mode)
     with open(full, "rb") as handle:
         return handle.read() != before
 
@@ -220,12 +248,23 @@ def run_case(repo: str, case: dict, clean: dict) -> list:
     problems = []
     reset(repo)
     if name not in clean:
-        result = run_guard(repo, name)
-        clean[name] = result.returncode
-        if result.returncode != 0:
+        # The clean pass is the same run every time at one commit, and it is half the cost of a
+        # case: cached beside the copy, keyed by the copy's base commit.
+        cache = repo.rstrip("/") + ".clean"
+        os.makedirs(cache, exist_ok=True)
+        cached = os.path.join(cache, name + ".exit")
+        if os.path.exists(cached):
+            with open(cached, encoding="utf-8") as handle:
+                clean[name] = int(handle.read().strip() or 0)
+            result = None
+        else:
+            result = run_guard(repo, name)
+            clean[name] = result.returncode
+            atomic_io.write_text(cached, "%d\n" % result.returncode)
+        if clean[name] != 0 and result is not None:
             problems.append("CLEAN REJECTED %s exits %d on an unmutated copy, so its rejection of "
                             "a fault is not evidence it saw the fault: %s"
-                            % (name, result.returncode, first_fail(result)))
+                            % (name, clean[name], first_fail(result)))
     if not mutate(repo, case["mutation"]):
         problems.append("NO CHANGE %s: the mutation left the bytes alone, so the case proves "
                         "nothing - %s" % (name, case["why"]))
