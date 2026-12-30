@@ -146,6 +146,16 @@ CASES = [
     dict(guard="check_memory_claim",
          why="the page states a peak memory the recorded measurement does not carry",
          mutation=("replace", "docs/index.html", "peaks at 122 MB", "peaks at 132 MB")),
+    dict(guard="check_refusal_instructions",
+         why="a refusal instruction names a test that no longer exists, so the sentence telling a "
+             "reader what to do has nothing behind it",
+         mutation=("replace", "tests/test_sakshi.py",
+                   "def test_with_redact_the_report_still_warns(",
+                   "def test_redact_planted_name(")),
+    dict(guard="check_input_dependence",
+         why="the console page stops accepting the visitor's own file, leaving a page that can "
+             "only replay its own samples",
+         mutation=("replace", "docs/console.html", 'type="file"', 'type="text"')),
 ]
 
 
@@ -435,6 +445,7 @@ def main(argv=None) -> int:
         return self_test()
 
     problems = []
+    proved: set = set()
     clean: dict = {}
     repo = sandbox()
     if True:
@@ -451,12 +462,13 @@ def main(argv=None) -> int:
                 found = run_case(repo, case, clean)
                 problems += found
                 if not found:
+                    proved.add(name)
                     print("ok   %s rejected: %s" % (name, case["why"]))
 
-    covered = sorted(grouped)
+    covered = sorted(proved)
     uncovered = [name for name in known if name not in grouped and name not in EXEMPT]
     exempt = [name for name in known if name in EXEMPT]
-    print("%d of %d guards have a failing case (floor %d); %d without one, %d exempt"
+    print("%d of %d guards are proved to reject a fault (floor %d); %d without a case, %d exempt"
           % (len(covered), len(known), floor(), len(uncovered), len(exempt)))
     for name in exempt:
         print("exempt %s: %s" % (name, EXEMPT[name]))
