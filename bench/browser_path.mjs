@@ -90,6 +90,14 @@ const engineBytes = resources.filter((r) => /^[a-z_]+\.py$/.test(r.name))  // en
   .reduce((a, r) => a + (r.transfer || 0), 0);
 
 const cpu = fs.readFileSync("/proc/cpuinfo", "utf8").match(/model name\s*:\s*(.+)/)[1].trim();
+// The same runs in the units a table states them in, so a row citing this file can be checked
+// against it: a reader writing "3.9 s" against a millisecond field matches nothing.
+const summary = {
+  first_visit_seconds: runs.length ? Number((runs[0].upload_to_verdict_ms / 1000).toFixed(3)) : null,
+  second_scan_seconds: runs.length > 1 ? Number((runs[runs.length - 1].upload_to_verdict_ms / 1000).toFixed(3)) : null,
+  second_scan_capture: runs.length > 1 ? runs[runs.length - 1].capture : null,
+  runtime_transfer_mb: Number((runtimeBytes / 1e6).toFixed(2)),
+};
 const record = {
   method:
     "Headless Chrome driven through puppeteer-core against the published console page, one fresh " +
@@ -103,6 +111,7 @@ const record = {
   url,
   page_load_ms: pageLoadMs,
   runtime_transfer_bytes: runtimeBytes,
+  summary,
   runtime_resource_count: resources.length,
   engine_py_transfer_bytes: engineBytes,
   runtime_resource_list: resources,

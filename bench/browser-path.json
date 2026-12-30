@@ -145,5 +145,11 @@
   "analyzer.py": 10752,
   "detect.py": 17752,
   "proto.py": 26385
+ },
+ "summary": {
+  "first_visit_seconds": 3.911,
+  "second_scan_seconds": 1.472,
+  "second_scan_capture": "2026-12-10-Macfinger-ClickFix-sends-DowntheDRAIN-infostealer.pcap",
+  "runtime_transfer_mb": 5.65
  }
 }
