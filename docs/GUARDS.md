@@ -39,3 +39,21 @@ checking that it ends with `</html>` and clears a size floor.
 
 The same rule applies to any run that rewrites a tracked page: after it, touch the file and add
 it, or the commit will not carry the change.
+
+### When touch is not enough
+
+The first fix above is `touch` and re-add. It failed on the next landing: `touch docs/index.html
+&& git add docs/index.html && git commit --amend` left the worktree blob at 95f5923 and the
+committed blob at 04b5f16, so the same two gates went red again. The stat cache survived the
+touch - the file's size was unchanged, and git decided it had nothing to re-read.
+
+What works is to make the file genuinely new to git:
+
+    cp docs/index.html /tmp/idx.real && cp /tmp/idx.real docs/index.html
+    git add docs/index.html && git commit --amend --no-edit
+
+Then `git hash-object` and `git rev-parse HEAD:<path>` agree, and
+`check_worktree_matches_index.py` reports 0 with visible edits skipped rather than 1.
+
+The rule to carry: never trust `git status` about a file a generator just rewrote at the same
+size. Compare the two hashes; if they differ, copy the file out and back before adding it.
