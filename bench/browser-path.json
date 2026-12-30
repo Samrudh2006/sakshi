@@ -1,0 +1,149 @@
+{
+ "method": "Headless Chrome driven through puppeteer-core against the published console page, one fresh browser profile per run (nothing cached) unless a capture is marked cold=false, which was scanned in the same tab right after the previous one. upload_to_verdict_ms is measured from handing the file to the page's input until the verdict strip carries text for that capture, so the first capture includes the one-time runtime fetch and boot. The page's own scan timing and the tool's parsed line are recorded beside it so the fixed cost can be read apart from the scan. Numbers are one run each, not a median: this measures the wait a visitor pays, and the machine and network below are part of the figure.",
+ "url": "https://samrudh2006.github.io/sakshi/console.html",
+ "page_load_ms": 1163,
+ "runtime_transfer_bytes": 5654283,
+ "runtime_resource_count": 18,
+ "runtime_resource_list": [
+  {
+   "name": "pyodide.js",
+   "transfer": 6260,
+   "decoded": 14761
+  },
+  {
+   "name": "favicon.svg",
+   "transfer": 531,
+   "decoded": 334
+  },
+  {
+   "name": "python_stdlib.zip",
+   "transfer": 2306644,
+   "decoded": 2341872
+  },
+  {
+   "name": "pyodide.asm.wasm",
+   "transfer": 2992022,
+   "decoded": 10088051
+  },
+  {
+   "name": "pyodide-lock.json",
+   "transfer": 21973,
+   "decoded": 106335
+  },
+  {
+   "name": "pyodide.asm.js",
+   "transfer": 241135,
+   "decoded": 1229099
+  },
+  {
+   "name": "__init__.py",
+   "transfer": 515,
+   "decoded": 215
+  },
+  {
+   "name": "__main__.py",
+   "transfer": 383,
+   "decoded": 83
+  },
+  {
+   "name": "analyzer.py",
+   "transfer": 10752,
+   "decoded": 48532
+  },
+  {
+   "name": "capture.py",
+   "transfer": 4592,
+   "decoded": 14268
+  },
+  {
+   "name": "cli.py",
+   "transfer": 5006,
+   "decoded": 15397
+  },
+  {
+   "name": "decode.py",
+   "transfer": 3568,
+   "decoded": 12519
+  },
+  {
+   "name": "detect.py",
+   "transfer": 17752,
+   "decoded": 67928
+  },
+  {
+   "name": "export.py",
+   "transfer": 1886,
+   "decoded": 3760
+  },
+  {
+   "name": "ledger.py",
+   "transfer": 2144,
+   "decoded": 5981
+  },
+  {
+   "name": "proto.py",
+   "transfer": 26385,
+   "decoded": 94743
+  },
+  {
+   "name": "report.py",
+   "transfer": 9997,
+   "decoded": 34612
+  },
+  {
+   "name": "streams.py",
+   "transfer": 2738,
+   "decoded": 8439
+  }
+ ],
+ "runs": [
+  {
+   "capture": "2026-08-10-traffic.pcap",
+   "file_bytes": 8596187,
+   "upload_to_verdict_ms": 3911,
+   "page_reported_scan_ms": 905,
+   "parse_ms": 450,
+   "verdict": "unread0.02%inspected11.30%encrypted82.19%reconciledyesfindings2+1 info",
+   "out_line": "sakshi 0.1.0 2026-08-10-traffic.pcap format pcap (microsecond) packets 10172 in 8.2 MB (8.0 MB captured) parsed in 0.45s flows 367 streams 119 dns 178 tls 80 http 14 coverage 11.30% inspected, 82.19% ",
+   "cold": true
+  },
+  {
+   "capture": "2026-11-16-Unidentified-ClickFix-pushes-NetSupport-RAT.pcap",
+   "file_bytes": 30017024,
+   "upload_to_verdict_ms": 1085,
+   "page_reported_scan_ms": 929,
+   "parse_ms": 800,
+   "verdict": "unread0.26%inspected21.91%encrypted72.31%reconciledyesfindings1+1 info",
+   "out_line": "sakshi 0.1.0 2026-11-16-Unidentified-ClickFix-pushes-NetSupport-RAT.pcap format pcap (microsecond) packets 30269 in 28.6 MB (28.2 MB captured) parsed in 0.80s flows 543 streams 188 dns 370 tls 161 htt",
+   "cold": false
+  },
+  {
+   "capture": "2026-12-10-Macfinger-ClickFix-sends-DowntheDRAIN-infostealer.pcap",
+   "file_bytes": 50495538,
+   "upload_to_verdict_ms": 1472,
+   "page_reported_scan_ms": 1310,
+   "parse_ms": 1210,
+   "verdict": "unread0.16%inspected83.50%encrypted10.16%reconciledyesfindings5+1 info",
+   "out_line": "sakshi 0.1.0 2026-12-10-Macfinger-ClickFix-sends-DowntheDRAIN-infostealer.pcap format pcap (microsecond) packets 45934 in 48.2 MB (47.5 MB captured) parsed in 1.21s flows 492 streams 162 dns 159 tls 2",
+   "cold": false
+  }
+ ],
+ "environment": {
+  "chrome": "Google Chrome 159.0.8154.58",
+  "node": "v22.24.0",
+  "cpu_model": "AMD EPYC 9654 96-Core Processor",
+  "cpu_count": 1,
+  "platform": "linux 7.3.4",
+  "network": "this measurement host's network; a visitor's fetch of runtime_transfer_bytes depends on theirs"
+ },
+ "engine_py_transfer_bytes": 85718,
+ "runtime_split": {
+  "python_stdlib.zip": 2306644,
+  "pyodide.asm.wasm": 2992022,
+  "pyodide-lock.json": 21973,
+  "pyodide.asm.js": 241135,
+  "analyzer.py": 10752,
+  "detect.py": 17752,
+  "proto.py": 26385
+ }
+}

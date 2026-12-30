@@ -66,7 +66,7 @@ footer{border-top:1px solid var(--line);padding:16px 0 40px;font-family:var(--mo
 <main class="wrap">
 <h1>Scan a capture in this tab</h1>
 <p class="lede">The same package that ships in the repository, loaded into Pyodide and run here. Drop your own <span class="mono">.pcap</span> or <span class="mono">.pcapng</span> below, or pick one of the captures carried in this page, and read the accounting for that file: how much of it was inspected, how much was unread and why, and whether every byte reconciles. The scan runs here, in this tab, on the bytes you gave it. Nothing is uploaded.</p>
-<span class="status" id="status">the engine loads when you first use it (~10 MB, then cached)</span>
+<span class="status" id="status">the engine loads when you first use it (5.6 MB over the wire, then cached)</span>
 <div class="controls">
 <select id="sample"><option value="unknown-c2">unknown-c2.pcap &middot; 146 packets, mostly unreadable headers</option><option value="http-injection">http-injection.pcap &middot; 155 packets with HTTP and a wire gap</option><option value="modbus-write">modbus-write.pcap &middot; 118 packets, a PLC written over Modbus</option><option value="s7comm-download-db1">s7comm-download-db1.pcap &middot; 93 packets, a Siemens block download</option><option value="iec104-interrogation">iec104-interrogation.pcap &middot; 105 packets, IEC 104 commands</option><option value="dnp3-select-operate">dnp3-select-operate.pcap &middot; 12 packets, DNP3 select then operate</option><option value="bacnet-array-elements">bacnet-array-elements.pcap &middot; 40 packets, two BACnet devices discovering each other</option><option value="opcua-securitypolicy-none">opcua-securitypolicy-none.pcap &middot; 90 packets, OPC UA opening a channel with no security</option><option value="smb2-ntlm-auth">smb2-ntlm-auth.pcap &middot; 27 packets, an SMB2 session with an NTLM login</option><option value="rdp-standard-security">rdp-standard-security.pcap &middot; 15 packets, RDP that never asks for TLS</option><option value="kerberos-tgs">kerberos-tgs.pcap &middot; 2 packets, a Kerberos TGS request and reply</option><option value="kerberos-kinit">kerberos-kinit.pcap &middot; 229 packets, a kinit exchange with pre-auth failures</option><option value="smb2-session-head">smb2-session-head.pcap &middot; an SMB2 session that writes a 64 KB file, carved, hashed and named</option></select>
 <button class="primary" id="run" disabled>Run the scan</button>
@@ -74,14 +74,14 @@ footer{border-top:1px solid var(--line);padding:16px 0 40px;font-family:var(--mo
 </div>
 <div class="drop" id="drop" tabindex="0" role="button" aria-label="Choose a capture file to scan in this tab">
   <b>Scan your own capture</b> &middot; drop a file here, or <span class="pick">choose one</span>. Every number below is computed from that file by the package in the repository.
-  <span class="hint" id="filehint">read in this tab, never uploaded; a 50 MB capture scans in about 6 seconds here, and anything over 60 MB is refused with the command line</span>
+  <span class="hint" id="filehint">read in this tab, never uploaded; a 48 MB capture reaches a verdict in about 1.5 seconds here once the engine has loaded, and anything over 60 MB is refused with the command line</span>
   <input type="file" id="file" accept=".pcap,.pcapng,.cap,application/vnd.tcpdump.pcap" hidden>
 </div>
 <div class="verdict" id="verdict"></div>
 <p class="lede" id="unread-note"><b>Read the unread share before the finding count.</b> Unread bytes are bytes no parser reached, so the findings are about the part of the capture that was read and say nothing about the rest. Open the same capture in Wireshark before you treat a low finding count as a clean capture.</p>
 <div class="term"><div class="bar"><span id="cmd">sakshi scan unknown-c2.pcap</span><span style="margin-left:auto" id="timing"></span></div><pre id="out">waiting for the engine...</pre></div>
 <p class="dl" id="dl"><a id="dllink" download="sakshi-report.html">download the report for this capture</a> &middot; written by the same run, one self-contained page</p>
-<div class="limits"><h3>What this page cannot do</h3><ul><li>The capture is read in the tab, so the ceiling is browser memory: the page refuses anything over 60 MB and names the command line instead, rather than failing quietly. Measured in headless Chrome on the machine named in the method line: 10 MB scanned in 1.4 s, 25 MB in 3.1 s, 50 MB in 6.0 s - linear at about 8 MB a second, so the refusal is about memory, not patience.</li><li>The runtime is fetched from a CDN the first time you run a scan, not when the page loads. Offline, the page still reads and the scan cannot start.</li></ul></div>
+<div class="limits"><h3>What this page cannot do</h3><ul><li>The capture is read in the tab, so the ceiling is browser memory: the page refuses anything over 60 MB and names the command line instead, rather than failing quietly. Measured in headless Chrome on the machine named in bench/browser-path.json: 8.2 MB scanned in 0.69 s, 28.6 MB in 0.93 s, 48.2 MB in 1.31 s - about 35 MB a second, so the refusal is about memory, not patience.</li><li>The runtime is fetched the first time you run a scan, not when the page loads: 5.6 MB across 18 files on a first visit, 85 KB of which is the engine itself and the rest the Python runtime it runs in, then cached by the browser. That fetch is the difference between the first verdict and the next one - 3.9 s for an 8.2 MB capture on a first visit, 1.5 s for a 48.2 MB capture in the same tab afterwards. Offline, the page still reads and the scan cannot start.</li></ul></div>
 </main>
 <footer><div class="wrap">sakshi &middot; the analyser above is the repository's own package, shipped beside this page</div></footer>
 <script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"></script>
@@ -118,7 +118,7 @@ footer{border-top:1px solid var(--line);padding:16px 0 40px;font-family:var(--mo
   var bootPromise = null;
   function ensureEngine(){
     if (bootPromise) return bootPromise;
-    statusEl.textContent = "loading the engine (~10 MB, first use only)...";
+    statusEl.textContent = "loading the engine (5.6 MB, first use only)...";
     statusEl.className = "status";
     bootPromise = boot();
     return bootPromise;

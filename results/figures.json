@@ -260,6 +260,45 @@
    "note": "share of the 90-packet OPC UA capture's bytes a parser read",
    "hub_name": null,
    "derivable": true
+  },
+  {
+   "name": "First scan in the browser",
+   "value": "3.9 s",
+   "file": "bench/browser-path.json",
+   "keys": [
+    "runs.0.upload_to_verdict_ms"
+   ],
+   "computed": 3911,
+   "format": "int",
+   "note": "drop to verdict on a first visit, 8.2 MB capture, headless Chrome with nothing cached: includes the one-time 5.6 MB runtime fetch, so it is not a scan time",
+   "hub_name": null,
+   "derivable": true
+  },
+  {
+   "name": "Second scan in the browser",
+   "value": "1.5 s",
+   "file": "bench/browser-path.json",
+   "keys": [
+    "runs.2.upload_to_verdict_ms"
+   ],
+   "computed": 1472,
+   "format": "int",
+   "note": "drop to verdict for a 48.2 MB capture in the same tab after the runtime is cached; 1.31 s of it is the scan itself",
+   "hub_name": null,
+   "derivable": true
+  },
+  {
+   "name": "Runtime fetched by the console page",
+   "value": "5,654,283 bytes",
+   "file": "bench/browser-path.json",
+   "keys": [
+    "runtime_transfer_bytes"
+   ],
+   "computed": 5654283,
+   "format": "int",
+   "note": "every byte the page fetched on a first visit across 18 files, compressed: 85 KB of engine source, the rest the Python runtime it runs in",
+   "hub_name": null,
+   "derivable": true
   }
  ]
 }
