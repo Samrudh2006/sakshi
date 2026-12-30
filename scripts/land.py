@@ -46,9 +46,42 @@ def run(path, extra=()):
     return result.returncode, (result.stdout or "") + (result.stderr or "")
 
 
-def git(*args, check=True):
+# The identity is set in the environment here rather than typed on a command line, so there is
+# no place left to get it wrong. Hooks are the weaker half: this environment injects
+# core.hooksPath=/dev/null through GIT_CONFIG_PARAMETERS, so a hook runs only when the commit
+# command re-enables it with a later -c. Enforcement that depends on remembering a flag is not
+# enforcement, which is why the checks below live in the command that commits - and why that
+# command passes -c core.hooksPath=.git/hooks, so an installed hook does run here.
+IDENTITY_ENV = {
+    "GIT_AUTHOR_NAME": AUTHOR, "GIT_AUTHOR_EMAIL": EMAIL,
+    "GIT_COMMITTER_NAME": AUTHOR, "GIT_COMMITTER_EMAIL": EMAIL,
+}
+
+
+def required_identity():
+    """What the identity guard requires, read from the guard itself.
+
+    Comparing this script's own constants with the identity this script sets would be a check
+    that can never fail, which is worse than no check.
+    """
+    import importlib.util
+    spec = importlib.util.spec_from_file_location(
+        "identity_guard", os.path.join(ROOT, "scripts", "check_commit_identity.py"))
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module.NAME, module.EMAIL, tuple(module.ALSO_HIS_NAMES)
+
+
+def git(*args, check=True, identity=False):
+    env = dict(os.environ, **IDENTITY_ENV) if identity else None
     return subprocess.run(["git"] + list(args), cwd=ROOT, capture_output=True, text=True,
-                          check=check)
+                          check=check, env=env)
+
+
+def identity_would_be():
+    """What git would write into the commit with this script's environment in place."""
+    result = git("var", "GIT_AUTHOR_IDENT", identity=True, check=False)
+    return (result.stdout or result.stderr).strip()
 
 
 def main():
@@ -94,13 +127,39 @@ def main():
         return 0
 
     git("add", "-A")
-    commit = git("-c", "user.name=" + AUTHOR, "-c", "user.email=" + EMAIL,
-                 "commit", "-m", args.message, check=False)
+    # Before anything is committed: the identity this commit would carry, checked against the
+    # rule the identity guard enforces. A caller's GIT_AUTHOR_* wins over .git/config, which is
+    # exactly the mistake this catches; this script's own values win over the caller's.
+    name_required, email_required, also_his = required_identity()
+    allowed_names = (name_required,) + also_his
+    who = identity_would_be()
+    if not any(n in who for n in allowed_names) or email_required not in who:
+        print("REFUSED: this commit would be authored as %r" % who)
+        print("         the identity guard requires one of %s with <%s>"
+              % (", ".join(repr(n) for n in allowed_names), email_required))
+        git("reset", "-q", check=False)
+        return 1
+    if AUTHOR not in allowed_names or EMAIL != email_required:
+        print("REFUSED: this script is about to commit as %r, which the identity guard does "
+              "not accept" % ("%s <%s>" % (AUTHOR, EMAIL)))
+        git("reset", "-q", check=False)
+        return 1
+    # -c core.hooksPath=.git/hooks re-enables the installed hook for this one command: the
+    # environment's /dev/null wins over .git/config, and a later -c wins over both.
+    commit = git("-c", "core.hooksPath=.git/hooks", "commit", "-m", args.message,
+                 identity=True, check=False)
     if commit.returncode != 0:
         print("commit failed: " + (commit.stderr or commit.stdout))
         return 1
     head = git("log", "-1", "--format=%h %an <%ae>").stdout.strip()
     print("committed " + head)
+    # read the commit back rather than trusting the flags that made it
+    written = git("log", "-1", "--format=%an <%ae>|%cn <%ce>").stdout.strip()
+    author, _, committer = written.partition("|")
+    if author != "%s <%s>" % (AUTHOR, EMAIL) or committer != "%s <%s>" % (AUTHOR, EMAIL):
+        print("STOPPED: the commit was written as author %r committer %r" % (author, committer))
+        print("         committed locally, not pushed; amend it by hand")
+        return 1
 
     post_failures = []
     for path in gate_files(args.live, post=True):
