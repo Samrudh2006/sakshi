@@ -14,6 +14,7 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 RESULTS = ROOT / "bench" / "results.json"
 PAGE = ROOT / "docs" / "index.html"
+README = ROOT / "README.md"
 
 
 def main():
@@ -54,11 +55,23 @@ def main():
     if "runs it without noticing" in page:
         print("FAIL the page claims a laptop runs it without noticing; that is not a measurement")
         return 1
-    # The README's sourced table requires numbers its named file carries literally, and
-    # these are derived (bytes to MB, kB to MB), so the memory figure lives on the page
-    # and in docs/MEASUREMENTS.md, which are generated or guarded, not in that table.
-    print("memory claim matches bench/results.json on the page: %.0f MB peak on a "
-          "%.1f MB capture" % (round(peak_mb), biggest["file_bytes"] / 1e6))
+    # The README's limits section states the ratio in words, and it is the sentence a
+    # reader uses to decide whether their own capture fits. A ratio stated in two places
+    # and checked in one drifts in the other, so both are read here against the same file.
+    readme = README.read_text(encoding="utf-8")
+    readme_claimed = re.findall(r"([0-9.]+) times the file", readme)
+    if not readme_claimed:
+        print("FAIL the README states no memory ratio; the limits section says how much "
+              "bigger than the file a capture may be")
+        return 1
+    for value in readme_claimed:
+        if abs(float(value) - ratio) > 0.05:
+            print("FAIL the README states %s times the file; the measured ratio is %.2f"
+                  % (value, ratio))
+            return 1
+    print("memory claim matches bench/results.json on the page and in the README: "
+          "%.0f MB peak on a %.1f MB capture, %.2f times the file"
+          % (round(peak_mb), biggest["file_bytes"] / 1e6, ratio))
     return 0
 
 

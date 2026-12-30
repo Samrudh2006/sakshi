@@ -44,7 +44,7 @@ flowchart LR
 | --- | --- | --- |
 | `capture.py` | reads pcap and pcapng, both endiannesses, several link types | `sakshi/capture.py` |
 | `decode.py` | decodes Ethernet, VLAN, IPv4, IPv6, TCP and UDP | `sakshi/decode.py` |
-| `proto.py` | the application parsers: DNS, TLS, HTTP and Modbus/TCP | `sakshi/proto.py` |
+| `proto.py` | the application parsers: DNS, TLS, HTTP, the cleartext logins, the industrial protocols (Modbus/TCP, S7comm, IEC 60870-5-104, DNP3, BACnet/IP, OPC UA), and SMB, RDP, Kerberos | `sakshi/proto.py` |
 | `detect.py` | turns decoded traffic into findings, each citing its packets | `sakshi/detect.py` |
 | `ledger.py` | classifies every byte of the file and sums the classes against the file size | `sakshi/ledger.py` |
 | `streams.py` | reassembles TCP streams so an application parser sees a message, not packets | `sakshi/streams.py` |
@@ -145,6 +145,13 @@ unread for the truncated-capture reason above.
 | **HTTP** | requests, hosts, user agents, status codes, Basic auth, form posts, bodies carved with SHA-256 + MD5 |
 | **Modbus/TCP** | unit id, function code, register address and value, writes separated from reads, exception responses. On the 118-packet Modbus capture in `tests/fixtures/modbus-write.pcap` this moved 6.36% of captured bytes from unread to inspected, found 6 writes to unit 10 and 14 exception responses, and the accounting still reconciles to the byte |
 | **S7comm** | TPKT, COTP and the S7 PDU: PDU type, service, Read Var and Write Var items with area, data block and address, userdata function groups, PLC control PI services. On a real 93-packet Siemens capture (a TIA Portal session that downloads a block and issues a PLC control command) it moved 36.41% of captured bytes from unread to inspected, surfaced 2 high findings, and the accounting still reconciled to the byte. A port-102 capture whose payload is another ISO-TSAP protocol keeps those bytes unread as `s7_payload_not_decoded` |
+| **IEC 60870-5-104** | APCI and ASDU, the type ids, the U-format frames, and the interrogation command with the station and point it addresses. Fixture: `tests/fixtures/iec104-interrogation.pcap` |
+| **DNP3** | link-layer CRC verified before the frame is read, transport function, and the application objects of a select and an operate. Fixtures: `tests/fixtures/dnp3-read.pcap`, `tests/fixtures/dnp3-select-operate.pcap` |
+| **BACnet/IP** | the BVLC, NPDU and APDU walk, Who-Is and I-Am, and objects by object id. Fixtures: `tests/fixtures/bacnet-array-elements.pcap`, `tests/fixtures/bacnet-ip-mstp-mix.pcap` |
+| **OPC UA** | the Hello/Ack and open-channel handshake, the endpoint security policy, and a finding when the policy is `None`. Fixture: `tests/fixtures/opcua-securitypolicy-none.pcap` |
+| **Kerberos** | the KDC exchange: principal, realm, service, the encryption types offered, and pre-authentication failures. Fixture: `tests/fixtures/kerberos-kinit.pcap` |
+| **RDP** | the X.224 negotiation, the chosen security, the account in the cookie, and a downgrade finding. Fixtures: `tests/fixtures/rdp-to-tls.pcap`, `tests/fixtures/rdp-downgrade.pcap` |
+| **SMB** | negotiation and dialects, the share and the file names, the account that authenticated, and SMB1 named where the session used it. Fixtures: `tests/fixtures/smb2-session.pcap`, `tests/fixtures/smb2-file-copy.pcap` |
 | **Cleartext logins** | FTP, SMTP (AUTH LOGIN/PLAIN), POP3, IMAP, Telnet, SNMP community strings |
 | **Behaviour** | beaconing with interval mean/stdev/CV, port scans, host sweeps |
 | **Files** | executables and archives identified by magic bytes, hashed, tied to the stream they came from |
@@ -157,14 +164,31 @@ Transport: TCP with stream reassembly and gap tracking, UDP, ICMP/ICMPv6.
 
 ## What this does not claim
 
-- **IEC 104, BACnet and OPC UA are not parsed.** Modbus/TCP and S7comm are read (function code, unit, register, value; PDU service, area, data block, address). The rest of the industrial protocols land in the unread column with a reason, which is what this tool does with anything it cannot read rather than pretending the capture was clean. SO-CRATES reaches them through tshark, and that is a fair reason to prefer it for an OPC UA capture.
-- **QUIC is not parsed.** Initial packets are counted as encrypted, named, and not inspected.
-- **No SMB2 or RDP metadata.** Negotiation and auth attempts in those protocols are not read yet.
-- **TLS stays opaque.** pcapng decryption-secrets blocks are not read, so a supplied key does not
-  make TLS readable.
-- **No streaming mode beyond one file.** A capture larger than memory is not handled yet. Two captures can be compared with `sakshi diff before.pcap after.pcap`, which reports findings that appeared, findings that went, and the change in byte coverage; it does not align packets or reassemble a conversation across the two files.
-- **Findings are heuristics with their evidence attached, never verdicts.** Every threshold and
-  weight is written down in [`docs/METHOD.md`](docs/METHOD.md).
+Seven limits, stated so a reader could argue with them. Each one names the test or guard that
+makes it true, and `scripts/check_limits_backed.py` fails if a named test stops existing.
+
+- **QUIC is named, never inspected.** A QUIC initial packet is counted as encrypted and named, because a reader with no key cannot see inside it. It is not parsed, and nothing in its payload is surfaced.
+- **TLS payload stays opaque.** A pcapng decryption-secrets block is counted, named in the errors and then left alone: a supplied key does not make TLS readable.
+- **SMB is read for the session, not for file contents.** Negotiation, dialects, the share and the file names, and the account that authenticated are read; a file transferred over SMB is not carved out of the stream.
+- **RDP is read up to the security handshake.** The negotiation, the chosen security, the cookie account and a downgrade are read. Session graphics and keystrokes are not decoded, so what a user did inside the session is not in the report.
+- **A payload a parser cannot frame stays unread, with a reason.** When bytes do not fit a protocol's own structure the parser refuses them and the ledger records why (`iec104_not_framed`, `dnp3_not_framed`, `opcua_not_framed`, `smb_not_framed`, `rdp_not_framed`, `kerberos_not_framed`, `s7_payload_not_decoded`, `bacnet_not_decoded`) instead of counting them as inspected.
+- **No streaming mode beyond one file.** A capture larger than memory is not handled yet, and peak memory is about 2.5 times the file. Two captures can be compared with `sakshi diff before.pcap after.pcap`, which reports findings that appeared, findings that went, and the change in byte coverage; it does not align packets or reassemble a conversation across the two files.
+- **Findings are heuristics with their evidence attached, never verdicts.** Every threshold and weight is written down in [`docs/METHOD.md`](docs/METHOD.md).
+
+**How each of these is checked.** One row per limit, same order. A limit nobody tests is a
+sentence, so each row names the narrowest thing that would go red if the sentence stopped being
+true; a row that says `untested` states what a test would have to do, and the count is held by
+`MAX_UNTESTED` in `scripts/check_limits_backed.py`.
+
+| Limit | Held by |
+| --- | --- |
+| QUIC is named, never inspected | `test_a_quic_initial_is_encrypted_not_unread`, `test_a_long_header_with_an_unknown_version_is_not_quic` |
+| TLS payload stays opaque | `test_a_decryption_secrets_block_reconciles_and_is_named`, `test_tls_parser_rejects_non_tls` |
+| SMB is read for the session, not for file contents | `test_an_smb_capture_names_the_session_and_carves_no_file`, `test_the_carver_still_works_elsewhere` |
+| RDP is read up to the security handshake | untested - a test that fails if the graphics or keystrokes after the handshake are counted as inspected |
+| A payload a parser cannot frame stays unread, with a reason | `test_the_parser_refuses_what_is_not_modbus`, `test_the_parser_refuses_what_is_not_s7`, `test_it_refuses_what_is_not_iec104`, `test_it_refuses_what_is_not_dnp3`, `test_a_datagram_that_is_not_bacnet_is_refused`, `test_it_refuses_what_is_not_opcua`, `test_a_frame_that_is_not_s7_is_named_unread` |
+| No streaming mode beyond one file | `scripts/check_memory_claim.py`, `test_the_diff_payload_has_no_packet_alignment` |
+| Findings are heuristics with their evidence attached, never verdicts | untested - a guard that reads a threshold out of `docs/METHOD.md` and fails when the constant in `sakshi/detect.py` disagrees |
 
 ## Use it in a pipeline
 
