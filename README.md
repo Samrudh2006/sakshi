@@ -185,7 +185,7 @@ true; a row that says `untested` states what a test would have to do, and the co
 | QUIC is named, never inspected | `test_a_quic_initial_is_encrypted_not_unread`, `test_a_long_header_with_an_unknown_version_is_not_quic` |
 | TLS payload stays opaque | `test_a_decryption_secrets_block_reconciles_and_is_named`, `test_tls_parser_rejects_non_tls` |
 | SMB is read for the session, not for file contents | `test_an_smb_capture_names_the_session_and_carves_no_file`, `test_the_carver_still_works_elsewhere` |
-| RDP is read up to the security handshake | untested - a test that fails if the graphics or keystrokes after the handshake are counted as inspected |
+| RDP is read up to the security handshake | `test_the_session_after_a_standard_security_handshake_is_unread_with_a_reason`, `test_a_tls_session_is_counted_as_encrypted_not_unread` |
 | A payload a parser cannot frame stays unread, with a reason | `test_the_parser_refuses_what_is_not_modbus`, `test_the_parser_refuses_what_is_not_s7`, `test_it_refuses_what_is_not_iec104`, `test_it_refuses_what_is_not_dnp3`, `test_a_datagram_that_is_not_bacnet_is_refused`, `test_it_refuses_what_is_not_opcua`, `test_a_frame_that_is_not_s7_is_named_unread` |
 | No streaming mode beyond one file | `scripts/check_memory_claim.py`, `test_the_diff_payload_has_no_packet_alignment` |
 | Findings are heuristics with their evidence attached, never verdicts | `scripts/check_method_thresholds.py` |

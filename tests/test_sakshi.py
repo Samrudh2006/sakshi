@@ -680,6 +680,31 @@ class TestRdp(unittest.TestCase):
         self.assertIn(["standard RDP security"], protocols)
         self.assertTrue(any(e.get("negotiation") == "connection failure" for e in analysis.rdp))
 
+    def test_the_session_after_a_standard_security_handshake_is_unread_with_a_reason(self):
+        """The other half of the README limit: RDP is read up to the security handshake.
+
+        When TLS is not negotiated there is no encryption to hide behind, so the session has to
+        land somewhere honest. It must not be inspected - nothing in it was decoded - and it must
+        not be silently dropped either, so the bytes carry the reason they were not read and no
+        record is made from them. The positive control is the handshake beside it: the parser did
+        read the connection exchange, so "unread" here is a decision about the session, not a
+        parser that failed at the first frame.
+        """
+        analysis = Analysis(self.DOWNGRADE).run()
+        rdp = analysis.ledger.by_proto.get("rdp", {})
+        self.assertGreater(rdp.get("unread", 0), 0,
+                           "the session after a standard-security handshake must not be inspected")
+        self.assertEqual(rdp.get("encrypted", 0), 0,
+                         "standard RDP security is not encrypted, so nothing here is encrypted")
+        self.assertIn("rdp_not_framed", analysis.ledger.reasons,
+                      "the unread session must carry the reason it was not read")
+        # nothing after the handshake became a record: every entry is a connection message
+        handshake = {"connection request", "connection confirm", "disconnect request"}
+        recorded = {e["x224"] for e in analysis.rdp}
+        self.assertTrue(recorded, "positive control: the connection exchange was read")
+        self.assertLessEqual(recorded, handshake,
+                             "only the handshake may be recorded, found %s" % (recorded - handshake))
+
     def test_a_tls_session_is_counted_as_encrypted_not_unread(self):
         analysis = Analysis(self.TLS).run()
         classes = analysis.ledger.to_dict(analysis.stats.packet_bytes)["classes"]

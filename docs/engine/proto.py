@@ -1908,6 +1908,12 @@ def parse_rdp(data):
         if length < 7 or pos + length > len(data):
             break
         frame = data[pos:pos + length]
+        if frame[5] not in (0xE0, 0xD0, 0x80):
+            # A data PDU is the session proper, not the connection exchange. RDP is read up
+            # to the security handshake, so the walk stops here: the bytes stay unread with a
+            # reason instead of being framed as a message that carries nothing, and no record
+            # is made from traffic nobody decoded.
+            break
         message = {
             "tpkt_length": length,
             "x224_type": frame[5],

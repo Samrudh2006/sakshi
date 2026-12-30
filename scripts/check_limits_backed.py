@@ -35,8 +35,8 @@ MARKER = "**How each of these is checked.**"
 # Limits that have no test yet. Lowered by a commit as each test lands, never raised
 # without a commit that says why. Printed on every run: a count that is printed and
 # never enforced is the decoration this guard exists to remove.
-MAX_UNTESTED = 1  # adoption 2026-12-30: RDP after the handshake. The METHOD.md thresholds
-# were the second, and they left when scripts/check_method_thresholds.py landed.
+MAX_UNTESTED = 0  # adoption 2026-12-30. It went 2 -> 1 when check_method_thresholds.py
+# landed, and 1 -> 0 when the RDP test landed. Raise it only with a commit that says why.
 
 BULLET = re.compile(r"^- (.+)$", re.M)
 ROW = re.compile(r"^\| ([^|]+) \| ([^|]+) \|$", re.M)
