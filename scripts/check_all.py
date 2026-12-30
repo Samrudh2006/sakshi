@@ -8,6 +8,8 @@ tomorrow is picked up without touching this file.
     python3 scripts/check_all.py            # run everything, exit non-zero on drift
     python3 scripts/check_all.py --shard 3/4  # the third quarter of the guards, for a capped job
     python3 scripts/check_all.py --self-test  # prove each guard fails on a broken number
+    python3 scripts/check_all.py --profile ci # the guards a build can run, exclusions named
+    python3 scripts/check_all.py --profile ci --list  # the plan, without running anything
 
 --shard splits the guard list, it does not weaken it: the shards are computed in one place and
 asserted to cover every guard exactly once before anything runs, the guard floor is still checked
@@ -84,6 +86,47 @@ def _floor() -> int:
         return 1
 
 
+CONFIG_PATH = CONFIG
+
+
+def _config() -> dict:
+    try:
+        with open(CONFIG_PATH, encoding="utf-8") as fh:
+            return json.load(fh)
+    except (OSError, ValueError):
+        return {}
+
+
+def ci_exclusions() -> dict:
+    """Guards the build cannot run, each with the reason and the route that runs it instead.
+
+    A guard that is simply absent from CI is invisible: the build is green and a third of
+    the suite was never invoked. So an exclusion has to be written down, print by name, and
+    name where it does run - nightly, post-deploy, or a fetched dependency - or it fails the
+    profile. An exclusion that names a guard which no longer exists fails too, because a
+    stale waiver is how a gap becomes permanent.
+    """
+    return _config().get("ci_exclusions") or {}
+
+
+def check_exclusions(excluded: dict, enumerated: list) -> None:
+    """Refuse a list that names nothing, or names a guard without a reason and a route."""
+    known = {os.path.relpath(path, ROOT) for path, _ in enumerated}
+    unknown = sorted(set(excluded) - known)
+    if unknown:
+        raise SystemExit("check_all: ci_exclusions names %d guard(s) this repository does not "
+                         "have: %s. A waiver for a guard that no longer exists hides the gap it "
+                         "was written for." % (len(unknown), ", ".join(unknown)))
+    thin = sorted(name for name, entry in excluded.items()
+                  if not isinstance(entry, dict)
+                  or not str(entry.get("reason") or "").strip()
+                  or not str(entry.get("route") or "").strip())
+    if thin:
+        raise SystemExit("check_all: %d exclusion(s) give no reason and route: %s. Say why the "
+                         "build cannot run it and what runs it instead."
+                         % (len(thin), ", ".join(thin)))
+
+
 def _tree_state() -> str:
     try:
         return subprocess.run(["git", "status", "--porcelain"], cwd=ROOT,
@@ -138,11 +181,23 @@ def parse_shard(text: str) -> tuple:
     return index, count
 
 
-def run_all(verbose: bool = True, shard=None) -> int:
+def run_all(verbose: bool = True, shard=None, profile=None) -> int:
     failures = 0
     guards_run = 0
     before = _tree_state()
     enumerated = guards()
+    excluded = {}
+    if profile == "ci":
+        excluded = ci_exclusions()
+        check_exclusions(excluded, enumerated)
+        print("ci profile: %d guard(s) enumerated, %d excluded for the build"
+              % (len(enumerated), len(excluded)))
+        for name in sorted(excluded):
+            entry = excluded[name]
+            print("excluded %s  route=%s: %s"
+                  % (name, entry.get("route"), entry.get("reason")))
+        enumerated = [(p, e) for p, e in enumerated
+                      if os.path.relpath(p, ROOT) not in excluded]
     if shard is None:
         selected = enumerated
     else:
@@ -192,7 +247,9 @@ def run_all(verbose: bool = True, shard=None) -> int:
             print("FAIL %d guards ran, and this repository is expected to have at least %d: "
                   "a guard was removed or stopped running"
                   % (guards_run, GUARD_FLOOR), file=sys.stderr)
-        print("ok   %d guards ran (floor %d)" % (guards_run, GUARD_FLOOR))
+        print("ok   %d guards ran (floor %d)%s"
+              % (guards_run, GUARD_FLOOR,
+                 ", %d excluded by the ci profile" % len(excluded) if excluded else ""))
     else:
         # The floor is a fact about the repository, not about this slice, so it is read
         # from the enumeration rather than from what ran here. A shard that ran three
@@ -330,13 +387,34 @@ def main(argv=None) -> int:
     parser.add_argument("--self-test", action="store_true",
                         help="prove every page guard fails when a number is broken")
     parser.add_argument("--quiet", action="store_true")
+    parser.add_argument("--profile", choices=("all", "ci"), default="all",
+                        help="all: every guard (the default). ci: the guards a build can run, "
+                             "with the exclusions named, counted, and required to exist")
+    parser.add_argument("--list", action="store_true",
+                        help="print what the run would do and exit, running no guard")
+    parser.add_argument("--config", metavar="PATH", default=None,
+                        help="read check_all.json from PATH instead of the committed one")
     parser.add_argument("--shard", metavar="K/N",
                         help="run only the Kth of N slices of the guard list; 1/1 is the full gate")
     args = parser.parse_args(argv)
+    global CONFIG_PATH
+    if args.config:
+        CONFIG_PATH = args.config
+    if args.list:
+        enumerated = guards()
+        excluded = ci_exclusions() if args.profile == "ci" else {}
+        check_exclusions(excluded, enumerated) if args.profile == "ci" else None
+        for path, _ in enumerated:
+            name = os.path.relpath(path, ROOT)
+            print(("excluded %s" % name) if name in excluded else ("would run %s" % name))
+        print("%d enumerated, %d would run, %d excluded"
+              % (len(enumerated), len(enumerated) - len(excluded), len(excluded)))
+        return 0
     if args.self_test:
         return self_test()
     shard = parse_shard(args.shard) if args.shard else None
-    return run_all(verbose=not args.quiet, shard=shard)
+    return run_all(verbose=not args.quiet, shard=shard,
+                   profile=None if args.profile == "all" else args.profile)
 
 
 if __name__ == "__main__":

@@ -1,6 +1,15 @@
 {
  "self_test_floor": 8,
  "note": "the number of broken figures the self-test proves today; raising it is welcome, lowering it is a red build",
- "ci_parity_note": "No declarations today: every check CI runs is already run by the runner, and this block exists so the next check added cannot be invisible. An entry here means a check CI runs that this runner cannot, and it has to carry the reason.",
- "ci_parity_exceptions": {}
+ "ci_parity_note": "One declaration: check_all, because the build invokes the runner itself. Any other entry here means a check CI runs that this runner cannot, and it has to carry the reason.",
+ "ci_parity_exceptions": {
+  "check_all": "the runner itself. ci.yml now runs scripts/check_all.py --profile ci, so the build invokes the runner rather than a list of guards; the runner cannot count itself among the guards it runs, and the ci profile's exclusion list is the account of what it does run."
+ },
+ "ci_exclusions": {
+  "bench/check_results.py": {
+   "reason": "needs a freshly measured results file (--fresh) that only exists after the corpus is fetched from its publishers; the build has no captures to measure",
+   "route": "nightly corpus regression (.github/workflows/nightly.yml fetches the captures, re-measures and runs this guard with --fresh)"
+  }
+ },
+ "ci_profile_note": "--profile ci runs every enumerated guard except the ones named here. Each entry must give a reason and a route, and an entry naming a guard that does not exist fails the profile, because a waiver that outlives its guard is how a gap becomes permanent."
 }

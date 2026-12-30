@@ -140,6 +140,25 @@ def classify(ci: dict, local: set, declared: dict, seen: dict) -> dict:
             "unproven": unproven, "unaccounted": unaccounted}
 
 
+def runner_profile_in_build() -> list:
+    """The workflows that invoke the runner itself with the ci profile.
+
+    The other direction of this guard - CI running something local does not - was covered
+    while the build ran fifteen guards by name and the runner enumerated thirty-nine. The
+    hole that left was that a build could stop invoking the runner altogether and still be
+    green, because nothing required the invocation to exist. So the invocation is required
+    here: a workflow that runs scripts/check_all.py --profile ci is the only thing that makes
+    the profile the build's gate rather than a command in a README.
+    """
+    found = []
+    for path in sorted(glob.glob(os.path.join(ROOT, ".github", "workflows", "*.y*ml"))):
+        with open(path, encoding="utf-8") as fh:
+            text = fh.read()
+        if "check_all.py" in text and "--profile ci" in text:
+            found.append(os.path.basename(path))
+    return found
+
+
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--json", action="store_true")
@@ -151,6 +170,7 @@ def main(argv=None) -> int:
     seen = mentions()
     states = classify(ci, local, declared, seen)
 
+    runner = runner_profile_in_build()
     stale = sorted(name for name in declared
                    if name in local or name in states["covered_by_guard"]
                    or name in states["covered_by_test"])
@@ -166,6 +186,7 @@ def main(argv=None) -> int:
         "unaccounted": states["unaccounted"],
         "stale_declarations": stale,
         "declarations_without_a_reason": thin,
+        "runner_profile_in_build": runner,
     }
     if args.json:
         print(json.dumps(report, indent=1))
@@ -188,10 +209,15 @@ def main(argv=None) -> int:
         for name in stale:
             print("STALE %s  is declared as unable to run locally, but something local runs it now"
                   % name, file=sys.stderr)
+        if not runner:
+            print("NO RUNNER IN THE BUILD  no workflow runs scripts/check_all.py --profile ci, "
+                  "so the guards this repository has are not the guards its build runs",
+                  file=sys.stderr)
         for name in thin:
             print("THIN %s  is declared without a reason; a declaration that does not say what "
                   "is missing is the same as none" % name, file=sys.stderr)
-    return 1 if (states["unaccounted"] or states["unproven"] or stale or thin) else 0
+    return 1 if (states["unaccounted"] or states["unproven"] or stale or thin
+                 or not runner) else 0
 
 
 if __name__ == "__main__":

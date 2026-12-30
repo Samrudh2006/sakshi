@@ -116,32 +116,14 @@ jobs:
         run: |
           git config user.name "Venkata Satya Samrudh Dwivedula"
           git config user.email "samrudhdwivedula12@gmail.com"
-      - name: identity and citation guards
-        run: |
-          python scripts/check_commit_identity.py
-          python scripts/check_cited_sources.py
-          python scripts/check_assets.py
-      - name: a file git calls clean is the file git holds
-        run: python scripts/check_worktree_matches_index.py
-      - name: both test runners must collect the same tests
-        run: |
-          python -m pip install pytest
-          python scripts/check_test_parity.py
-      - name: the numbers on the page match the committed results
-        run: python scripts/check_page.py
-      - name: the page GitHub Pages serves is this checkout
-        run: python scripts/check_live.py
-      - name: every drawing on the page renders at a readable size
-        run: |
-          python3 scripts/check_rendered_sizes.py
-          python3 scripts/check_protocol_table.py
-          python3 scripts/check_protocol_claims.py
-          python3 scripts/check_console_samples.py
-      - name: the measurements document still matches its generator
-        run: python3 bench/render_measurements.py --check
-      - name: every published figure still matches the file that owns it
-        run: python3 scripts/render_figures.py --check
-      - name: the README's numbers, the SVG's numbers, and the staged blobs
-        run: |
-          python3 scripts/check_readme_row_numbers.py --repo .
-          python3 scripts/check_svg_claims.py --repo .
+      - name: pytest, so the parity guard has both runners to compare
+        run: python -m pip install pytest
+      - name: every guard this repository has, except the ones a build cannot run
+        # One command, enumerated from the repository rather than listed here: a guard added
+        # tomorrow runs on the next push without anyone remembering this file. Before this
+        # step existed this job invoked 15 of 39 guards by name and the other 24 ran only
+        # where a person typed the runner, so a green build covered about a third of the
+        # suite. The guards a build cannot run are named in scripts/check_all.json with the
+        # reason and the route that runs them instead; the run prints each by name, counts
+        # them in its verdict, and fails if an exclusion names a guard that does not exist.
+        run: python scripts/check_all.py --profile ci
