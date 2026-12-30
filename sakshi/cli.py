@@ -57,13 +57,17 @@ def scan(args):
         print("  reconciled  %s" % ("yes, every byte" if ok else
                                     "NO: %d file bytes and %d packet bytes unaccounted"
                                     % (delta, stats.packet_bytes - analysis.ledger.classified)))
-        if stats.errors or stats.trailing_bytes:
+        empty_file = stats.packets == 0 and not stats.errors
+        if stats.errors or stats.trailing_bytes or empty_file:
             # A capture that ends inside a packet record reconciles - the tail is counted as
             # trailing bytes - so "every byte" is true and still misleading: the file was cut
             # off, and what is missing never reached the ledger. Say so on the console, which
             # is the surface most readers see.
             print("")
             print("  notes")
+            if empty_file:
+                print("    %-8s this file holds no packet records, so there is nothing to read"
+                      % "note")
             for offset, reason, lost in stats.errors:
                 print("    %-8s offset %-10d %s" % ("note", offset, reason))
             if stats.trailing_bytes:

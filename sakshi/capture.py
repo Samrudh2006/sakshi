@@ -140,6 +140,13 @@ def _read_pcap(fh, stats):
             stats.trailing_bytes += len(raw) + len(fh.read())
             stats.note_error(offset, "record header claims %d bytes; the rest of the file is unread" % caplen, 0)
             break
+        if snaplen and caplen > snaplen and not any(
+                "snap length" in e[1] for e in stats.errors):
+            # Contradictory metadata: the file says it stores at most snaplen bytes per packet
+            # and this record claims more. The bytes are still read, but the capture is not
+            # self-consistent and a reader should know before trusting its lengths.
+            stats.note_error(offset, "record claims %d captured bytes but the file's snap "
+                                     "length is %d" % (caplen, snaplen), 0)
         data = fh.read(caplen)
         if len(data) < caplen:
             stats.trailing_bytes += len(raw) + len(data)

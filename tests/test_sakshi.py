@@ -185,6 +185,38 @@ class TestCli(unittest.TestCase):
             code = cli_main(["scan", MIXED, "-o", html, "--fail-on", "high", "-q"])
             self.assertEqual(code, 0)
 
+    def test_a_file_with_no_packet_records_says_so(self):
+        """A global header and nothing else reconciles perfectly and tells a reader nothing."""
+        import struct as _struct
+        import subprocess as _sp
+        path = os.path.join(tempfile.mkdtemp(), "headeronly.pcap")
+        with open(path, "wb") as fh:
+            fh.write(_struct.pack("<IHHiIII", 0xA1B2C3D4, 2, 4, 0, 0, 65535, 1))
+        out = _sp.run([sys.executable, "-m", "sakshi", "scan", path, "-o", os.devnull],
+                      capture_output=True, text=True, cwd=ROOT).stdout
+        self.assertIn("holds no packet records", out, out[-300:])
+
+    def test_a_record_longer_than_the_snap_length_is_noted(self):
+        """Contradictory metadata: the file says at most 20 bytes a packet, the record claims 100."""
+        import struct as _struct
+        import subprocess as _sp
+        path = os.path.join(tempfile.mkdtemp(), "over-snaplen.pcap")
+        with open(path, "wb") as fh:
+            fh.write(_struct.pack("<IHHiIII", 0xA1B2C3D4, 2, 4, 0, 0, 20, 1))
+            fh.write(_struct.pack("<IIII", 1, 0, 100, 100) + b"\x00" * 100)
+        out = _sp.run([sys.executable, "-m", "sakshi", "scan", path, "-o", os.devnull],
+                      capture_output=True, text=True, cwd=ROOT).stdout
+        self.assertIn("snap length is 20", out, out[-300:])
+
+    def test_a_well_formed_capture_carries_neither_note(self):
+        """The positive control for both notes above."""
+        import subprocess as _sp
+        out = _sp.run([sys.executable, "-m", "sakshi", "scan",
+                       os.path.join(FIXTURES, "modbus-write.pcap"), "-o", os.devnull],
+                      capture_output=True, text=True, cwd=ROOT).stdout
+        self.assertNotIn("holds no packet records", out)
+        self.assertNotIn("snap length is", out)
+
     def test_a_truncated_capture_says_it_was_truncated(self):
         """A file that ends inside a packet record reconciles - the tail is trailing bytes - so
         "reconciled, every byte" is true and misleading at once. The console has to say the file
