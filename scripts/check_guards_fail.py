@@ -164,6 +164,14 @@ CASES = [
          why="the protocol table on the page no longer matches what the renderer produces from a "
              "scan of the fixtures",
          mutation=("replace", "docs/index.html", "<td>Modbus/TCP</td>", "<td>Modbus-TCP</td>")),
+    dict(guard="render_figures",
+         why="a published figure states a value its source file does not carry, so the record and "
+             "the measurement disagree",
+         mutation=("replace", "results/figures.json", '"value": "177,737"', '"value": "177,738"')),
+    dict(guard="render_protocol_table",
+         why="the protocol table on the page no longer matches what the renderer produces from a "
+             "scan of the fixtures",
+         mutation=("replace", "docs/index.html", "<td>Modbus/TCP</td>", "<td>Modbus-TCP</td>")),
 ]
 
 
@@ -313,8 +321,8 @@ def run_guard(repo: str, name: str, timeout: int = 300) -> subprocess.CompletedP
             break
     if not inside:
         raise SystemExit("no such guard: %s" % name)
-    return subprocess.run([sys.executable, inside], cwd=repo, capture_output=True, text=True,
-                          timeout=timeout)
+    return subprocess.run([sys.executable, inside] + guard_args(name), cwd=repo,
+                          capture_output=True, text=True, timeout=timeout)
 
 
 def first_fail(result: subprocess.CompletedProcess) -> str:
@@ -391,6 +399,18 @@ def cases_by_guard() -> dict:
 
 def enumerated() -> list:
     return sorted(os.path.splitext(os.path.basename(p))[0] for p, _ in check_all.guards())
+
+
+def guard_args(name: str) -> list:
+    """The arguments the runner uses for this guard.
+
+    A renderer run without --check writes the artefact instead of verifying it, so a case that
+    ignored the runner's arguments would test a writer and call the guard proved.
+    """
+    for path, extra in check_all.guards():
+        if os.path.splitext(os.path.basename(path))[0] == name:
+            return list(extra)
+    return []
 
 
 def floor() -> int:
@@ -480,7 +500,7 @@ def main(argv=None) -> int:
           % (len(covered), len(known), floor(), len(uncovered), len(exempt)))
     for name in exempt:
         print("exempt %s: %s" % (name, EXEMPT[name]))
-    if len(covered) < floor():
+    if not args.guard and len(covered) < floor():
         problems.append("RATCHET %d guards have a case, below the floor of %d: a case was removed"
                         % (len(covered), floor()))
     if problems:
