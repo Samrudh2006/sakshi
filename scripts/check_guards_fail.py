@@ -143,6 +143,9 @@ CASES = [
          why="the page states 177,738 packets where bench/results.json totals 177,737 - the drift "
              "between the hand-written page and the machine-written result",
          mutation=("replace", "docs/index.html", "<b>177,737</b>", "<b>177,738</b>")),
+    dict(guard="check_memory_claim",
+         why="the page states a peak memory the recorded measurement does not carry",
+         mutation=("replace", "docs/index.html", "peaks at 122 MB", "peaks at 132 MB")),
 ]
 
 
