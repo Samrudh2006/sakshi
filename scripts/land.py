@@ -137,14 +137,17 @@ def take_lock():
         except (OSError, ValueError):
             holder = None
         alive = False
-        if holder:
+        if holder and os.name == "posix":
+            # Only on POSIX. os.kill(pid, 0) is not a probe on Windows: it terminates the process,
+            # so a lock check there would be a way to kill an unrelated pid. On Windows the age
+            # check below is the only signal, and it is enough.
             try:
                 os.kill(holder, 0)
                 alive = True
             except OSError:
                 alive = False
-            # A killed process that its parent has not reaped is a zombie, and a signal to a
-            # zombie succeeds. Reading its state is the only way to tell "running" from "gone".
+            # A killed process its parent has not reaped is a zombie, and a signal to a zombie
+            # succeeds. Its state is the only way to tell "running" from "gone".
             try:
                 with open("/proc/%d/stat" % holder, encoding="utf-8") as fh:
                     state = fh.read().rsplit(")", 1)[1].split()[0]

@@ -77,6 +77,7 @@ class ProgressRecordTests(unittest.TestCase):
         land.drop_lock()
         self.assertTrue(land.take_lock(), "the lock must be usable again once it is dropped")
 
+    @unittest.skipUnless(os.name == "posix", "the pid probe is POSIX-only by design")
     def test_a_lock_left_by_a_killed_run_is_taken_over(self):
         self.assertTrue(land.take_lock())
         land.drop_lock()
@@ -86,12 +87,14 @@ class ProgressRecordTests(unittest.TestCase):
         os.utime(self.lock, (old, old))
         self.assertTrue(land.take_lock(), "a stale lock must not block every later land")
 
+    @unittest.skipUnless(os.name == "posix", "the pid probe is POSIX-only by design")
     def test_a_lock_held_by_a_living_process_blocks(self):
         with open(self.lock, "w", encoding="utf-8") as fh:
             fh.write(str(os.getpid()))
         self.assertFalse(land.take_lock(), "a lock held by a process that is running must block")
         land.drop_lock()
 
+    @unittest.skipUnless(os.name == "posix", "the pid probe is POSIX-only by design")
     def test_a_lock_whose_process_is_gone_does_not_block(self):
         with open(self.lock, "w", encoding="utf-8") as fh:
             fh.write("99999")
