@@ -188,6 +188,23 @@ def gate_files(live, post=False):
                   and (os.path.basename(f) in POST_COMMIT) == post)
 
 
+# Gates whose cost grows with the number of cases they prove. Each shard is recorded as its own
+# gate against the same tree, so a landing still asserts everything it asserted before: the parts
+# add up because land refuses to commit until every shard of the same tree is in the record. A
+# missing shard is a gate that has not run, and the commit does not happen.
+SHARDED = {"check_guards_fail.py": 4}
+
+
+def gates_for(path):
+    """(name, command) for one guard, sharded when it advertises --shard."""
+    name = os.path.relpath(path, ROOT)
+    shards = SHARDED.get(os.path.basename(path), 1)
+    if shards == 1:
+        return [(name, [path])]
+    return [("%s#%d/%d" % (name, index, shards), [path, "--shard", "%d/%d" % (index, shards)])
+            for index in range(1, shards + 1)]
+
+
 def run(path, extra=()):
     result = subprocess.run([sys.executable, path] + list(extra), cwd=ROOT,
                             capture_output=True, text=True)
@@ -311,7 +328,8 @@ def main():
     done = list(record["done"]) if record else []
     failures = []
     gates = [("tests", [os.path.join(ROOT, "scripts", "check_test_parity.py")])]
-    gates += [(os.path.relpath(p, ROOT), [p]) for p in gate_files(args.live)]
+    for path in gate_files(args.live):
+        gates += gates_for(path)
     if done:
         print("resuming: %d of %d gate(s) already passed against tree %s"
               % (len(done), len(gates), tree[:12]))
@@ -328,7 +346,7 @@ def main():
             print("Run the same command again to continue from here (exit %d)." % EXIT_AGAIN)
             drop_lock()
             return EXIT_AGAIN
-        code, output = run(command[0])
+        code, output = run(command[0], command[1:])
         if code != 0 and "the following arguments are required" in output:
             # a gate that needs a run directory or a fixture cannot be called blind;
             # say so rather than counting it as a pass (check_all does the same)
