@@ -139,6 +139,10 @@ CASES = [
          mutation=("replace", "tests/test_sakshi.py",
                    "def test_the_parser_refuses_what_is_not_modbus(self):",
                    "def test_the_parser_refuses_what_is_not_modbus_planted(self):")),
+    dict(guard="check_page",
+         why="the page states 177,738 packets where bench/results.json totals 177,737 - the drift "
+             "between the hand-written page and the machine-written result",
+         mutation=("replace", "docs/index.html", "<b>177,737</b>", "<b>177,738</b>")),
 ]
 
 
