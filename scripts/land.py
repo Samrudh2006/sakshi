@@ -106,10 +106,13 @@ def load_progress(tree, message):
     return record
 
 
-def save_progress(tree, message, done):
+def save_progress(tree, message, done, commit=None):
+    record = {"tree": tree, "message": message_key(message), "done": done,
+              "saved_at": int(time.time())}
+    if commit:
+        record["commit"] = commit
     with open(PROGRESS, "w", encoding="utf-8") as fh:
-        json.dump({"tree": tree, "message": message_key(message), "done": done,
-                   "saved_at": int(time.time())}, fh)
+        json.dump(record, fh)
 
 
 def clear_progress():
@@ -140,6 +143,15 @@ def take_lock():
                 alive = True
             except OSError:
                 alive = False
+            # A killed process that its parent has not reaped is a zombie, and a signal to a
+            # zombie succeeds. Reading its state is the only way to tell "running" from "gone".
+            try:
+                with open("/proc/%d/stat" % holder, encoding="utf-8") as fh:
+                    state = fh.read().rsplit(")", 1)[1].split()[0]
+                if state == "Z":
+                    alive = False
+            except (OSError, IndexError):
+                pass
         try:
             age = time.time() - os.path.getmtime(LOCK)
         except OSError:
@@ -224,6 +236,27 @@ def main():
                     help="seconds of gates per call before saving progress and exiting %d"
                          % EXIT_AGAIN)
     args = ap.parse_args()
+
+    head_sha = git("rev-parse", "HEAD", check=False).stdout.strip()
+    try:
+        with open(PROGRESS, encoding="utf-8") as fh:
+            saved = json.load(fh)
+    except (OSError, ValueError):
+        saved = {}
+    if (args.push and saved.get("commit") and saved.get("commit") == head_sha
+            and not git("status", "--porcelain").stdout.strip()):
+        # The gates passed and the commit was made, then the run was killed before the push.
+        # The commit is paid for: push it rather than measure the same tree again.
+        print("resuming the push for %s: its gates passed in an earlier run" % head_sha[:7])
+        env = dict(os.environ, GIT_ASKPASS="/tmp/ask.sh")
+        pushed = subprocess.run(["git", "push", "origin", "main"], cwd=ROOT, env=env,
+                                capture_output=True, text=True)
+        if pushed.returncode != 0:
+            print("push failed: " + (pushed.stderr or pushed.stdout))
+            return 1
+        clear_progress()
+        print("pushed to origin main")
+        return 0
 
     dirty = git("status", "--porcelain").stdout.strip()
     if not dirty:
@@ -324,6 +357,7 @@ def main():
         return 1
     head = git("log", "-1", "--format=%h %an <%ae>").stdout.strip()
     print("committed " + head)
+    save_progress(tree, args.message, done, commit=git("rev-parse", "HEAD").stdout.strip())
     # read the commit back rather than trusting the flags that made it
     written = git("log", "-1", "--format=%an <%ae>|%cn <%ce>").stdout.strip()
     author, _, committer = written.partition("|")
