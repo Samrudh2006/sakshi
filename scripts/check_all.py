@@ -216,6 +216,13 @@ def run_all(verbose: bool = True, shard=None, profile=None) -> int:
         print("shard %d of %d: guards %d-%d of %d enumerated (floor %d)"
               % (index, count, first + 1, last, len(enumerated), GUARD_FLOOR))
     for path, extra in selected:
+        # A guard whose cost is proportional to the number of cases it proves can be sharded the
+        # same way the guard list is: check_guards_fail takes --shard i/n, so the shard of the gate
+        # that owns it proves its share of the cases instead of running all of them and timing out.
+        # Coverage is unchanged - the shards of the guard list cover every guard once, and the
+        # harness's own shards cover every case once across those runs.
+        if shard is not None and _supports(path, "--shard"):
+            extra = list(extra) + ["--shard", "%d/%d" % (shard[0], shard[1])]
         result = _run(path, *extra)
         name = os.path.relpath(path, ROOT)
         if result.returncode != 0 and "the following arguments are required" in result.stderr:
