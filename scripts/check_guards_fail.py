@@ -124,6 +124,15 @@ CASES = [
              "clicking it gets nothing",
          mutation=("replace", "docs/console.html", '"smb2-session-head":"',
                    '"smb2-session-head-planted":"')),
+    dict(guard="check_blind_chart",
+         why="the blind-spot chart draws 108,695 unread HTTP bytes where the data says 108,694 - a "
+             "bar whose label no capture supports",
+         mutation=("replace", "docs/index.html", "<title>HTTP: 108,694 bytes</title>",
+                   "<title>HTTP: 108,695 bytes</title>")),
+    dict(guard="check_mech_chart",
+         why="a finding chart draws a medium-severity count for a capture that recorded one low",
+         mutation=("replace", "docs/index.html", "<title>2026-08-10: 1 medium</title>",
+                   "<title>2026-08-10: 2 medium</title>")),
 ]
 
 
