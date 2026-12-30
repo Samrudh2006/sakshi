@@ -67,11 +67,11 @@ CASES = [
     dict(guard="check_engine_sync",
          why="the copy the console page ships drifts from the package it is copied from",
          mutation=("append", "docs/engine/analyzer.py", "\n# planted drift\n")),
-    dict(guard="check_cited_sources",
+    dict(guard="check_cited_sources", head=True,
          why="a page cites a result file the repository does not track, so a reader who clones "
              "cannot reach the number",
          mutation=("replace", "README.md", "bench/speed.json", "bench/absent.json")),
-    dict(guard="check_readme_row_numbers",
+    dict(guard="check_readme_row_numbers", head=True,
          why="a README row states a number its named source does not carry, which is the stale "
              "figure the row exists to catch",
          mutation=("replace", "README.md", "177,737 packets / 175,978,815 bytes",
@@ -80,7 +80,7 @@ CASES = [
          why="the limits section states 8 malformed inputs where the test exercises 7, so the "
              "page claims a case nobody ran",
          mutation=("replace", "docs/index.html", "7 malformed inputs", "8 malformed inputs")),
-    dict(guard="check_svg_claims",
+    dict(guard="check_svg_claims", head=True,
          why="a chart draws 177,999 packets where every measured file says 177,737 - a number "
              "drawn on an image that no result file states",
          mutation=("replace", "docs/img/sakshi-header.svg", ">177,737<", ">177,999<")),
@@ -101,6 +101,16 @@ CASES = [
          why="a coverage card's title is renamed on the page, so the number it carries no longer "
              "belongs to a protocol whose measurement the guard can check",
          mutation=("replace", "docs/index.html", "<h3>Modbus/TCP</h3>", "<h3>Modbus-TCP</h3>")),
+    dict(guard="check_assets",
+         why="the page references an image the repository does not carry, so a reader gets a "
+             "broken frame where a chart is claimed",
+         mutation=("append", "docs/index.html",
+                   "\n<img src=\"./absent-chart.png\" alt=\"planted\">\n")),
+    dict(guard="check_method_thresholds",
+         why="docs/METHOD.md states a threshold the code does not use, the document side of the "
+             "drift the guard exists to catch",
+         mutation=("replace", "docs/METHOD.md", "| digit ratio >= 0.15 |",
+                   "| digit ratio >= 0.25 |")),
 ]
 
 
@@ -287,7 +297,11 @@ def run_case(repo: str, case: dict, clean: dict) -> list:
         problems.append("NO CHANGE %s: the mutation left the bytes alone, so the case proves "
                         "nothing - %s" % (name, case["why"]))
         return problems
-    commit(repo, case["why"])
+    # A guard that reads the working tree sees the fault where it lies. Only the two that read
+    # HEAD or the index need it committed, and committing costs about 2 s on this filesystem -
+    # thirteen of them was a quarter of the run.
+    if case.get("head"):
+        commit(repo, case["why"])
     # A case proved at this tree state stays proved until the tree changes: the copy's key is the
     # tree's porcelain listing, so any edit to a guard, its subject or this file moves the key.
     # Without this a failed gate that is retried at the same tree pays the same 40 s again, which
