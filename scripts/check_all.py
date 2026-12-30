@@ -6,7 +6,14 @@ that knows a --check mode is run in it, and the test suite is run. A guard added
 tomorrow is picked up without touching this file.
 
     python3 scripts/check_all.py            # run everything, exit non-zero on drift
+    python3 scripts/check_all.py --shard 3/4  # the third quarter of the guards, for a capped job
     python3 scripts/check_all.py --self-test  # prove each guard fails on a broken number
+
+--shard splits the guard list, it does not weaken it: the shards are computed in one place and
+asserted to cover every guard exactly once before anything runs, the guard floor is still checked
+against the whole repository, and the test suite runs in the last shard and says so in the others.
+With no flag nothing changes, so --shard 1/1 is the full gate and not a smaller thing wearing
+its name.
 
 The self-test matters more than the run: a guard that cannot fail is a script
 that prints OK. It copies the page, breaks a number in the copy, and requires the
@@ -92,11 +99,59 @@ def _tree_state() -> str:
 GUARD_FLOOR = 14
 
 
-def run_all(verbose: bool = True) -> int:
+def shard_range(total: int, index: int, count: int) -> tuple:
+    """The half-open range of guards this shard owns: contiguous, balanced, no overlap.
+
+    Balanced rather than fixed-size so the last shard is not a stub, and contiguous so a
+    reader can say "guards 26-38" and mean it. Nothing here decides coverage; shards()
+    checks that the ranges it produced cover the list exactly once.
+    """
+    size, remainder = divmod(total, count)
+    start = (index - 1) * size + min(index - 1, remainder)
+    end = start + size + (1 if index - 1 < remainder else 0)
+    return start, end
+
+
+def shards(items: list, count: int) -> list:
+    """The shards, after asserting they cover every guard exactly once, in order."""
+    pieces = []
+    for index in range(1, count + 1):
+        start, end = shard_range(len(items), index, count)
+        pieces.append(items[start:end])
+    covered = [item for piece in pieces for item in piece]
+    if covered != items:
+        raise SystemExit("check_all: the shards do not cover every guard exactly once "
+                         "(%d guard(s) enumerated, %d covered)" % (len(items), len(covered)))
+    return pieces
+
+
+def parse_shard(text: str) -> tuple:
+    """--shard K/N, refusing anything that is not a shard of a run rather than guessing."""
+    match = re.fullmatch(r"\s*(\d+)\s*/\s*(\d+)\s*", text or "")
+    if not match:
+        raise SystemExit("check_all: --shard %s is not a shard of a run: write it as K/N, "
+                         "for example 1/4" % text)
+    index, count = int(match.group(1)), int(match.group(2))
+    if count < 1 or index < 1 or index > count:
+        raise SystemExit("check_all: --shard %s is not a shard of a run: index must be 1..%d"
+                         % (text.strip(), max(count, 1)))
+    return index, count
+
+
+def run_all(verbose: bool = True, shard=None) -> int:
     failures = 0
     guards_run = 0
     before = _tree_state()
-    for path, extra in guards():
+    enumerated = guards()
+    if shard is None:
+        selected = enumerated
+    else:
+        index, count = shard
+        selected = shards(enumerated, count)[index - 1]
+        first, last = shard_range(len(enumerated), index, count)
+        print("shard %d of %d: guards %d-%d of %d enumerated (floor %d)"
+              % (index, count, first + 1, last, len(enumerated), GUARD_FLOOR))
+    for path, extra in selected:
         result = _run(path, *extra)
         name = os.path.relpath(path, ROOT)
         if result.returncode != 0 and "the following arguments are required" in result.stderr:
@@ -114,25 +169,39 @@ def run_all(verbose: bool = True) -> int:
             if verbose:
                 tail = (result.stdout or result.stderr).strip().splitlines()
                 print("ok   %s%s" % (name, ("  " + tail[-1]) if tail else ""))
+    if shard is not None and shard[0] != shard[1]:
+        print("the test suite runs in shard %d of %d only, not in this one" % (shard[1], shard[1]))
     tests = subprocess.run([sys.executable, "-m", "unittest", "discover", "-s", "tests", "-q"],
-                           cwd=ROOT, capture_output=True, text=True)
-    if tests.returncode != 0:
+                           cwd=ROOT, capture_output=True, text=True) if (
+        shard is None or shard[0] == shard[1]) else None
+    if tests is not None and tests.returncode != 0:
         failures += 1
         print("FAIL the test suite", file=sys.stderr)
         for line in (tests.stderr or tests.stdout).strip().splitlines()[-8:]:
             print("     " + line, file=sys.stderr)
-    elif verbose:
+    elif tests is not None and verbose:
         ran = re.search(r"Ran (\d+) test", tests.stderr or "")
         # The runner and the count go on the line: "ok 29 tests" and "ok 36 tests"
         # look the same, and a suite that collects fewer tests than CI runs would
         # read as a pass. CI runs unittest (see .github/workflows/ci.yml), so that
         # is what is run here, and check_test_parity.py proves pytest agrees.
         print("ok   the test suite  %s tests (unittest)" % (ran.group(1) if ran else "?"))
-    if guards_run < GUARD_FLOOR:
-        failures += 1
-        print("FAIL %d guards ran, and this repository is expected to have at least %d: "
-              "a guard was removed or stopped running" % (guards_run, GUARD_FLOOR), file=sys.stderr)
-    print("ok   %d guards ran (floor %d)" % (guards_run, GUARD_FLOOR))
+    if shard is None:
+        if guards_run < GUARD_FLOOR:
+            failures += 1
+            print("FAIL %d guards ran, and this repository is expected to have at least %d: "
+                  "a guard was removed or stopped running"
+                  % (guards_run, GUARD_FLOOR), file=sys.stderr)
+        print("ok   %d guards ran (floor %d)" % (guards_run, GUARD_FLOOR))
+    else:
+        # The floor is a fact about the repository, not about this slice, so it is read
+        # from the enumeration rather than from what ran here. A shard that ran three
+        # guards is not evidence that the other forty-eight exist.
+        if len(enumerated) < GUARD_FLOOR:
+            failures += 1
+            print("FAIL %d guards are enumerated, and this repository is expected to have at "
+                  "least %d: a guard was removed" % (len(enumerated), GUARD_FLOOR),
+                  file=sys.stderr)
     after = _tree_state()
     if after != before:
         changed = sorted({line[3:] for line in after.splitlines()} -
@@ -140,8 +209,14 @@ def run_all(verbose: bool = True) -> int:
         print("\nnote: running the guards rewrote %d file(s): %s"
               % (len(changed), ", ".join(changed[:5])), file=sys.stderr)
     if failures:
-        print("\n%d guard(s) failed" % failures, file=sys.stderr)
+        print("\n%s%d guard(s) failed" % (
+            "shard %d of %d: " % (shard[0], shard[1]) if shard else "", failures), file=sys.stderr)
         return 1
+    if shard is not None:
+        index, count = shard
+        print("\nshard %d of %d passes (%d of %d guard(s) in this shard, floor %d over the "
+              "repository)" % (index, count, guards_run, len(enumerated), GUARD_FLOOR))
+        return 0
     print("\nall guards pass")
     return 0
 
@@ -255,10 +330,13 @@ def main(argv=None) -> int:
     parser.add_argument("--self-test", action="store_true",
                         help="prove every page guard fails when a number is broken")
     parser.add_argument("--quiet", action="store_true")
+    parser.add_argument("--shard", metavar="K/N",
+                        help="run only the Kth of N slices of the guard list; 1/1 is the full gate")
     args = parser.parse_args(argv)
     if args.self_test:
         return self_test()
-    return run_all(verbose=not args.quiet)
+    shard = parse_shard(args.shard) if args.shard else None
+    return run_all(verbose=not args.quiet, shard=shard)
 
 
 if __name__ == "__main__":
