@@ -69,7 +69,13 @@ def _e(value):
     return html.escape("" if value is None else str(value))
 
 
-def _table(columns, rows, limit=200):
+def _table(columns, rows, limit=200, redact=False):
+    """The evidence table. With redact, a column of passwords is masked, not dropped.
+
+    Dropping the column would hide that a credential was recovered at all, which is the
+    finding; masking keeps the finding and removes the secret.
+    """
+    secret = {i for i, c in enumerate(columns) if str(c).lower() in ("password", "secret")}
     if not rows:
         return "<p class='why'>No rows.</p>"
     # A table with seven columns of sentences cannot fit a phone. The wrapper makes
@@ -81,7 +87,9 @@ def _table(columns, rows, limit=200):
     out.append("</tr></thead><tbody>")
     for row in rows[:limit]:
         out.append("<tr>")
-        for cell in row:
+        for index, cell in enumerate(row):
+            if redact and index in secret:
+                cell = _mask(cell)
             out.append("<td class='mono'>%s</td>" % _e(cell))
         out.append("</tr>")
     out.append("</tbody></table></div>")
@@ -90,7 +98,7 @@ def _table(columns, rows, limit=200):
     return "".join(out)
 
 
-def render_finding(f):
+def render_finding(f, redact=False):
     parts = ["<div class='finding %s'>" % SEVERITY_CLASS.get(f.severity, "sev-info")]
     parts.append("<h3><span class='badge'>%s</span>%s <span class='why'>%s</span></h3>"
                  % (_e(f.severity), _e(f.title), _e(f.id)))
@@ -110,7 +118,7 @@ def render_finding(f):
         parts.append("<div class='evidence'>%s</div>" % _e(" | ".join(bits)))
     if f.rows:
         parts.append("<details><summary>evidence table (%d rows)</summary>%s</details>"
-                     % (len(f.rows), _table(f.columns, f.rows)))
+                     % (len(f.rows), _table(f.columns, f.rows, redact=redact)))
     parts.append("</div>")
     return "".join(parts)
 
@@ -138,10 +146,18 @@ def render_html(analysis, findings, redact=False):
                "<div class='sub'>every finding cites its packets &middot; every byte accounted for</div></header>"
                % (_e(stats.path.split("/")[-1]), _e(stats.format), _e(now), _e(__version__)))
 
-    if analysis.creds and not redact:
-        out.append("<div class='banner'>This report contains cleartext credentials recovered from "
-                   "the capture. Treat the file as sensitive, or re-run with <code>--redact</code> "
-                   "to mask them.</div>")
+    if analysis.creds:
+        # A flag that fixes a problem changes the message; it never deletes it. --redact used
+        # to suppress this banner and leave the password in the table, so the report looked
+        # safe and was not.
+        if redact:
+            out.append("<div class='banner'>This report masks the cleartext credentials recovered "
+                       "from the capture. The capture file itself still holds them, so treat it as "
+                       "sensitive.</div>")
+        else:
+            out.append("<div class='banner'>This report contains cleartext credentials recovered "
+                       "from the capture. Treat the file as sensitive, or re-run with "
+                       "<code>--redact</code> to mask them.</div>")
 
     out.append("<div class='grid'>")
     cards = [
@@ -222,7 +238,7 @@ def render_html(analysis, findings, redact=False):
         out.append("<p class='why'>No findings. That is a statement about this capture, not about "
                    "the world: read the coverage section above to see what the parser could not read.</p>")
     for f in findings:
-        out.append(render_finding(f))
+        out.append(render_finding(f, redact=redact))
 
     # inventory
     out.append("<h2>Top talkers <span class='count'>by bytes</span></h2>")

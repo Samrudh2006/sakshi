@@ -7,6 +7,7 @@ claims are about real packets.
 
 import os
 import struct
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -381,6 +382,52 @@ class TestCli(unittest.TestCase):
 
 
 MODBUS = os.path.join(FIXTURES, "modbus-write.pcap")
+
+
+class RedactionTest(unittest.TestCase):
+    """--redact on a capture with a cleartext credential, in both directions.
+
+    The flag had never been run. It suppressed the report's warning and left the password in
+    the HTML table, so a report that had told its reader to be careful became one that looked
+    safe and was not. These tests hold both surfaces and the banner, because the banner's
+    disappearance was half the bug.
+    """
+
+    CAPTURE = os.path.join(FIXTURES, "http-basic-auth.pcap")
+    SECRET = "hunter2"
+
+    def _run(self, *extra):
+        folder = tempfile.mkdtemp()
+        html = os.path.join(folder, "report.html")
+        js = os.path.join(folder, "report.json")
+        result = subprocess.run([sys.executable, "-m", "sakshi", "scan", self.CAPTURE,
+                                 "-o", html, "--json", js] + list(extra),
+                                cwd=ROOT, capture_output=True, text=True, timeout=90)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        with open(html, encoding="utf-8") as fh:
+            page = fh.read()
+        with open(js, encoding="utf-8") as fh:
+            payload = fh.read()
+        return page, payload
+
+    def test_without_redact_the_password_is_present_and_the_reader_is_warned(self):
+        page, payload = self._run()
+        self.assertIn(self.SECRET, page, "the control: a plain report holds the credential")
+        self.assertIn(self.SECRET, payload)
+        self.assertIn("re-run with", page)
+        self.assertIn("--redact", page)
+
+    def test_with_redact_the_password_is_masked_in_both_surfaces(self):
+        page, payload = self._run("--redact")
+        self.assertNotIn(self.SECRET, page,
+                         "the HTML report must not hold the cleartext credential")
+        self.assertNotIn(self.SECRET, payload, "the JSON report must not hold it either")
+        self.assertIn("h*****2", page, "the credential stays visible as a masked value")
+
+    def test_with_redact_the_report_still_warns(self):
+        page, _ = self._run("--redact")
+        self.assertIn("masks the cleartext credentials", page,
+                      "a flag that fixes a problem changes the warning; it never deletes it")
 
 
 class TestModbus(unittest.TestCase):
