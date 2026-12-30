@@ -1,0 +1,128 @@
+{
+  "bacnet-array-elements.pcap": {
+    "delta": 0,
+    "encrypted": 0,
+    "header": 1680,
+    "inspected": 995,
+    "unread": 0
+  },
+  "bacnet-ip-mstp-mix.pcap": {
+    "delta": 0,
+    "encrypted": 0,
+    "header": 35770,
+    "inspected": 1896,
+    "unread": 41787
+  },
+  "dnp3-read.pcap": {
+    "delta": 0,
+    "encrypted": 0,
+    "header": 432,
+    "inspected": 18,
+    "unread": 1
+  },
+  "dnp3-select-operate.pcap": {
+    "delta": 0,
+    "encrypted": 0,
+    "header": 648,
+    "inspected": 70,
+    "unread": 2
+  },
+  "dnp3-write.pcap": {
+    "delta": 0,
+    "encrypted": 0,
+    "header": 432,
+    "inspected": 25,
+    "unread": 1
+  },
+  "http-injection.pcap": {
+    "delta": 0,
+    "encrypted": 0,
+    "header": 6960,
+    "inspected": 33294,
+    "unread": 31414
+  },
+  "iec104-interrogation.pcap": {
+    "delta": 0,
+    "encrypted": 0,
+    "header": 5686,
+    "inspected": 2677,
+    "unread": 68
+  },
+  "kerberos-kinit.pcap": {
+    "delta": 0,
+    "encrypted": 0,
+    "header": 10806,
+    "inspected": 80164,
+    "unread": 0
+  },
+  "kerberos-tgs.pcap": {
+    "delta": 0,
+    "encrypted": 0,
+    "header": 84,
+    "inspected": 1307,
+    "unread": 0
+  },
+  "mixed-http-tls-dns.pcap": {
+    "delta": 0,
+    "encrypted": 936320,
+    "header": 80724,
+    "inspected": 99652,
+    "unread": 208
+  },
+  "modbus-write.pcap": {
+    "delta": 0,
+    "encrypted": 0,
+    "header": 6452,
+    "inspected": 526,
+    "unread": 1291
+  },
+  "opcua-securitypolicy-none.pcap": {
+    "delta": 0,
+    "encrypted": 0,
+    "header": 5980,
+    "inspected": 39072,
+    "unread": 0
+  },
+  "rdp-downgrade.pcap": {
+    "delta": 0,
+    "encrypted": 0,
+    "header": 29436,
+    "inspected": 113,
+    "unread": 104665
+  },
+  "rdp-standard-security.pcap": {
+    "delta": 0,
+    "encrypted": 0,
+    "header": 870,
+    "inspected": 94,
+    "unread": 1907
+  },
+  "rdp-to-tls.pcap": {
+    "delta": 0,
+    "encrypted": 88534,
+    "header": 35572,
+    "inspected": 132,
+    "unread": 192
+  },
+  "s7comm-download-db1.pcap": {
+    "delta": 0,
+    "encrypted": 0,
+    "header": 5078,
+    "inspected": 2917,
+    "unread": 16
+  },
+  "smb2-file-copy.pcap": {
+    "delta": 0,
+    "encrypted": 0,
+    "header": 64630,
+    "inspected": 158416,
+    "unread": 0
+  },
+  "smb2-session.pcap": {
+    "delta": 0,
+    "encrypted": 0,
+    "header": 63636,
+    "inspected": 1522131,
+    "unread": 48
+  }
+}
