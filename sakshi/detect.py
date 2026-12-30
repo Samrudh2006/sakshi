@@ -5,6 +5,30 @@ import statistics
 
 SEVERITY_ORDER = {"high": 3, "medium": 2, "low": 1, "info": 0}
 
+# Every threshold published in docs/METHOD.md is one of these numbers. They are named here
+# rather than left as literals in the detectors so that one file holds the value and
+# scripts/check_method_thresholds.py can read the document and fail when the two disagree.
+# A number in two places, unchecked in one of them, is how a published threshold stops being
+# the threshold the code applies.
+DGA_WEIGHT = {
+    "length_long": 0.18, "length_very_long": 0.10, "entropy": 0.22, "digit_ratio": 0.16,
+    "consonant_run": 0.18, "vowel_ratio": 0.14, "no_vowels": 0.08,
+    "digits_no_vowels": 0.25, "hex_like": 0.12, "hyphen": 0.10,
+}
+DGA_FEATURE = {
+    "length_long": 12, "length_very_long": 20, "entropy": 3.6, "digit_ratio": 0.15,
+    "consonant_run": 4, "vowel_ratio": 0.2, "digits_no_vowels_vowel_ratio": 0.1,
+    "hex_length": 10,
+}
+DGA_GATE = {"score": 0.60, "digit_ratio": 0.2, "vowel_ratio": 0.18, "consonant_run": 5,
+            "entropy": 3.95, "label_length": 10}
+TUNNEL = {"unique_names": 12, "long_label": 25, "long_labels": 6, "txt_queries": 6,
+          "high_unique_names": 30, "high_txt": 10, "high_long_labels": 20}
+NXDOMAIN_BURST = 15
+BEACON = {"connections": 6, "deltas": 5, "mean_interval": 2.0, "max_cv": 0.35,
+          "high_cv": 0.15, "high_connections": 10}
+SCAN = {"window": 60.0, "ports": 20, "hosts": 20}
+
 
 class Finding(object):
     __slots__ = ("id", "key", "title", "severity", "score", "summary", "why", "evidence",
@@ -70,39 +94,40 @@ def dga_score(features):
     """Weighted heuristic; weights are published in docs/METHOD.md."""
     score = 0.0
     fired = []
-    if features["length"] >= 12:
-        score += 0.18
+    if features["length"] >= DGA_FEATURE["length_long"]:
+        score += DGA_WEIGHT["length_long"]
         fired.append("label length %d" % features["length"])
-    if features["length"] >= 20:
-        score += 0.10
+    if features["length"] >= DGA_FEATURE["length_very_long"]:
+        score += DGA_WEIGHT["length_very_long"]
         fired.append("very long label")
-    if features["entropy"] >= 3.6:
-        score += 0.22
+    if features["entropy"] >= DGA_FEATURE["entropy"]:
+        score += DGA_WEIGHT["entropy"]
         fired.append("entropy %.2f bits" % features["entropy"])
-    if features["digit_ratio"] >= 0.15:
-        score += 0.16
+    if features["digit_ratio"] >= DGA_FEATURE["digit_ratio"]:
+        score += DGA_WEIGHT["digit_ratio"]
         fired.append("%.0f%% digits" % (features["digit_ratio"] * 100))
-    if features["consonant_run"] >= 4:
-        score += 0.18
+    if features["consonant_run"] >= DGA_FEATURE["consonant_run"]:
+        score += DGA_WEIGHT["consonant_run"]
         fired.append("consonant run %d" % features["consonant_run"])
-    if features["vowel_ratio"] <= 0.2:
-        score += 0.14
+    if features["vowel_ratio"] <= DGA_FEATURE["vowel_ratio"]:
+        score += DGA_WEIGHT["vowel_ratio"]
         fired.append("vowel ratio %.2f" % features["vowel_ratio"])
     if features["vowel_ratio"] == 0:
-        score += 0.08
+        score += DGA_WEIGHT["no_vowels"]
         fired.append("no vowels at all")
-    if features["digit_ratio"] >= 0.15 and features["vowel_ratio"] <= 0.1:
+    if (features["digit_ratio"] >= DGA_FEATURE["digit_ratio"]
+            and features["vowel_ratio"] <= DGA_FEATURE["digits_no_vowels_vowel_ratio"]):
         # Letters and digits mixed with almost no vowels is the shape of a
         # generated label, so the two signals reinforce each other.
-        score += 0.25
+        score += DGA_WEIGHT["digits_no_vowels"]
         fired.append("digits with almost no vowels")
-    if features["hex_like"] and features["length"] >= 10:
-        score += 0.12
+    if features["hex_like"] and features["length"] >= DGA_FEATURE["hex_length"]:
+        score += DGA_WEIGHT["hex_like"]
         fired.append("hex-looking label")
     if features["hyphens"] >= 1:
         # People put hyphens in names; generators rarely do. Deliberate penalty
         # so "some-cdn-prod" style hostnames do not score.
-        score -= 0.10 * features["hyphens"]
+        score -= DGA_WEIGHT["hyphen"] * features["hyphens"]
         fired.append("hyphenated (penalty)")
     return min(1.0, round(score, 3)), fired
 
@@ -264,9 +289,12 @@ def detect_dga(analysis):
             # Precision gate: a long name alone is not evidence. At least one
             # strong indicator must be present, which keeps real words like
             # "cloudflareinsights" out at the cost of missing word-like DGAs.
-            strong = (features["digit_ratio"] >= 0.2 or features["vowel_ratio"] <= 0.18
-                      or features["consonant_run"] >= 5 or features["entropy"] >= 3.95)
-            if score >= 0.6 and strong and len(labels[-2]) >= 10:
+            strong = (features["digit_ratio"] >= DGA_GATE["digit_ratio"]
+                      or features["vowel_ratio"] <= DGA_GATE["vowel_ratio"]
+                      or features["consonant_run"] >= DGA_GATE["consonant_run"]
+                      or features["entropy"] >= DGA_GATE["entropy"])
+            if (score >= DGA_GATE["score"] and strong
+                    and len(labels[-2]) >= DGA_GATE["label_length"]):
                 scored.append((score, name, features, fired, msg))
     scored.sort(key=lambda x: -x[0])
     for score, name, features, fired, msg in scored[:25]:
@@ -304,14 +332,16 @@ def detect_dns_tunneling(analysis):
             groups.setdefault(parent, []).append((name, question["type"], labels[0], msg))
     for parent, items in groups.items():
         unique = {i[0] for i in items}
-        if len(unique) < 12:
+        if len(unique) < TUNNEL["unique_names"]:
             continue
-        long_labels = sum(1 for i in items if len(i[2]) >= 25)
+        long_labels = sum(1 for i in items if len(i[2]) >= TUNNEL["long_label"])
         txt = sum(1 for i in items if i[1] in ("TXT", "NULL", "ANY"))
         avg_entropy = statistics.mean(_entropy(i[2]) for i in items)
-        if long_labels < 6 and txt < 6:
+        if long_labels < TUNNEL["long_labels"] and txt < TUNNEL["txt_queries"]:
             continue
-        severity = "high" if (len(unique) >= 30 and (txt >= 10 or long_labels >= 20)) else "medium"
+        severity = "high" if (len(unique) >= TUNNEL["high_unique_names"]
+                              and (txt >= TUNNEL["high_txt"]
+                                   or long_labels >= TUNNEL["high_long_labels"])) else "medium"
         findings.append(Finding(
             "dns-tunnel-%s" % parent,
             "Possible DNS tunnelling under %s" % parent,
@@ -340,22 +370,23 @@ def detect_beacons(analysis):
     candidates = []
     for (src, dst, dport, proto), times in groups.items():
         times = sorted(times)
-        if len(times) < 6:
+        if len(times) < BEACON["connections"]:
             continue
         deltas = [b - a for a, b in zip(times, times[1:]) if b - a > 0.001]
-        if len(deltas) < 5:
+        if len(deltas) < BEACON["deltas"]:
             continue
         mean = statistics.mean(deltas)
-        if mean < 2:
+        if mean < BEACON["mean_interval"]:
             continue
         stdev = statistics.pstdev(deltas)
         cv = stdev / mean if mean else 99
-        if cv > 0.35:
+        if cv > BEACON["max_cv"]:
             continue
         candidates.append((cv, mean, stdev, len(times), src, dst, dport, proto, times))
     candidates.sort(key=lambda c: c[0])
     for cv, mean, stdev, n, src, dst, dport, proto, times in candidates[:20]:
-        severity = "high" if cv <= 0.15 and n >= 10 else "medium"
+        severity = ("high" if cv <= BEACON["high_cv"] and n >= BEACON["high_connections"]
+                    else "medium")
         findings.append(Finding(
             "beacon-%s-%s-%s" % (src, dst, dport),
             "Beaconing: %s -> %s:%s every %.1fs" % (src, dst, dport, mean),
@@ -376,7 +407,10 @@ def detect_beacons(analysis):
     return findings
 
 
-def detect_scans(analysis, window=60.0, port_threshold=20, host_threshold=20):
+def detect_scans(analysis, window=None, port_threshold=None, host_threshold=None):
+    window = SCAN["window"] if window is None else window
+    port_threshold = SCAN["ports"] if port_threshold is None else port_threshold
+    host_threshold = SCAN["hosts"] if host_threshold is None else host_threshold
     findings = []
     per_source = {}
     for key, flow in analysis.flows.flows.items():
@@ -523,7 +557,7 @@ def detect_dns_failures(analysis):
             name = q["name"].lower().rstrip(".")
             if name:
                 failures.setdefault(name, msg)
-    if len(failures) < 15:
+    if len(failures) < NXDOMAIN_BURST:
         return []
     rows = [[name, str(msg.get("packet", ""))] for name, msg in list(failures.items())[:30]]
     return [Finding(

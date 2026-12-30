@@ -50,8 +50,10 @@ as such.
 
 ## 3. Detectors
 
-All thresholds are in the code and repeated here. None of them is a verdict; each finding lists the
-evidence that produced it.
+All thresholds are named constants in `sakshi/detect.py` and repeated here.
+`scripts/check_method_thresholds.py` reads this document and fails when a number published below
+is not the number the code applies, in either direction. None of them is a verdict; each finding
+lists the evidence that produced it.
 
 **DGA-like domains.** Features are computed on the registrable label (the label immediately before
 the public suffix part we can see), not on subdomains, because generators produce the domain itself
