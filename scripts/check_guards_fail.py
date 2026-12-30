@@ -195,6 +195,12 @@ CASES = [
              "while every static guard passed",
          mutation=("replace", "docs/index.html", ".chart{display:block;width:100%;",
                    ".chart{display:block;width:240px;")),
+    dict(guard="check_inspected_credit",
+         why="the recorded inspected credit for a fixture is one byte lower than the ledger the "
+             "parser produces, so a change to the inspected column went in without the record "
+             "moving - the drift that guard exists to make visible",
+         mutation=("replace", "scripts/inspected_credit.json", '"inspected": 995',
+                   '"inspected": 994')),
 ]
 
 
