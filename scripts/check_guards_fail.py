@@ -133,6 +133,12 @@ CASES = [
          why="a finding chart draws a medium-severity count for a capture that recorded one low",
          mutation=("replace", "docs/index.html", "<title>2026-08-10: 1 medium</title>",
                    "<title>2026-08-10: 2 medium</title>")),
+    dict(guard="check_limits_backed",
+         why="the limits table names a test that no longer exists - the row claiming a limit is "
+             "checked now points at nothing",
+         mutation=("replace", "tests/test_sakshi.py",
+                   "def test_the_parser_refuses_what_is_not_modbus(self):",
+                   "def test_the_parser_refuses_what_is_not_modbus_planted(self):")),
 ]
 
 

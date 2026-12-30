@@ -114,3 +114,19 @@ The ancestry-dependent guards are exempt instead, named with their reason: `chec
 `check_commit_identity`, `check_sections`, `check_live`, `check_staged`,
 `check_worktree_matches_index`. The count prints every run, so an exemption is visible rather than
 implied.
+
+### A copy that shares inodes is not a copy
+
+The 23-second tar copy invites one obvious shortcut: `cp -al`, hardlinks, near-instant. The argument
+for it sounds sound - every mutation goes through `atomic_io`, which writes a temporary file and
+renames, so a hardlinked original is never written through.
+
+That argument is about the mutations this harness writes. It says nothing about the guards being
+tested, and a guard is exactly the thing that might write in place: `check_declared_console` in
+beaconhunter wrote three pages inside the repository it was checking, through two subprocesses. In a
+hardlinked copy that write goes through the link into the real tree, with no error and no dirty
+status, and the harness would report success over a damaged repository.
+
+The asymmetry decides it: 23 seconds out of a 200-second gate against silent corruption of the
+product is not a trade. If the gate time becomes a problem, the safe levers are the per-tree-state
+reuse, fewer commits per case, or accepting the time and budgeting `land.py` to fit.
