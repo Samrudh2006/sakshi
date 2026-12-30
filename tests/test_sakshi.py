@@ -185,6 +185,38 @@ class TestCli(unittest.TestCase):
             code = cli_main(["scan", MIXED, "-o", html, "--fail-on", "high", "-q"])
             self.assertEqual(code, 0)
 
+    def test_a_truncated_capture_says_it_was_truncated(self):
+        """A file that ends inside a packet record reconciles - the tail is trailing bytes - so
+        "reconciled, every byte" is true and misleading at once. The console has to say the file
+        was cut off, or a reader takes a partial capture for a complete one."""
+        import subprocess as _sp
+        with open(os.path.join(FIXTURES, "modbus-write.pcap"), "rb") as fh:
+            data = fh.read()[:200]
+        path = os.path.join(tempfile.mkdtemp(), "truncated.pcap")
+        with open(path, "wb") as fh:
+            fh.write(data)
+        out = _sp.run([sys.executable, "-m", "sakshi", "scan", path, "-o", os.devnull],
+                      capture_output=True, text=True, cwd=os.path.dirname(HERE)).stdout
+        self.assertIn("truncated packet record", out, out[-400:])
+        self.assertIn("could not be read as a record", out, out[-400:])
+
+    def test_a_complete_capture_carries_no_such_note(self):
+        """The positive control: the note appears because the file is short, not always."""
+        import subprocess as _sp
+        out = _sp.run([sys.executable, "-m", "sakshi", "scan",
+                       os.path.join(FIXTURES, "modbus-write.pcap"), "-o", os.devnull],
+                      capture_output=True, text=True, cwd=os.path.dirname(HERE)).stdout
+        self.assertNotIn("truncated packet record", out)
+        self.assertIn("reconciled  yes", out)
+
+    def test_a_directory_is_an_input_error_not_a_traceback(self):
+        import subprocess as _sp
+        result = _sp.run([sys.executable, "-m", "sakshi", "scan", HERE, "-o", os.devnull],
+                         capture_output=True, text=True, cwd=os.path.dirname(HERE))
+        self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
+        self.assertIn("is a directory", result.stdout + result.stderr)
+        self.assertNotIn("Traceback", result.stderr)
+
     def test_missing_file_is_a_clean_error(self):
         code = cli_main(["scan", "/nonexistent/file.pcap", "-q"])
         self.assertEqual(code, 2)

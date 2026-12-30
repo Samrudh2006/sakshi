@@ -275,7 +275,14 @@ def read_capture(path, stats=None):
     """Yield Packet objects, filling in a CaptureStats as it goes."""
     if stats is None:
         stats = CaptureStats(path, os.path.getsize(path))
-    with open(path, "rb") as fh:
+    try:
+        fh = open(path, "rb")
+    except OSError as exc:
+        # A directory, a file the user cannot read, a path that vanished: a scan of it is an
+        # input error with a reason, not a traceback out of the reader.
+        stats.note_error(0, (exc.strerror or str(exc)).lower(), 0)
+        return stats, iter(())
+    with fh:
         magic_bytes = fh.read(4)
         fh.seek(0)
         if len(magic_bytes) < 4:
