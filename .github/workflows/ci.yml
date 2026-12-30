@@ -116,8 +116,12 @@ jobs:
         run: |
           git config user.name "Venkata Satya Samrudh Dwivedula"
           git config user.email "samrudhdwivedula12@gmail.com"
-      - name: pytest, so the parity guard has both runners to compare
-        run: python -m pip install pytest
+      - name: pytest and scapy, so the parity guard and the corpus guard have what they read
+        # scapy is the baseline dependency bench/measure.py needs, and the corpus guard runs
+        # that measurement. Without it here the guard fails in the build for a missing module
+        # rather than for the thing it checks.
+        run: |
+          python -m pip install pytest scapy
       - name: every guard this repository has, except the ones a build cannot run
         # One command, enumerated from the repository rather than listed here: a guard added
         # tomorrow runs on the next push without anyone remembering this file. Before this

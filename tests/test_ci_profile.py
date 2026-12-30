@@ -65,6 +65,18 @@ class CiProfileTest(unittest.TestCase):
         self.assertEqual(set(listed), waived, result.stdout)
         self.assertIn("%d excluded" % len(waived), result.stdout)
 
+    def test_guard_names_use_forward_slashes_on_every_platform(self):
+        """The config writes scripts/check_page.py; relpath answers scripts\\check_page.py on Windows.
+
+        That mismatch made every waiver read as a guard that does not exist, and the Windows
+        jobs caught it on the first push of the profile. The name in the config is the name
+        in the report, on every platform.
+        """
+        sys.path.insert(0, os.path.join(ROOT, "scripts"))
+        import check_all
+        self.assertEqual(check_all._guard_name(os.path.join(ROOT, "scripts", "check_page.py")),
+                         "scripts/check_page.py")
+
     def test_the_plan_names_what_the_build_will_run(self):
         result = _plan()
         match = re.search(r"(\d+) enumerated, (\d+) would run, (\d+) excluded",

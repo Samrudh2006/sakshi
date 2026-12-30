@@ -111,7 +111,7 @@ def ci_exclusions() -> dict:
 
 def check_exclusions(excluded: dict, enumerated: list) -> None:
     """Refuse a list that names nothing, or names a guard without a reason and a route."""
-    known = {os.path.relpath(path, ROOT) for path, _ in enumerated}
+    known = {_guard_name(path) for path, _ in enumerated}
     unknown = sorted(set(excluded) - known)
     if unknown:
         raise SystemExit("check_all: ci_exclusions names %d guard(s) this repository does not "
@@ -125,6 +125,16 @@ def check_exclusions(excluded: dict, enumerated: list) -> None:
         raise SystemExit("check_all: %d exclusion(s) give no reason and route: %s. Say why the "
                          "build cannot run it and what runs it instead."
                          % (len(thin), ", ".join(thin)))
+
+
+def _guard_name(path: str) -> str:
+    """A guard's name as the config writes it: relative, with forward slashes.
+
+    os.path.relpath answers with backslashes on Windows, so a config key written as
+    scripts/check_page.py matched nothing there and every waiver read as a guard that does
+    not exist. The name in the config is the name in the report, on every platform.
+    """
+    return os.path.relpath(path, ROOT).replace(os.sep, "/")
 
 
 def _tree_state() -> str:
@@ -196,8 +206,7 @@ def run_all(verbose: bool = True, shard=None, profile=None) -> int:
             entry = excluded[name]
             print("excluded %s  route=%s: %s"
                   % (name, entry.get("route"), entry.get("reason")))
-        enumerated = [(p, e) for p, e in enumerated
-                      if os.path.relpath(p, ROOT) not in excluded]
+        enumerated = [(p, e) for p, e in enumerated if _guard_name(p) not in excluded]
     if shard is None:
         selected = enumerated
     else:
@@ -405,7 +414,7 @@ def main(argv=None) -> int:
         excluded = ci_exclusions() if args.profile == "ci" else {}
         check_exclusions(excluded, enumerated) if args.profile == "ci" else None
         for path, _ in enumerated:
-            name = os.path.relpath(path, ROOT)
+            name = _guard_name(path)
             print(("excluded %s" % name) if name in excluded else ("would run %s" % name))
         print("%d enumerated, %d would run, %d excluded"
               % (len(enumerated), len(enumerated) - len(excluded), len(excluded)))
