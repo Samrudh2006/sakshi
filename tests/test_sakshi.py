@@ -235,6 +235,9 @@ class TestCli(unittest.TestCase):
         self.assertEqual(piped.returncode, 0,
                          "the refusal tells a reader to pass '-', so '-' must work")
 
+    @unittest.skipUnless(hasattr(os, "mkfifo"),
+                         "named pipes need os.mkfifo, which Windows does not have; the "
+                         "refusal itself is still tested where the platform has one")
     def test_a_named_pipe_is_refused_instead_of_hanging(self):
         """open() on a FIFO blocks until a writer appears: a scan of one hung for ever, silently."""
         import subprocess as _sp
