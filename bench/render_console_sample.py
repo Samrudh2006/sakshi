@@ -6,9 +6,11 @@ weight. The full SMB fixture is 1.6 MB, which would put 2.1 MB of base64 on a pa
 samples currently total 363 KB. Trimming it is the difference between a demo a phone can load and
 one it cannot.
 
-What is kept: every packet up to and including the first SMB2 write that carries a body of at
-least 60000 bytes - the session setup, the tree connect, the create that names the file, and one
-whole 64 KB chunk of it. Nothing is rewritten and no packet is altered: the output is a prefix of
+What is kept: every packet up to and including the second SMB2 write that carries a body of at
+least 60000 bytes - the session setup, the tree connect, the create that names the file, and two
+whole 64 KB chunks of it. Two chunks rather than one, because the point the demo has to make is that
+several writes of one file become one entry: with a single chunk there is nothing to join and the
+console shows a carving, not a reassembly. Nothing is rewritten and no packet is altered: the output is a prefix of
 the input in packet order, with the same link type and the same timestamps, so a scan of it is a
 scan of real traffic. What is lost is the rest of the file, and the console says so.
 
@@ -31,6 +33,7 @@ from sakshi.capture import read_capture  # noqa: E402
 SOURCE = os.path.join(ROOT, "tests", "fixtures", "smb2-session.pcap")
 TARGET = os.path.join(ROOT, "tests", "fixtures", "smb2-session-head.pcap")
 WRITE_BYTES = 60000
+WRITES_KEPT = 2
 
 
 def _big_write_length(pkt) -> int:
@@ -62,19 +65,36 @@ def derive() -> bytes:
     linktype = None
     wanted = 0
     carried = 0
+    complete = 0
     for pkt in read_capture(SOURCE):
         linktype = pkt.linktype if linktype is None else linktype
         kept.append(pkt)
         if not wanted:
             wanted = _big_write_length(pkt)
+            if wanted:
+                carried = 0
             continue
         # the body of that write arrives in the packets after the one that declared it
         carried += pkt.caplen
         if carried >= wanted:
-            break
-    if not wanted or carried < wanted:
-        raise SystemExit("no complete SMB2 write of %d bytes was found in %s"
-                         % (WRITE_BYTES, SOURCE))
+            complete += 1
+            if complete >= WRITES_KEPT:
+                # Keep a few packets past the last body: the stream's tail has to be delivered
+                # for the reader to resolve it, or the capture ends mid-stream and the demo
+                # reports the last chunk as unread instead of as the file it just joined.
+                tail = 6
+                for extra in read_capture(SOURCE):
+                    if extra.index <= pkt.index:
+                        continue
+                    kept.append(extra)
+                    tail -= 1
+                    if tail == 0:
+                        break
+                break
+            wanted = 0
+    if complete < WRITES_KEPT:
+        raise SystemExit("only %d complete SMB2 write(s) of %d bytes were found in %s, wanted %d"
+                         % (complete, WRITE_BYTES, SOURCE, WRITES_KEPT))
     out = bytearray(struct.pack("<IHHiIII", 0xA1B2C3D4, 2, 4, 0, 0, 65535, linktype or 1))
     for pkt in kept:
         seconds = int(pkt.ts)
