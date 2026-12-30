@@ -262,41 +262,41 @@
    "derivable": true
   },
   {
-   "name": "First scan in the browser",
+   "name": "Time to a verdict in the browser, first visit",
    "value": "3.9 s",
    "file": "bench/browser-path.json",
    "keys": [
-    "runs.0.upload_to_verdict_ms"
+    "summary.first_visit_seconds"
    ],
-   "computed": 3911,
-   "format": "int",
-   "note": "drop to verdict on a first visit, 8.2 MB capture, headless Chrome with nothing cached: includes the one-time 5.6 MB runtime fetch, so it is not a scan time",
+   "computed": 3.911,
+   "format": "seconds",
+   "note": "drop to verdict in headless Chrome with nothing cached, an 8.2 MB capture: includes the one-time runtime fetch, so it is not a scan time; the machine and network are named in the file",
    "hub_name": null,
    "derivable": true
   },
   {
-   "name": "Second scan in the browser",
+   "name": "Time to a verdict in the browser, later capture",
    "value": "1.5 s",
    "file": "bench/browser-path.json",
    "keys": [
-    "runs.2.upload_to_verdict_ms"
+    "summary.second_scan_seconds"
    ],
-   "computed": 1472,
-   "format": "int",
-   "note": "drop to verdict for a 48.2 MB capture in the same tab after the runtime is cached; 1.31 s of it is the scan itself",
+   "computed": 1.472,
+   "format": "seconds",
+   "note": "48.2 MB capture in the same tab once the runtime is cached; 1.21 s of it is the scan itself, so this is the figure a visitor sees on a second file",
    "hub_name": null,
    "derivable": true
   },
   {
    "name": "Runtime fetched by the console page",
-   "value": "5,654,283 bytes",
+   "value": "5,654,283",
    "file": "bench/browser-path.json",
    "keys": [
     "runtime_transfer_bytes"
    ],
    "computed": 5654283,
    "format": "int",
-   "note": "every byte the page fetched on a first visit across 18 files, compressed: 85 KB of engine source, the rest the Python runtime it runs in",
+   "note": "every byte the page fetched on a first visit, 18 files compressed: 85 KB of engine source, the rest the Python runtime it runs in",
    "hub_name": null,
    "derivable": true
   }

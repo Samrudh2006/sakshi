@@ -34,6 +34,7 @@ OPCUA = "eval/opcua-securitypolicy-none.json"
 SMB = "bench/results-smb.json"
 RDP = "bench/results-rdp.json"
 KRB = "bench/results-kerberos.json"
+BROWSER = "bench/browser-path.json"
 
 # (name, file, keys, format, note, hub_name). hub_name is the label the soc-suite hub
 # publishes the same number under, so a reader can join the two without guessing which
@@ -93,6 +94,19 @@ FIGURES = [
     dict(name="OPC UA capture inspected", file=OPCUA,
          keys=["coverage.classes.inspected.percent"], format="pct",
          note="share of the 90-packet OPC UA capture's bytes a parser read", hub_name=None),
+    dict(name="Time to a verdict in the browser, first visit", file=BROWSER,
+         keys=["summary.first_visit_seconds"], format="seconds",
+         note="drop to verdict in headless Chrome with nothing cached, an 8.2 MB capture: includes "
+              "the one-time runtime fetch, so it is not a scan time; the machine and network are "
+              "named in the file", hub_name=None),
+    dict(name="Time to a verdict in the browser, later capture", file=BROWSER,
+         keys=["summary.second_scan_seconds"], format="seconds",
+         note="48.2 MB capture in the same tab once the runtime is cached; 1.21 s of it is the "
+              "scan itself, so this is the figure a visitor sees on a second file", hub_name=None),
+    dict(name="Runtime fetched by the console page", file=BROWSER,
+         keys=["runtime_transfer_bytes"], format="int",
+         note="every byte the page fetched on a first visit, 18 files compressed: 85 KB of engine "
+              "source, the rest the Python runtime it runs in", hub_name=None),
 ]
 
 
@@ -111,6 +125,9 @@ def resolve(document, key: str):
 def formatted(number, style: str) -> str:
     if style == "pct":
         return "%.2f%%" % float(number)
+    # A wall clock read by a person carries its unit in the value: "3.9 s" says what "3" cannot.
+    if style == "seconds":
+        return "%.1f s" % float(number)
     return "{:,}".format(int(number))
 
 
