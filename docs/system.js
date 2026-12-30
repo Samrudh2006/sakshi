@@ -383,15 +383,26 @@
       window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
     });
     document.body.appendChild(top);
-    function sync() {
+    /* The progress bar is scroll-linked motion, so it moves on the compositor: a scaleX
+       transform in a rAF callback, not a width written straight from the scroll handler.
+       A width change relayouts on every scroll event; a transform does not. */
+    var queued = false;
+    function paint() {
+      queued = false;
       var max = document.documentElement.scrollHeight - window.innerHeight;
       var y = window.scrollY || document.documentElement.scrollTop;
-      bar.style.width = (max > 0 ? Math.min(100, (y / max) * 100) : 0) + '%';
+      var progress = max > 0 ? Math.min(1, y / max) : 0;
+      bar.style.transform = 'scaleX(' + progress.toFixed(4) + ')';
       top.setAttribute('data-show', y > 900 ? '1' : '0');
+    }
+    function sync() {
+      if (queued) return;
+      queued = true;
+      (window.requestAnimationFrame || function (f) { return setTimeout(f, 16); })(paint);
     }
     window.addEventListener('scroll', sync, { passive: true });
     window.addEventListener('resize', sync);
-    sync();
+    paint();
   })();
 
 
