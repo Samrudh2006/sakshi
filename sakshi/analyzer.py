@@ -18,6 +18,23 @@ CLEAR_PORTS = {21: "ftp", 25: "smtp", 587: "smtp", 110: "pop3", 143: "imap",
                23: "telnet", 119: "nntp", 1433: "mssql"}
 
 
+def reassemble(parts):
+    """Join (offset, bytes) pairs into one body, and count the holes between them.
+
+    Order is by offset, not by arrival: a capture can be missing a middle write, and
+    concatenating what arrived would silently move every later byte to the wrong place. A hole is
+    returned as a byte count so the caller can report a file that is partly missing as partly
+    missing.
+    """
+    joined = bytearray()
+    gaps = 0
+    for offset, data in sorted(parts, key=lambda p: p[0]):
+        if offset > len(joined):
+            gaps += offset - len(joined)
+        joined += data
+    return bytes(joined), gaps
+
+
 class Analysis(object):
     def __init__(self, path):
         self.path = path
@@ -487,6 +504,29 @@ class Analysis(object):
                 for msg in result["messages"]:
                     if msg.get("file_id") and msg.get("message_id") in named:
                         named[msg["file_id"]] = named[msg["message_id"]]
+            # A file is not one message: a 1.5 MB PDF arrives as twenty-three 64 KB writes of the
+            # same file id, each with its offset inside the file. Joining them by offset is what
+            # turns twenty-three carved bodies into one carved file, and a hole between two
+            # offsets is recorded as a hole rather than closed by concatenating what arrived.
+            chunks = {}
+            for result, direction, src, dst in ((client_msgs, "request", key[0][0][0], key[0][1][0]),
+                                                (server_msgs, "response", key[0][1][0], key[0][0][0])):
+                for msg in result["messages"]:
+                    if msg.get("data") and msg.get("command_name") == "write" \
+                            and msg.get("file_offset") is not None:
+                        chunks.setdefault((record["key"], msg["file_id"]), []).append(
+                            (msg["file_offset"], msg["data"]))
+            for (stream_key, file_id), parts in chunks.items():
+                joined, gaps = reassemble(parts)
+                h = proto.hashes(joined)
+                self.files.append({
+                    "sha256": h["sha256"], "md5": h["md5"], "size": len(joined),
+                    "kind": proto.identify(joined), "ts": client.first_ts,
+                    "src": key[0][0][0], "dst": key[0][1][0],
+                    "method": "SMB2 write", "url": named.get(file_id) or file_id,
+                    "direction": "upload", "chunks": len(parts), "gap_bytes": gaps,
+                    "packets": client.packet_indices[:3],
+                })
             for direction, result in ((client, client_msgs), (server, server_msgs)):
                 if result["undecoded_bytes"]:
                     take = min(result["undecoded_bytes"], direction.parked)
@@ -499,7 +539,8 @@ class Analysis(object):
                 for msg in result["messages"]:
                     nt = msg.get("ntlmssp") or {}
                     body = msg.get("data")
-                    if body:
+                    if body and not (msg.get("command_name") == "write"
+                                     and msg.get("file_offset") is not None):
                         # The bytes behind an SMB2 read or write header are file content, and
                         # the header is enough to say which file: hash it and report it the way
                         # an HTTP body is reported, instead of calling the payload unread.

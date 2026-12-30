@@ -752,6 +752,41 @@ class TestSmbCarving(unittest.TestCase):
         self.assertTrue(all(f["direction"] == "download" for f in files))
         self.assertEqual(analysis.stats.reconciliation_delta(), 0)
 
+    def test_the_writes_of_one_file_are_joined_into_one_file(self):
+        """A 1.5 MB file is twenty-four 64 KB writes, not twenty-four files.
+
+        The count is the test: before reassembly this capture produced twenty-six carved bodies,
+        and the honest reading of it is three - the PDF, the srvsvc write, and one read.
+        """
+        analysis, files = self.carved(self.SESSION)
+        pdf = [f for f in files if f.get("kind") == "PDF document"]
+        self.assertEqual(len(pdf), 1, "the chunks of one file must be one entry: %r"
+                         % [(f["size"], f.get("chunks")) for f in files])
+        self.assertEqual(pdf[0]["chunks"], 24)
+        self.assertEqual(pdf[0]["gap_bytes"], 0, "this capture carries every chunk")
+        self.assertGreater(pdf[0]["size"], 1500000)
+        self.assertEqual(len(files), 3, [f.get("url") for f in files])
+
+    def test_a_read_stays_one_entry_because_it_carries_no_offset(self):
+        """Only the write carries where its bytes belong in the file."""
+        _analysis, files = self.carved(self.SESSION)
+        reads = [f for f in files if f["method"] == "SMB2 read"]
+        self.assertTrue(reads)
+        self.assertIsNone(reads[0].get("chunks"), "a read has no offset to join by")
+
+    def test_a_hole_between_two_writes_is_counted_not_closed(self):
+        """The unit under the reassembly, with the case the capture does not contain.
+
+        Concatenating what arrived would move every later byte to the wrong place, so the join
+        sorts by offset and reports the missing bytes as missing.
+        """
+        from sakshi.analyzer import reassemble
+        joined, gaps = reassemble([(10, b"xyz"), (0, b"abc")])
+        self.assertEqual(joined, b"abcxyz", "order is by offset, not by arrival")
+        self.assertEqual(gaps, 7, "seven bytes between offset 3 and offset 10 are missing")
+        joined, gaps = reassemble([(0, b"abc"), (3, b"def")])
+        self.assertEqual((joined, gaps), (b"abcdef", 0))
+
     def test_a_capture_with_no_file_data_carves_nothing(self):
         # Positive control lives above: the same code carves 26 bodies from the other
         # capture. This one is a session that authenticates and transfers nothing.

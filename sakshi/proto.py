@@ -1804,6 +1804,9 @@ def _smb2_message(body, offset, limit=None):
             message["data"] = data
             message["data_length"] = data_length
             message["file_id"] = payload[16:32].hex()
+            # The offset of these bytes inside the file, which is what makes joining two writes
+            # of one file a reassembly rather than a guess at the order they arrived in.
+            message["file_offset"] = int.from_bytes(payload[8:16], "little")
     return message
 
 
