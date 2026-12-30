@@ -424,6 +424,13 @@ class RedactionTest(unittest.TestCase):
         self.assertNotIn(self.SECRET, payload, "the JSON report must not hold it either")
         self.assertIn("h*****2", page, "the credential stays visible as a masked value")
 
+    def test_the_mask_does_not_disclose_the_password_length(self):
+        """A shared report must not narrow the credential: same mask width for any length."""
+        from sakshi.report import _mask
+        widths = {len(_mask("a" * n + "b")) for n in (3, 8, 20, 64)}
+        self.assertEqual(len(widths), 1, "the mask width leaked the length: %s" % sorted(widths))
+        self.assertNotEqual(_mask("short"), _mask("a much longer password"))
+
     def test_with_redact_the_report_still_warns(self):
         page, _ = self._run("--redact")
         self.assertIn("masks the cleartext credentials", page,

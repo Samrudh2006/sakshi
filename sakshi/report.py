@@ -569,8 +569,17 @@ def render_json(analysis, findings, redact=False):
     return json.dumps(payload, indent=2, default=str)
 
 
+MASK_STARS = 5
+
+
 def _mask(value):
+    """A fixed-width mask: first and last character, five stars between them, always.
+
+    The star count used to equal the password's length, which handed a reader of a shared
+    report the length of the credential for free. The first and last character are kept on
+    purpose - they let someone recognise which credential this is - and the width says nothing.
+    """
     value = "" if value is None else str(value)
     if len(value) <= 2:
-        return "*" * len(value)
-    return value[0] + "*" * (len(value) - 2) + value[-1]
+        return "*" * (MASK_STARS - 2)
+    return value[0] + "*" * MASK_STARS + value[-1]
