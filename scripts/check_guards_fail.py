@@ -1,0 +1,341 @@
+#!/usr/bin/env python3
+"""Every guard here must be shown rejecting a planted fault, not just passing on a clean tree.
+
+A guard that has only ever passed has never run the code that prints FAIL and exits non-zero.
+Nobody has proved it can fail: the branch could be unreachable, the comparison inverted, the
+message written but never reached. The fleet measurement of 2026-12-30 put this repository at
+38 guards, 3 with their failure branch ever taken - and those 3 were proved by hand, once.
+
+So each guard gets a case: a fault planted in a copy of this repository, and a requirement that
+the guard rejects it. Three things are checked per case, and each one is a different defect:
+
+  ACCEPTED        the guard exited 0 with the fault in place, so the guard cannot see it;
+  NO CHANGE       the mutation left the bytes alone, so the case proves nothing about the guard
+                  and the fault is in this file;
+  CLEAN REJECTED  the guard also rejects the unmutated copy, so its rejection is not evidence
+                  that it saw the fault - a guard that fails on everything fails on everything.
+
+The copy is a local clone, and each mutation is committed there, because several guards read HEAD
+rather than the working tree on purpose (a number checked against an uncommitted edit proves
+nothing about what a reader clones). Cloning is what lets a HEAD-reading guard be tested at all.
+
+The ratchet is the count printed at the end: how many of the enumerated guards have a case, with
+the floor in scripts/check_all.json. Adding a guard without a case is allowed - the gap is printed
+every run - but the floor may not go down, and the list of guards with no case is the work queue.
+
+    python3 scripts/check_guards_fail.py            # every case, plus the ratchet
+    python3 scripts/check_guards_fail.py --list     # which guards have a case, which do not
+    python3 scripts/check_guards_fail.py --guard check_page_complete
+    python3 scripts/check_guards_fail.py --self-test  # prove this harness can fail
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+CONFIG = os.path.join(ROOT, "scripts", "check_all.json")
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import check_all  # noqa: E402  the enumeration lives in one place, so a new guard is seen here
+import atomic_io  # noqa: E402  a page guard rejects a new writer that does not route through it
+
+AUTHOR = "Venkata Satya Samrudh Dwivedula"
+EMAIL = "samrudhdwivedula12@gmail.com"
+
+# (guard, why, mutation). A mutation is one of:
+#   ("replace", path, old, new)   swap a string that the guard is supposed to notice
+#   ("append", path, text)        add bytes to a file the guard compares or parses
+#   ("truncate", path, nbytes)    drop the tail, the shape a killed write leaves
+CASES = [
+    dict(guard="check_page_complete",
+         why="a page cut short: the last bytes of docs/index.html dropped, so the file no longer "
+             "ends with </html> - the exact shape a run killed mid-write leaves",
+         mutation=("truncate", "docs/index.html", 300)),
+    dict(guard="check_figures_record",
+         why="a published figure with its note emptied, so a hub printing it would carry a number "
+             "with nothing saying what it counts",
+         mutation=("replace", "results/figures.json",
+                   '"note": "every packet in the eight captures"', '"note": ""')),
+    dict(guard="check_engine_sync",
+         why="the copy the console page ships drifts from the package it is copied from",
+         mutation=("append", "docs/engine/analyzer.py", "\n# planted drift\n")),
+    dict(guard="check_cited_sources",
+         why="a page cites a result file the repository does not track, so a reader who clones "
+             "cannot reach the number",
+         mutation=("replace", "README.md", "bench/speed.json", "bench/absent.json")),
+    dict(guard="check_readme_row_numbers",
+         why="a README row states a number its named source does not carry, which is the stale "
+             "figure the row exists to catch",
+         mutation=("replace", "README.md", "177,737 packets / 175,978,815 bytes",
+                   "177,738 packets / 175,978,815 bytes")),
+]
+
+
+def guard_path(name: str) -> str:
+    for folder in ("scripts", "bench"):
+        candidate = os.path.join(ROOT, folder, name + ".py")
+        if os.path.exists(candidate):
+            return candidate
+    return ""
+
+
+def head_sha() -> str:
+    return subprocess.run(["git", "-C", ROOT, "rev-parse", "HEAD"], capture_output=True,
+                          text=True).stdout.strip()
+
+
+def dirty() -> bool:
+    return bool(subprocess.run(["git", "-C", ROOT, "status", "--porcelain"],
+                               capture_output=True, text=True).stdout.strip())
+
+
+def sandbox() -> str:
+    """A copy of this tree with its own HEAD, because several guards read HEAD and not the worktree.
+
+    A git clone of this repository costs 94 s on this machine - history, not files - and the
+    guards themselves take under a second, so the copy is made once per commit and cached: a
+    gate that runs five times at one commit should pay for the copy once. A dirty worktree gets a
+    throwaway copy, because a cache keyed by the commit would then be checking the wrong bytes.
+    """
+    sha = head_sha() or "nohead"
+    into = os.path.join(tempfile.gettempdir(), "sakshi-guards-fail", sha)
+    marker = os.path.join(into, ".sandbox-sha")
+    if not dirty() and os.path.exists(marker) and os.path.exists(into.rstrip("/") + ".base"):
+        with open(marker, encoding="utf-8") as handle:
+            if handle.read().strip() == sha:
+                return into
+    shutil.rmtree(into, ignore_errors=True)
+    os.makedirs(into, exist_ok=True)
+    tar = subprocess.Popen(["tar", "-cf", "-", "--exclude=.git", "--exclude=__pycache__",
+                            "--exclude=node_modules", "."], cwd=ROOT, stdout=subprocess.PIPE,
+                           stderr=subprocess.DEVNULL)
+    subprocess.run(["tar", "-xf", "-", "-C", into], stdin=tar.stdout, check=True)
+    tar.wait()
+    for command in (["init", "-q"],
+                    ["-c", "user.name=" + AUTHOR, "-c", "user.email=" + EMAIL, "add", "-A", "-f"],
+                    ["-c", "user.name=" + AUTHOR, "-c", "user.email=" + EMAIL,
+                     "commit", "--quiet", "-m", "base copy of " + sha]):
+        subprocess.run(["git", "-C", into] + command, check=True, capture_output=True)
+    base = subprocess.run(["git", "-C", into, "rev-parse", "HEAD"], capture_output=True,
+                          text=True).stdout.strip()
+    atomic_io.write_text(marker, sha + "\n")
+    atomic_io.write_text(into.rstrip("/") + ".base", base + "\n")
+    return into
+
+
+def base_of(repo: str) -> str:
+    """The copy's base commit. Every case resets to it, never to the last case's commit.
+
+    A case commits its fault so a HEAD-reading guard sees it. Resetting to HEAD would then carry
+    one case's fault into the next case's clean run, and the harness would report a guard as
+    CLEAN REJECTED for a fault planted by a different case.
+    """
+    path = repo.rstrip("/") + ".base"
+    try:
+        with open(path, encoding="utf-8") as handle:
+            return handle.read().strip()
+    except OSError:
+        return "HEAD"
+
+
+def reset(repo: str) -> None:
+    subprocess.run(["git", "-C", repo, "reset", "--hard", "--quiet", base_of(repo)], check=True,
+                   capture_output=True)
+    subprocess.run(["git", "-C", repo, "clean", "-fdq"], check=True, capture_output=True)
+
+
+def mutate(repo: str, mutation) -> bool:
+    """Plant the fault. Returns whether the bytes actually changed.
+
+    Compared byte for byte rather than by git status, because git reports a mode change as a
+    modification: a rewrite that preserves the content but not the mode passed a status check and
+    a no-op case was credited as a planted fault.
+    """
+    kind, path = mutation[0], mutation[1]
+    full = os.path.join(repo, path)
+    with open(full, "rb") as handle:
+        before = handle.read()
+    mode = os.stat(full).st_mode
+    if kind == "replace":
+        old, new = mutation[2], mutation[3]
+        with open(full, encoding="utf-8") as handle:
+            text = handle.read()
+        if old not in text:
+            raise SystemExit("mutation target %r not found in %s: the case is out of date" %
+                             (old, path))
+        atomic_io.write_text(full, text.replace(old, new, 1))
+    elif kind == "append":
+        with open(full, encoding="utf-8") as handle:
+            text = handle.read()
+        atomic_io.write_text(full, text + mutation[2])
+    elif kind == "truncate":
+        with open(full, "rb") as handle:
+            raw = handle.read()
+        atomic_io.write_bytes(full, raw[:max(0, len(raw) - mutation[2])])
+    else:
+        raise SystemExit("unknown mutation %r" % (kind,))
+    os.chmod(full, mode)
+    with open(full, "rb") as handle:
+        return handle.read() != before
+
+
+def run_guard(repo: str, name: str, timeout: int = 300) -> subprocess.CompletedProcess:
+    """Run the guard from the copy, so it reads the copy's files and the copy's HEAD."""
+    inside = ""
+    for folder in ("scripts", "bench"):
+        candidate = os.path.join(repo, folder, name + ".py")
+        if os.path.exists(candidate):
+            inside = candidate
+            break
+    if not inside:
+        raise SystemExit("no such guard: %s" % name)
+    return subprocess.run([sys.executable, inside], cwd=repo, capture_output=True, text=True,
+                          timeout=timeout)
+
+
+def first_fail(result: subprocess.CompletedProcess) -> str:
+    for line in (result.stdout + result.stderr).splitlines():
+        if "FAIL" in line or "UNOWNED" in line or "STALE" in line:
+            return line.strip()[:160]
+    text = (result.stdout + result.stderr).strip().splitlines()
+    return text[0][:160] if text else ""
+
+
+def commit(repo: str, why: str) -> None:
+    subprocess.run(["git", "-C", repo, "add", "-A"], check=True, capture_output=True)
+    subprocess.run(["git", "-C", repo, "-c", "user.name=" + AUTHOR, "-c", "user.email=" + EMAIL,
+                    "commit", "--quiet", "-m", "planted fault: " + why],
+                   check=True, capture_output=True)
+
+
+def run_case(repo: str, case: dict, clean: dict) -> list:
+    """One case: clean pass, planted fault, rejection. Returns the problems it found."""
+    name = case["guard"]
+    problems = []
+    reset(repo)
+    if name not in clean:
+        result = run_guard(repo, name)
+        clean[name] = result.returncode
+        if result.returncode != 0:
+            problems.append("CLEAN REJECTED %s exits %d on an unmutated copy, so its rejection of "
+                            "a fault is not evidence it saw the fault: %s"
+                            % (name, result.returncode, first_fail(result)))
+    if not mutate(repo, case["mutation"]):
+        problems.append("NO CHANGE %s: the mutation left the bytes alone, so the case proves "
+                        "nothing - %s" % (name, case["why"]))
+        return problems
+    commit(repo, case["why"])
+    result = run_guard(repo, name)
+    if result.returncode == 0:
+        problems.append("ACCEPTED %s exited 0 with the fault in place (%s): the guard cannot see "
+                        "it" % (name, case["why"]))
+    return problems
+
+
+def cases_by_guard() -> dict:
+    grouped = {}
+    for case in CASES:
+        grouped.setdefault(case["guard"], []).append(case)
+    return grouped
+
+
+def enumerated() -> list:
+    return sorted(os.path.splitext(os.path.basename(p))[0] for p, _ in check_all.guards())
+
+
+def floor() -> int:
+    try:
+        with open(CONFIG, encoding="utf-8") as handle:
+            return int(json.load(handle).get("guards_fail_floor", 0))
+    except (OSError, ValueError):
+        return 0
+
+
+def self_test() -> int:
+    """Prove this harness can fail: a no-op mutation, and a guard that accepts everything."""
+    failures = []
+    work = tempfile.mkdtemp(prefix="guards-fail-selftest-")
+    try:
+        repo = sandbox()
+        clean = {}
+        noop = dict(guard="check_figures_record", why="a mutation that changes nothing",
+                    mutation=("replace", "results/figures.json", '"tool": "sakshi"',
+                              '"tool": "sakshi"'))
+        problems = run_case(repo, noop, clean)
+        if not any(p.startswith("NO CHANGE") for p in problems):
+            failures.append("a no-op mutation was not reported as NO CHANGE: %r" % (problems,))
+        # A guard that cannot see a particular fault must be reported as ACCEPTED. A real guard
+        # against a fault outside its subject is the honest version of that: check_figures_record
+        # has no business rejecting an appended README line, and the harness must say so rather
+        # than count the case as proved.
+        blind = dict(guard="check_figures_record",
+                     why="a fault outside the guard's subject, which it must not be credited for",
+                     mutation=("append", "README.md", "\nplanted\n"))
+        problems = run_case(repo, blind, clean)
+        if not any(p.startswith("ACCEPTED") for p in problems):
+            failures.append("a guard that exits 0 on a fault was not reported as ACCEPTED: %r"
+                            % (problems,))
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+    if failures:
+        for failure in failures:
+            print("FAIL " + failure, file=sys.stderr)
+        return 1
+    print("ok   self-test: a no-op mutation is caught, and a guard that cannot fail is caught")
+    return 0
+
+
+def main(argv=None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--list", action="store_true", help="print which guards have a case")
+    parser.add_argument("--guard", help="run the cases for one guard")
+    parser.add_argument("--self-test", action="store_true", help="prove this harness can fail")
+    args = parser.parse_args(argv)
+
+    grouped = cases_by_guard()
+    known = enumerated()
+    if args.list:
+        for name in known:
+            print("%s %s" % ("case " if name in grouped else "none ", name))
+        return 0
+    if args.self_test:
+        return self_test()
+
+    problems = []
+    clean: dict = {}
+    repo = sandbox()
+    if True:
+        for name in (known if not args.guard else [args.guard]):
+            if name not in grouped:
+                if args.guard:
+                    print("FAIL %s has no case in this file" % name, file=sys.stderr)
+                    return 1
+                continue
+            for case in grouped[name]:
+                found = run_case(repo, case, clean)
+                problems += found
+                if not found:
+                    print("ok   %s rejected: %s" % (name, case["why"]))
+
+    covered = sorted(grouped)
+    uncovered = [name for name in known if name not in grouped]
+    print("%d of %d guards have a failing case (floor %d); %d without one"
+          % (len(covered), len(known), floor(), len(uncovered)))
+    if len(covered) < floor():
+        problems.append("RATCHET %d guards have a case, below the floor of %d: a case was removed"
+                        % (len(covered), floor()))
+    if problems:
+        for problem in problems:
+            print("FAIL " + problem, file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

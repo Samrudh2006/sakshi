@@ -79,3 +79,20 @@ next person does not invent a different one:
 What is not acceptable: passing `--no-verify`, editing the guard's `WORKTREE` constant to point at
 the index, or letting the bypass go unmentioned. A guard bypassed silently is a guard that will be
 believed when it is not being run.
+
+## A guard that has only ever passed has not been tested
+
+`scripts/check_guards_fail.py` plants a fault in a copy of this repository and requires the guard to
+reject it. Three failure modes are caught per case, and they are different defects: ACCEPTED (the
+guard exits 0 with the fault in place), NO CHANGE (the mutation left the bytes alone, so the case
+proves nothing), and CLEAN REJECTED (the guard also fails the unmutated copy, so its rejection is
+not evidence it saw the fault).
+
+The copy is a tar of the working tree with a fresh `git init` and one commit, cached per HEAD under
+`/tmp/sakshi-guards-fail/`. A `git clone` of this repository costs 94 s on this machine - history,
+not files - and the guards themselves take under a second, so the copy is made once per commit. Each
+case commits its fault in the copy, because several guards read HEAD on purpose.
+
+The count is printed every run: how many of the enumerated guards have a case, against
+`guards_fail_floor` in `scripts/check_all.json`. Adding a guard without a case is allowed and the
+gap is named; removing a case is a red build.
