@@ -181,6 +181,15 @@ CASES = [
              "can name",
          mutation=("append", ".github/workflows/ci.yml",
                    "\n      - run: python3 scripts/check_planted_uncovered.py\n")),
+    dict(guard="render_console_sample",
+         why="the committed console sample is no longer the prefix derived from the full capture, "
+             "so a visitor scans bytes the repository does not carry",
+         mutation=("truncate", "tests/fixtures/smb2-session-head.pcap", 8)),
+    dict(guard="check_readme_render",
+         why="the README points at an image the repository does not carry, so the first thing a "
+             "reader sees is a broken frame",
+         mutation=("replace", "README.md", "docs/img/sakshi-header.svg",
+                   "docs/img/sakshi-header-planted.svg")),
 ]
 
 
