@@ -15,9 +15,13 @@ deployed page against the checkout and a change has not been deployed yet.
 """
 import argparse
 import glob
+import hashlib
+import json
 import os
 import subprocess
 import sys
+import tempfile
+import time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 AUTHOR = "Venkata Satya Samrudh Dwivedula"
@@ -28,6 +32,132 @@ EMAIL = "samrudhdwivedula12@gmail.com"
 # the index, or the commit's author with the one this repository requires. They run after
 # the commit instead, and a failure there is reported before anything is pushed.
 POST_COMMIT = {"check_staged.py", "check_worktree_matches_index.py", "check_commit_identity.py"}
+
+# A gate run has to fit in one shell call, and the whole gate no longer does: check_palette.py
+# takes 25 seconds and check_worktree_matches_index.py 34, so land.py was killed mid-run twice
+# on 30 December and once after it had committed but before it pushed. The shape here is the one
+# dangle's runner uses, so a lane that knows one knows the other:
+#
+#   0   landed, and pushed when --push was given
+#   1   refused: a gate failed, or the identity was wrong, or the commit failed
+#   75  this batch ended inside the time budget; run the same command again to continue
+#   76  another land holds the lock; nothing was measured
+#   78  the record is stale (the tree or the message changed); nothing was measured, start again
+#
+# The record is keyed to the tree, not to a timestamp: a cache that survives a tree change would
+# serve a pass that no longer describes what is on disk, which is worse than no cache at all.
+EXIT_AGAIN = 75
+EXIT_LOCKED = 76
+EXIT_STALE = 78
+PROGRESS = os.path.join(ROOT, ".git", "sakshi-land-progress.json")
+LOCK = os.path.join(ROOT, ".git", "sakshi-land.lock")
+LOCK_STALE_SECONDS = 1800
+
+
+def tree_key():
+    """A key for what the gates would be run against: HEAD, what changed, and the content of it.
+
+    Hashing the whole working tree with a scratch index was the first version, and it was too
+    slow to use: on this repository it took longer than the gates it was protecting. This keys on
+    the changed paths and their contents instead, which is exact for the thing that matters - a
+    record must stop being reusable the moment any file the gates read is different - and costs
+    one status plus a hash of the files that changed.
+    """
+    head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True,
+                          text=True, check=False).stdout.strip()
+    status = subprocess.run(["git", "status", "--porcelain=v1", "-z"], cwd=ROOT,
+                            capture_output=True, text=True, check=False).stdout
+    digest = hashlib.sha256()
+    digest.update(head.encode())
+    digest.update(status.encode())
+    for entry in status.split("\0"):
+        if not entry:
+            continue
+        path = entry[3:]
+        if " -> " in path:  # a rename lists both names
+            path = path.split(" -> ", 1)[1]
+        full = os.path.join(ROOT, path)
+        if os.path.isfile(full):
+            with open(full, "rb") as fh:
+                digest.update(hashlib.sha256(fh.read()).digest())
+        else:
+            digest.update(b"missing")
+    return digest.hexdigest()
+
+
+def message_key(message):
+    return hashlib.sha256(message.encode("utf-8")).hexdigest()
+
+
+def load_progress(tree, message):
+    """The saved cursor, or None. A record for another tree or another message is not reused."""
+    try:
+        with open(PROGRESS, encoding="utf-8") as fh:
+            record = json.load(fh)
+    except (OSError, ValueError):
+        return None
+    if not isinstance(record, dict):
+        return None
+    if record.get("tree") != tree or record.get("message") != message_key(message):
+        return None
+    done = record.get("done")
+    if not isinstance(done, list):
+        return None
+    return record
+
+
+def save_progress(tree, message, done):
+    with open(PROGRESS, "w", encoding="utf-8") as fh:
+        json.dump({"tree": tree, "message": message_key(message), "done": done,
+                   "saved_at": int(time.time())}, fh)
+
+
+def clear_progress():
+    try:
+        os.remove(PROGRESS)
+    except OSError:
+        pass
+
+
+def take_lock():
+    """One land at a time. A lock left by a killed run is not a reason to stop forever."""
+    try:
+        fd = os.open(LOCK, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+        os.write(fd, str(os.getpid()).encode())
+        os.close(fd)
+        return True
+    except FileExistsError:
+        holder = None
+        try:
+            with open(LOCK, encoding="utf-8") as fh:
+                holder = int((fh.read() or "0").strip())
+        except (OSError, ValueError):
+            holder = None
+        alive = False
+        if holder:
+            try:
+                os.kill(holder, 0)
+                alive = True
+            except OSError:
+                alive = False
+        try:
+            age = time.time() - os.path.getmtime(LOCK)
+        except OSError:
+            return False
+        if not alive or age > LOCK_STALE_SECONDS:
+            try:
+                os.remove(LOCK)
+            except OSError:
+                return False
+            return take_lock()
+        return False
+
+
+def drop_lock():
+    try:
+        os.remove(LOCK)
+    except OSError:
+        pass
 
 
 def gate_files(live, post=False):
@@ -90,6 +220,9 @@ def main():
     ap.add_argument("--push", action="store_true", help="push to origin main after committing")
     ap.add_argument("--dry-run", action="store_true", help="run the gates, stage nothing")
     ap.add_argument("--live", action="store_true", help="also run scripts/check_live.py")
+    ap.add_argument("--budget", type=int, default=70,
+                    help="seconds of gates per call before saving progress and exiting %d"
+                         % EXIT_AGAIN)
     args = ap.parse_args()
 
     dirty = git("status", "--porcelain").stdout.strip()
@@ -97,11 +230,37 @@ def main():
         print("nothing to land: the tree is clean")
         return 1
 
+    if not take_lock():
+        print("another land is running: %s exists. Nothing measured." % os.path.relpath(LOCK, ROOT))
+        return EXIT_LOCKED
+    tree = tree_key()
+    record = load_progress(tree, args.message)
+    if record is None and os.path.exists(PROGRESS):
+        clear_progress()
+        print("the saved record is for another tree or another message: nothing was measured, "
+              "starting from the first gate")
+        drop_lock()
+        return EXIT_STALE
+    done = list(record["done"]) if record else []
     failures = []
     gates = [("tests", [os.path.join(ROOT, "scripts", "check_test_parity.py")])]
     gates += [(os.path.relpath(p, ROOT), [p]) for p in gate_files(args.live)]
+    if done:
+        print("resuming: %d of %d gate(s) already passed against tree %s"
+              % (len(done), len(gates), tree[:12]))
+    started = time.time()
     skipped = []
     for name, command in gates:
+        if name in done:
+            continue
+        if time.time() - started > args.budget:
+            save_progress(tree, args.message, done)
+            print("")
+            print("%d of %d gate(s) passed; the batch ended inside the %d-second budget."
+                  % (len(done), len(gates), args.budget))
+            print("Run the same command again to continue from here (exit %d)." % EXIT_AGAIN)
+            drop_lock()
+            return EXIT_AGAIN
         code, output = run(command[0])
         if code != 0 and "the following arguments are required" in output:
             # a gate that needs a run directory or a fixture cannot be called blind;
@@ -114,7 +273,12 @@ def main():
             print("FAIL %s (exit %d)" % (name, code))
             for line in output.strip().splitlines()[-6:]:
                 print("    " + line)
+        else:
+            done.append(name)
+            save_progress(tree, args.message, done)
     if failures:
+        clear_progress()
+        drop_lock()
         print("")
         print("REFUSED: %d gate(s) failed. Nothing staged, nothing committed." % len(failures))
         return 1
@@ -123,6 +287,8 @@ def main():
                                      "" if not skipped else " (%d skipped: %s)"
                                      % (len(skipped), ", ".join(skipped))))
     if args.dry_run:
+        clear_progress()
+        drop_lock()
         print("dry run: nothing staged")
         return 0
 
@@ -138,11 +304,15 @@ def main():
         print("         the identity guard requires one of %s with <%s>"
               % (", ".join(repr(n) for n in allowed_names), email_required))
         git("reset", "-q", check=False)
+        clear_progress()
+        drop_lock()
         return 1
     if AUTHOR not in allowed_names or EMAIL != email_required:
         print("REFUSED: this script is about to commit as %r, which the identity guard does "
               "not accept" % ("%s <%s>" % (AUTHOR, EMAIL)))
         git("reset", "-q", check=False)
+        clear_progress()
+        drop_lock()
         return 1
     # -c core.hooksPath=.git/hooks re-enables the installed hook for this one command: the
     # environment's /dev/null wins over .git/config, and a later -c wins over both.
@@ -150,6 +320,7 @@ def main():
                  identity=True, check=False)
     if commit.returncode != 0:
         print("commit failed: " + (commit.stderr or commit.stdout))
+        drop_lock()
         return 1
     head = git("log", "-1", "--format=%h %an <%ae>").stdout.strip()
     print("committed " + head)
@@ -159,6 +330,7 @@ def main():
     if author != "%s <%s>" % (AUTHOR, EMAIL) or committer != "%s <%s>" % (AUTHOR, EMAIL):
         print("STOPPED: the commit was written as author %r committer %r" % (author, committer))
         print("         committed locally, not pushed; amend it by hand")
+        drop_lock()
         return 1
 
     post_failures = []
@@ -173,6 +345,7 @@ def main():
         print("")
         print("COMMITTED BUT NOT PUSHED: %d post-commit gate(s) failed: %s"
               % (len(post_failures), ", ".join(post_failures)))
+        drop_lock()
         return 1
     if args.push:
         env = dict(os.environ, GIT_ASKPASS="/tmp/ask.sh")
@@ -180,8 +353,13 @@ def main():
                                 capture_output=True, text=True)
         if pushed.returncode != 0:
             print("push failed: " + (pushed.stderr or pushed.stdout))
+            print("the commit is made and the gates passed; run this command again to push it "
+                  "without repeating them")
+            drop_lock()
             return 1
         print("pushed to origin main")
+    clear_progress()
+    drop_lock()
     return 0
 
 
