@@ -185,6 +185,9 @@ class TestCli(unittest.TestCase):
             code = cli_main(["scan", MIXED, "-o", html, "--fail-on", "high", "-q"])
             self.assertEqual(code, 0)
 
+    @unittest.skipUnless(hasattr(os, "mkfifo"),
+                         "named pipes need os.mkfifo, which Windows does not have; the "
+                         "refusal is exercised on the POSIX runners only")
     def test_a_named_pipe_is_refused_instead_of_hanging(self):
         """open() on a FIFO blocks until a writer appears: a scan of one hung for ever, silently."""
         import subprocess as _sp
