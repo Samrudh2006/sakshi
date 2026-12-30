@@ -231,6 +231,14 @@ def identity_would_be():
     return (result.stdout or result.stderr).strip()
 
 
+def unpushed() -> str:
+    """How many commits this branch has that origin/main does not, or "" when unknown."""
+    result = git("rev-list", "--count", "origin/main..HEAD", check=False)
+    if result.returncode != 0:
+        return ""
+    return (result.stdout or "").strip()
+
+
 def main():
     ap = argparse.ArgumentParser(description="land a change only if the gates pass")
     ap.add_argument("--message", required=True, help="commit message")
@@ -265,6 +273,26 @@ def main():
 
     dirty = git("status", "--porcelain").stdout.strip()
     if not dirty:
+        ahead = unpushed()
+        if ahead and ahead != "0":
+            # A run committed and its gates passed, and the record that said so is gone: it
+            # was cleared at the end of a run that landed without --push, or the run was
+            # killed between the commit and the record. The commit is still the one that
+            # passed its gates, and a clean tree is not a reason to leave it on this machine.
+            if not args.push:
+                print("%s commit(s) are committed here and not pushed; run this command with "
+                      "--push to push them" % ahead)
+                return 1
+            print("pushing %s commit(s) that are committed and unpushed" % ahead)
+            env = dict(os.environ, GIT_ASKPASS="/tmp/ask.sh")
+            pushed = subprocess.run(["git", "push", "origin", "main"], cwd=ROOT, env=env,
+                                    capture_output=True, text=True)
+            if pushed.returncode != 0:
+                print("push failed: " + (pushed.stderr or pushed.stdout))
+                return 1
+            clear_progress()
+            print("pushed to origin main")
+            return 0
         print("nothing to land: the tree is clean")
         return 1
 
@@ -397,7 +425,11 @@ def main():
             drop_lock()
             return 1
         print("pushed to origin main")
-    clear_progress()
+        clear_progress()
+    else:
+        # Keep the record: the commit is paid for, and a later --push must find it rather
+        # than answer "nothing to land" over a clean tree with the commit still here.
+        print("committed, not pushed: run this command with --push to push it")
     drop_lock()
     return 0
 

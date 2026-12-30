@@ -187,3 +187,90 @@ class TreeKeyTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class PushAfterCommitTests(unittest.TestCase):
+    """A commit that landed without --push must still be pushable by a later run.
+
+    The failure this holds: land.py cleared its record at the end of a run that committed
+    without --push, so the next `--push` found a clean tree, answered "nothing to land", and
+    left the commit on this machine. It happened twice on 30 December (6feb8ef, b8b4850) and
+    was pushed by hand both times. A commit whose gates passed is paid for; a clean tree is
+    not a reason to keep it here.
+    """
+
+    def setUp(self):
+        self.dir = tempfile.mkdtemp()
+        self.origin = os.path.join(self.dir, "origin.git")
+        self.work = os.path.join(self.dir, "work")
+        subprocess.run(["git", "init", "--bare", "-q", self.origin], check=True)
+        subprocess.run(["git", "init", "-q", self.work], check=True)
+        self._git("config", "user.name", land.AUTHOR)
+        self._git("config", "user.email", land.EMAIL)
+        # main() always runs the test-parity gate first; the temp repository has no gates of
+        # its own, so a stub that passes is what "the gates pass" means here.
+        os.makedirs(os.path.join(self.work, "scripts"), exist_ok=True)
+        with open(os.path.join(self.work, "scripts", "check_test_parity.py"), "w",
+                  encoding="utf-8") as fh:
+            fh.write("import sys\nsys.exit(0)\n")
+        with open(os.path.join(self.work, "file.txt"), "w", encoding="utf-8") as fh:
+            fh.write("one\n")
+        self._git("add", "-A")
+        self._git("commit", "-q", "-m", "first")
+        self._git("remote", "add", "origin", self.origin)
+        self._git("push", "-q", "-u", "origin", "HEAD:main")
+        self._git("branch", "-q", "-M", "main")
+        self.saved = (land.ROOT, land.PROGRESS, land.LOCK, land.gate_files,
+                      land.required_identity)
+        land.ROOT = self.work
+        land.PROGRESS = os.path.join(self.work, ".git", "sakshi-land-progress.json")
+        land.LOCK = os.path.join(self.work, ".git", "sakshi-land.lock")
+        land.gate_files = lambda live, post=False: []
+        land.required_identity = lambda: (land.AUTHOR, land.EMAIL, ())
+
+    def tearDown(self):
+        (land.ROOT, land.PROGRESS, land.LOCK, land.gate_files,
+         land.required_identity) = self.saved
+        shutil.rmtree(self.dir, ignore_errors=True)
+
+    def _git(self, *args):
+        return subprocess.run(["git"] + list(args), cwd=self.work, capture_output=True,
+                              text=True, check=True).stdout
+
+    def _land(self, *extra):
+        argv = ["land.py", "--message", "a change"] + list(extra)
+        with mock.patch.object(sys, "argv", argv):
+            return land.main()
+
+    def _origin_head(self):
+        return subprocess.run(["git", "rev-parse", "main"], cwd=self.origin,
+                              capture_output=True, text=True).stdout.strip()
+
+    def _change(self):
+        with open(os.path.join(self.work, "file.txt"), "a", encoding="utf-8") as fh:
+            fh.write("two\n")
+
+    def test_a_later_push_pushes_the_commit_a_previous_run_made(self):
+        before = self._origin_head()
+        self._change()
+        self.assertEqual(self._land(), 0, "the first run should commit")
+        local = self._git("rev-parse", "HEAD").strip()
+        self.assertNotEqual(self._origin_head(), local, "the first run must not have pushed")
+        self.assertEqual(self._land("--push"), 0, "the second run must push")
+        self.assertEqual(self._origin_head(), local, "origin must now have the commit")
+        self.assertNotEqual(before, self._origin_head())
+
+    def test_a_clean_tree_ahead_of_origin_is_pushed_even_without_a_record(self):
+        self._change()
+        self.assertEqual(self._land(), 0)
+        local = self._git("rev-parse", "HEAD").strip()
+        os.unlink(land.PROGRESS)
+        self.assertEqual(self._land("--push"), 0,
+                         "a lost record must not strand a committed change")
+        self.assertEqual(self._origin_head(), local)
+
+    def test_a_clean_tree_with_nothing_to_push_still_says_so(self):
+        self._change()
+        self.assertEqual(self._land("--push"), 0)
+        self.assertEqual(self._land("--push"), 1,
+                         "a second push with nothing to push is not a landing")
