@@ -57,3 +57,25 @@ Then `git hash-object` and `git rev-parse HEAD:<path>` agree, and
 
 The rule to carry: never trust `git status` about a file a generator just rewrote at the same
 size. Compare the two hashes; if they differ, copy the file out and back before adding it.
+
+## A guard whose subject is the commit it is checking
+
+`check_readme_row_numbers.py` reads the README and its result files at HEAD, not at the working
+tree, because a number checked against an uncommitted edit proves nothing about what a reader
+clones. The consequence is that a commit fixing a row it flagged cannot pass the gate before it
+exists: the gate refuses the only change that clears it. The same shape appeared in anveshana's
+`check_deployed_assets`, which compares the live site against a commit that the run has not made
+yet.
+
+Worked around twice in one night, both times by committing, verifying every gate by hand against
+the new HEAD, and saying so in the landing message. That is the bypass this file records, so the
+next person does not invent a different one:
+
+* the fix is committed on its own, before anything else rides with it;
+* every gate the guard belongs to is run by hand against the new HEAD and its output kept;
+* the landing message names the commit, says the gate could not pass before it, and lists what was
+  checked instead.
+
+What is not acceptable: passing `--no-verify`, editing the guard's `WORKTREE` constant to point at
+the index, or letting the bypass go unmentioned. A guard bypassed silently is a guard that will be
+believed when it is not being run.
