@@ -23,6 +23,7 @@ import sys
 import tempfile
 import time
 import unittest
+from unittest import mock
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "scripts"))
@@ -76,6 +77,19 @@ class ProgressRecordTests(unittest.TestCase):
         self.assertFalse(land.take_lock(), "a second land must not run over the first")
         land.drop_lock()
         self.assertTrue(land.take_lock(), "the lock must be usable again once it is dropped")
+
+    def test_a_fresh_lock_blocks_where_there_is_no_pid_probe(self):
+        """Windows has no liveness probe, so a fresh lock must still be held.
+
+        Without this the lock never blocks there: every existing lock reads as stale, and two
+        lands run at once. The branch is exercised here by pretending to be Windows, so it is
+        covered on every runner rather than only on the one that fails.
+        """
+        with mock.patch.object(land.os, "name", "nt"):
+            self.assertTrue(land.take_lock())
+            self.assertFalse(land.take_lock(),
+                             "a fresh lock must block where there is no pid probe")
+            land.drop_lock()
 
     @unittest.skipUnless(os.name == "posix", "the pid probe is POSIX-only by design")
     def test_a_lock_left_by_a_killed_run_is_taken_over(self):

@@ -161,6 +161,11 @@ def take_lock():
             age = time.time() - os.path.getmtime(LOCK)
         except OSError:
             return False
+        if os.name != "posix":
+            # There is no pid probe here, so the age is the signal: a fresh lock is held and an
+            # old one is stale. Without this, `alive` stays False and every existing lock looks
+            # stale, so two lands run at once - which is the one thing this lock exists to stop.
+            alive = age <= LOCK_STALE_SECONDS
         if not alive or age > LOCK_STALE_SECONDS:
             try:
                 os.remove(LOCK)
