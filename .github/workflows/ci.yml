@@ -69,19 +69,29 @@ jobs:
             # than inherited, and a mirror that does not serve python fails loudly with the
             # list, because a job that installs nothing and then reports a green is worse than
             # a red.
-            MIRRORS="https://packages.termux.dev/apt/termux-main https://termux.librehat.com/apt/termux-main"
-            installed=""
-            for m in $MIRRORS; do
-              echo "deb $m stable main" > "$PREFIX/etc/apt/sources.list"
-              if pkg update -y >/dev/null 2>&1 && pkg install -y python >/dev/null 2>&1; then
-                installed="$m"; break
+            # A python already in the image costs nothing and needs no mirror. Only when there is
+            # none does the install run, and a mirror that fails now says why in its own words
+            # instead of being reduced to "did not serve python" - the last run of this job
+            # reported that for both mirrors and left nothing to act on.
+            have_python() { command -v python >/dev/null 2>&1 || command -v python3 >/dev/null 2>&1; }
+            if ! have_python; then
+              MIRRORS="https://packages.termux.dev/apt/termux-main https://termux.librehat.com/apt/termux-main https://grimler.se/termux/apt/termux-main"
+              installed=""
+              for m in $MIRRORS; do
+                echo "deb $m stable main" > "$PREFIX/etc/apt/sources.list"
+                if pkg update -y >"$HOME/pkg.log" 2>&1 && pkg install -y python >>"$HOME/pkg.log" 2>&1; then
+                  installed="$m"; break
+                fi
+                echo "mirror did not serve python: $m"
+                tail -8 "$HOME/pkg.log"
+              done
+              if [ -z "$installed" ]; then
+                echo "no termux mirror served python; tried: $MIRRORS"; exit 1
               fi
-              echo "mirror did not serve python: $m"
-            done
-            if [ -z "$installed" ]; then
-              echo "no termux mirror served python; tried: $MIRRORS"; exit 1
+              echo "python came from $installed"
+            else
+              echo "python already in the image: $(command -v python || command -v python3)"
             fi
-            echo "python came from $installed"
             mkdir -p "$HOME/build" && cp -r /src/. "$HOME/build"
             cd "$HOME/build"
             python -m pip install --no-cache-dir . >"$HOME/pip.log" 2>&1 || { tail -30 "$HOME/pip.log"; exit 1; }
