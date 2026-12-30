@@ -139,11 +139,13 @@ def scan(args):
 
     if args.html:
         html_text = report.render_html(analysis, findings, redact=args.redact)
+        # atomic-exempt: the user's own output path, not a tracked file
         with open(args.html, "w", encoding="utf-8") as fh:
             fh.write(html_text)
         if not args.quiet:
             print("  report      %s" % os.path.abspath(args.html))
     if args.json:
+        # atomic-exempt: the user's own output path, not a tracked file
         with open(args.json, "w", encoding="utf-8") as fh:
             fh.write(report.render_json(analysis, findings, redact=args.redact))
         if not args.quiet:
@@ -260,6 +262,7 @@ def diff(args):
             "common": len(same),
             "hosts": {"added": sorted(ha - hb), "gone": sorted(hb - ha)},
         }
+        # atomic-exempt: the user's own output path, not a tracked file
         with open(args.json, "w", encoding="utf-8") as fh:
             json.dump(payload, fh, indent=2)
             fh.write("\n")
@@ -281,6 +284,7 @@ def export(args):
         return 2
     text = conn_tsv(analysis)
     if args.out:
+        # atomic-exempt: the user's own output path, not a tracked file
         with open(args.out, "w", encoding="utf-8") as fh:
             fh.write(text)
         print("sakshi export  %d flows -> %s" % (len(text.splitlines()) - 2, args.out))

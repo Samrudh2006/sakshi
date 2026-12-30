@@ -26,6 +26,8 @@ sys.path.insert(0, HERE)
 from sakshi.analyzer import Analysis          # noqa: E402
 from sakshi.detect import build_findings      # noqa: E402
 import baseline_scapy                          # noqa: E402
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'scripts'))
+import atomic_io  # noqa: E402
 
 # Corpora measured into their own results file, so the default run covers only the
 # main corpus. bench/results.json is the file the page and MEASUREMENTS.md read, and
@@ -327,7 +329,7 @@ def main():
         "ips_surfaced": counters["ip_surf"],
     }
     out = args.out
-    json.dump(results, open(out, "w", encoding="utf-8"), indent=2)
+    atomic_io.write_json(out, results, indent=2)
     print(json.dumps(results["totals"], indent=2))
     print("wrote", out)
 

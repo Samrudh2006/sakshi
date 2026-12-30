@@ -335,6 +335,7 @@ def self_test() -> int:
         caught = 0
         for figure in figures:
             broken_path = os.path.join(tempfile.mkdtemp(), "index.html")
+            # atomic-exempt: a broken copy in a temp dir, never a tracked path
             with open(broken_path, "w", encoding="utf-8") as fh:
                 fh.write(_break(original, figure))
             rejected = any(_run(p, "--page", broken_path).returncode != 0 for p in page_guards)
@@ -350,11 +351,13 @@ def self_test() -> int:
     caught = 0
     try:
         for figure in figures:
+            # atomic-exempt: the self-test breaks the real page on purpose and restores it in a finally block
             with open(page, "w", encoding="utf-8") as fh:
                 fh.write(_break(original, figure))
             if any(_run(p, *extra).returncode != 0 for p, extra in guards()):
                 caught += 1
     finally:
+        # atomic-exempt: the self-test breaks the real page on purpose and restores it in a finally block
         with open(page, "w", encoding="utf-8") as fh:
             fh.write(original)
     if caught:
@@ -377,6 +380,7 @@ def self_test() -> int:
         # fail; if it does not, the file is not what the guard reads.
         broken = re.sub(r"\d", "9", data)
         try:
+            # atomic-exempt: scrambles a results file and restores it in a finally block
             with open(path, "w", encoding="utf-8") as fh:
                 fh.write(broken)
             if any(_run(p, *extra).returncode != 0 for p, extra in guards()):
@@ -384,6 +388,8 @@ def self_test() -> int:
                       % os.path.relpath(path, ROOT))
                 return 0
         finally:
+            # atomic-exempt: scrambles a results file, writes it to its own path, and restores it in a finally block
+            # atomic-exempt: scrambles a results file and restores it in a finally block
             with open(path, "w", encoding="utf-8") as fh:
                 fh.write(data)
     print("FAIL nothing failed when a number was broken: no guard can fail here",

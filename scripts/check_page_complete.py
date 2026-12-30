@@ -75,7 +75,60 @@ def check_json(path: str) -> list:
     return []
 
 
+def write_sites() -> list:
+    """Every write-mode open and every Path.write_* in the tree, derived from the source.
+
+    A list somebody typed is a statement about that list. This scans the code, so a writer added
+    tomorrow is found the day it is added, and each one must be either routed through atomic_io
+    or excused in place with "# atomic-exempt: <reason>" on the line or the one above it.
+    """
+    import ast
+    import glob
+    sites = []
+    for pattern in ("scripts/*.py", "bench/*.py", "sakshi/*.py"):
+        for path in sorted(glob.glob(os.path.join(ROOT, pattern))):
+            with open(path, encoding="utf-8") as fh:
+                source = fh.read()
+            lines = source.splitlines()
+            tree = ast.parse(source, filename=path)
+            for node in ast.walk(tree):
+                if not isinstance(node, ast.Call):
+                    continue
+                func = node.func
+                name = getattr(func, "attr", getattr(func, "id", ""))
+                target = None
+                if name == "open" and len(node.args) >= 2:
+                    mode = node.args[1]
+                    if isinstance(mode, ast.Constant) and isinstance(mode.value, str) \
+                            and "w" in mode.value:
+                        target = ast.unparse(node.args[0])
+                elif name in ("write_text", "write_bytes"):
+                    owner = ast.unparse(func.value)
+                    if owner.endswith("atomic_io"):
+                        continue
+                    target = owner
+                if target is None:
+                    continue
+                near = " ".join(lines[max(0, node.lineno - 2):node.lineno])
+                sites.append({"file": os.path.relpath(path, ROOT), "line": node.lineno,
+                              "target": target, "excused": "# atomic-exempt:" in near,
+                              "near": near})
+    return sites
+
+
 def check_writers() -> list:
+    problems = []
+    for site in write_sites():
+        if site["excused"]:
+            continue
+        problems.append("%s:%d writes in place (%s) and is not routed through atomic_io: a "
+                        "killed run leaves a prefix of the new file. Route it, or excuse it in "
+                        "place with '# atomic-exempt: <reason>'"
+                        % (site["file"], site["line"], site["target"]))
+    return problems
+
+
+def _check_named_writers() -> list:
     problems = []
     for name in WRITERS:
         path = os.path.join(ROOT, name)
@@ -97,6 +150,7 @@ def self_test() -> int:
         data = fh.read()
     folder = tempfile.mkdtemp()
     cut = os.path.join(folder, "index.html")
+    # atomic-exempt: the half-written page this guard's own self-test builds in a temp dir
     with open(cut, "wb") as fh:
         fh.write(data[:len(data) // 2])
     if not check_page(cut, PAGES["docs/index.html"]):
@@ -130,8 +184,11 @@ def main(argv=None) -> int:
         print("FAIL " + problem, file=sys.stderr)
     if problems:
         return 1
-    print("ok   %d page(s) complete and above their floor, %d JSON file(s) parse, %d writer(s) "
-          "use atomic_io" % (len(PAGES), len(JSON_FILES), len(WRITERS)))
+    sites = write_sites()
+    excused = [s for s in sites if s["excused"]]
+    print("ok   %d page(s) complete and above their floor, %d JSON file(s) parse, %d named "
+          "writer(s) routed through atomic_io, %d write site(s) scanned (%d excused in place)"
+          % (len(PAGES), len(JSON_FILES), len(WRITERS), len(sites), len(excused)))
     return 0
 
 

@@ -83,6 +83,7 @@ def write_pcap(path, frames, linktype, nano=False, big_endian=False):
         frac = 123456789 if nano else 123456
         out.append(struct.pack(e + "IIII", sec, frac, len(frame), len(frame)))
         out.append(frame)
+    # atomic-exempt: builds a fixture by hand
     with open(path, "wb") as fh:
         fh.write(b"".join(out))
 
@@ -105,6 +106,7 @@ def write_pcapng(path, interfaces, packets, spb=False):
             body = (struct.pack("<IIIII", iface, 0, 1700000000, len(frame), len(frame))
                     + frame)
             out.append(_ng_block(6, body))
+    # atomic-exempt: builds a fixture by hand
     with open(path, "wb") as fh:
         fh.write(b"".join(out))
 

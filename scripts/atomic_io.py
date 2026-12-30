@@ -45,3 +45,22 @@ def write_text(path: str, text: str) -> None:
 
 def write_json(path: str, document, indent: int = 1) -> None:
     _replace_with(path, [json.dumps(document, indent=indent, default=str), "\n"])
+
+
+def write_bytes(path: str, data: bytes) -> None:
+    """The same guarantee for a binary file: a fixture, a module copy, a capture slice."""
+    folder = os.path.dirname(os.path.abspath(path)) or "."
+    handle = tempfile.NamedTemporaryFile("wb", dir=folder, delete=False, prefix=".tmp-",
+                                         suffix=os.path.basename(path))
+    try:
+        with handle:
+            handle.write(data)
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(handle.name, path)
+    except BaseException:
+        try:
+            os.unlink(handle.name)
+        except OSError:
+            pass
+        raise

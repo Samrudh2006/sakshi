@@ -89,6 +89,7 @@ def main(paths):
               % (name, len(out[name]["urls"]), len(out[name]["domains"]),
                  len(out[name]["ips"]), len(out[name]["sha256"])))
     dest = os.path.join(os.path.dirname(__file__), "ground-truth", "mta-2026.json")
+    # atomic-exempt: writes a fixture by hand; not run by the gate
     with open(dest, "w", encoding="utf-8") as fh:
         json.dump(out, fh, indent=2)
     print("wrote", dest)

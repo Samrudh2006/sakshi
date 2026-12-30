@@ -44,6 +44,7 @@ def main():
               "the gate itself)")
         return 0
     HOOK.parent.mkdir(parents=True, exist_ok=True)
+    # atomic-exempt: installs a git hook, not a tracked file
     HOOK.write_text(BODY, encoding="utf-8")
     HOOK.chmod(HOOK.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
     print("wrote %s" % HOOK)

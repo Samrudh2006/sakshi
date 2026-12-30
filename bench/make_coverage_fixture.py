@@ -45,6 +45,7 @@ def main() -> int:
     if out.returncode != 0:
         raise SystemExit(f"coverage failed: {out.stderr.strip()[-400:]}")
     target = os.path.join(HERE, f"coverage-{CAPTURE}.txt")
+    # atomic-exempt: builds a fixture by hand
     open(target, "w", encoding="utf-8").write(out.stdout)
     print(f"wrote {target} ({len(out.stdout.splitlines())} lines)")
     return 0

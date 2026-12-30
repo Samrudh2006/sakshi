@@ -109,6 +109,7 @@ def main() -> int:
     runs = {}
     for name, b64 in samples().items():
         path = os.path.join(workdir, name + ".pcap")
+        # atomic-exempt: writes a mutated copy into a temp directory
         with open(path, "wb") as fh:
             fh.write(base64.b64decode(b64))
         runs[name] = verdict(scan(path, workdir))

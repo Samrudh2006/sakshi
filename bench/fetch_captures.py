@@ -49,6 +49,7 @@ def _get(url: str, dest: str) -> None:
     if wait > 0:
         time.sleep(wait)
     req = urllib.request.Request(url, headers=UA)
+    # atomic-exempt: downloads a capture into a scratch directory
     with urllib.request.urlopen(req, timeout=180) as resp, open(dest, "wb") as fh:
         fh.write(resp.read())
     _last_request[0] = time.time()
@@ -143,6 +144,7 @@ def main() -> int:
             row = by_file.get(entry["file"])
             if row and row.get("sha256"):
                 entry["sha256"] = row["sha256"]
+        # atomic-exempt: rewrites the manifest only under --print-manifest, by hand
         with open(MANIFEST, "w") as fh:
             json.dump(manifest, fh, indent=1)
             fh.write("\n")

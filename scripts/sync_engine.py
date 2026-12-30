@@ -19,6 +19,8 @@ from __future__ import annotations
 import os
 import shutil
 import sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import atomic_io  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PKG = os.path.join(ROOT, "sakshi")
@@ -44,8 +46,7 @@ def main(argv: list) -> int:
         if check:
             stale.append(name)
             continue
-        with open(dst, "wb") as fh:
-            fh.write(wanted)
+        atomic_io.write_bytes(dst, wanted)
         written.append(name)
     extra = sorted(n for n in os.listdir(SHIPPED)
                    if n.endswith(".py") and n not in modules())

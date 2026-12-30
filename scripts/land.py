@@ -111,6 +111,7 @@ def save_progress(tree, message, done, commit=None):
               "saved_at": int(time.time())}
     if commit:
         record["commit"] = commit
+    # atomic-exempt: the resume cursor lives in .git/ and a truncated one is discarded by load_progress; it is never committed
     with open(PROGRESS, "w", encoding="utf-8") as fh:
         json.dump(record, fh)
 

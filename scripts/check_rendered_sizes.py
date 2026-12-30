@@ -54,6 +54,7 @@ def render(width):
     page = page.replace("<head>", "<head>\n" + base, 1)
     page = page.replace("</body>", MEASURE + "</body>")
     tmp = pathlib.Path(tempfile.mkdtemp()) / "index.html"
+    # atomic-exempt: a temp file handed to the browser
     tmp.write_text(page, encoding="utf-8")
     result = subprocess.run(
         [CHROME, "--headless=new", "--disable-gpu", "--no-sandbox", "--disable-dev-shm-usage",

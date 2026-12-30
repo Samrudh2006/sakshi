@@ -123,6 +123,7 @@ def main() -> int:
               % (os.path.relpath(TARGET, ROOT), len(fresh),
                  os.path.relpath(SOURCE, ROOT), hashlib.sha256(fresh).hexdigest()[:16]))
         return 0
+    # atomic-exempt: builds a binary fixture by hand
     with open(TARGET, "wb") as fh:
         fh.write(fresh)
     print("wrote %s, %d bytes, sha256 %s"
