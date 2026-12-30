@@ -173,6 +173,7 @@ def sandbox() -> str:
     base = subprocess.run(["git", "-C", into, "rev-parse", "HEAD"], capture_output=True,
                           text=True).stdout.strip()
     atomic_io.write_text(marker, key + "\n")
+    atomic_io.write_text(into.rstrip("/") + ".key", key + "\n")
     atomic_io.write_text(into.rstrip("/") + ".base", base + "\n")
     return into
 
@@ -287,10 +288,30 @@ def run_case(repo: str, case: dict, clean: dict) -> list:
                         "nothing - %s" % (name, case["why"]))
         return problems
     commit(repo, case["why"])
+    # A case proved at this tree state stays proved until the tree changes: the copy's key is the
+    # tree's porcelain listing, so any edit to a guard, its subject or this file moves the key.
+    # Without this a failed gate that is retried at the same tree pays the same 40 s again, which
+    # is what makes a retry expensive rather than routine.
+    try:
+        with open(repo.rstrip("/") + ".key", encoding="utf-8") as handle:
+            tree_key = handle.read().strip()
+    except OSError:
+        tree_key = ""
+    cache = repo.rstrip("/") + ".cases"
+    cached = os.path.join(cache, "%s-%s.exit" % (name, hashlib.sha256(
+        case["why"].encode()).hexdigest()[:10]))
+    if tree_key and os.path.exists(cached):
+        with open(cached, encoding="utf-8") as handle:
+            if handle.read().strip() == "0":
+                return []
     result = run_guard(repo, name)
     if result.returncode == 0:
         problems.append("ACCEPTED %s exited 0 with the fault in place (%s): the guard cannot see "
                         "it" % (name, case["why"]))
+        return problems
+    if tree_key:
+        os.makedirs(cache, exist_ok=True)
+        atomic_io.write_text(cached, "0\n")
     return problems
 
 
