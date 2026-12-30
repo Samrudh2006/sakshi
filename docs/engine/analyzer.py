@@ -742,10 +742,16 @@ class Analysis(object):
         fragments = streams.FragmentTable()
         for pkt in capture.read_capture(self.path, self.stats):
             self.packets_seen += 1
-            if max_seconds and (self.packets_seen % 2000 == 0) and (time.time() - started) > max_seconds:
+            # The clock is read on every packet, not every 2000: a capture smaller than 2000
+            # packets never reached a multiple, so --max-seconds was silently ignored on
+            # exactly the small captures a reader uses it on. time.time() per packet is cheap
+            # next to decoding one.
+            if max_seconds and (time.time() - started) > max_seconds:
                 self.stopped_early = True
-                self.notes.append("analysis stopped after %d packets: the %.0fs time limit was reached, "
-                                  "so the rest of the capture was not read" % (self.packets_seen, max_seconds))
+                self.notes.append("analysis stopped after %d packet%s: the %gs time limit was "
+                                  "reached, so the rest of the capture was not read"
+                                  % (self.packets_seen, "" if self.packets_seen == 1 else "s",
+                                     max_seconds))
                 break
             frame = decode.decode(pkt, self.ledger)
             if frame.is_fragment:

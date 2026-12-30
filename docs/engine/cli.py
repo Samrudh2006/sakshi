@@ -66,6 +66,9 @@ def _human(n):
 
 
 def scan(args):
+    if args.max_seconds is not None and args.max_seconds < 0:
+        print("sakshi: --max-seconds must be zero or more; zero means no limit", file=sys.stderr)
+        return 2
     source, refusal = _source(args.capture)
     if refusal:
         print(refusal, file=sys.stderr)
@@ -104,8 +107,8 @@ def scan(args):
         print("  reconciled  %s" % ("yes, every byte" if ok else
                                     "NO: %d file bytes and %d packet bytes unaccounted"
                                     % (delta, stats.packet_bytes - analysis.ledger.classified)))
-        empty_file = stats.packets == 0 and not stats.errors
-        if stats.errors or stats.trailing_bytes or empty_file:
+        empty_file = stats.packets == 0 and not stats.errors and not analysis.stopped_early
+        if stats.errors or stats.trailing_bytes or empty_file or analysis.stopped_early:
             # A capture that ends inside a packet record reconciles - the tail is counted as
             # trailing bytes - so "every byte" is true and still misleading: the file was cut
             # off, and what is missing never reached the ledger. Say so on the console, which
@@ -120,6 +123,11 @@ def scan(args):
             if stats.trailing_bytes:
                 print("    %-8s %d byte(s) of this file could not be read as a record"
                       % ("note", stats.trailing_bytes))
+            if analysis.stopped_early:
+                # The flag stopped the read. Without this line the console reports a full
+                # capture as "reconciled yes" and the reader never learns it was cut short.
+                for note in analysis.notes:
+                    print("    %-8s %s" % ("note", note))
         print("")
         if findings:
             print("  findings")
@@ -296,7 +304,8 @@ def main(argv=None):
     p_scan.add_argument("--json", default=None, help="also write machine-readable JSON here")
     p_scan.add_argument("--redact", action="store_true", help="mask recovered passwords")
     p_scan.add_argument("--max-seconds", type=float, default=None,
-                        help="stop after this many seconds; unread traffic is reported")
+                        help="stop after this many seconds; unread traffic is reported "
+                             "(0 means no limit)")
     p_scan.add_argument("--fail-on", choices=["high", "medium", "low", "info"], default=None,
                         help="exit 1 if a finding at or above this severity exists (for CI)")
     p_scan.add_argument("-q", "--quiet", action="store_true", help="only write files")

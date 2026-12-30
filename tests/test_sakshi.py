@@ -384,6 +384,47 @@ class TestCli(unittest.TestCase):
 MODBUS = os.path.join(FIXTURES, "modbus-write.pcap")
 
 
+class TimeLimitTest(unittest.TestCase):
+    """--max-seconds on a capture smaller than 2000 packets.
+
+    The limit was checked only when the packet count reached a multiple of 2000, so a capture
+    under 2000 packets ignored the flag completely: 1500 packets were read in full with
+    --max-seconds 0.01 and nothing said so. A reader reaches for the flag on small captures as
+    often as large ones, so the clock is read on every packet now.
+    """
+
+    CAPTURE = os.path.join(FIXTURES, "mixed-http-tls-dns.pcap")
+
+    def _run(self, *extra):
+        folder = tempfile.mkdtemp()
+        html = os.path.join(folder, "report.html")
+        result = subprocess.run([sys.executable, "-m", "sakshi", "scan", self.CAPTURE,
+                                 "-o", html] + list(extra),
+                                cwd=ROOT, capture_output=True, text=True, timeout=120)
+        return result, html
+
+    def test_a_small_capture_honours_the_time_limit(self):
+        result, _ = self._run("--max-seconds", "0.000001")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("analysis stopped after", result.stdout,
+                      "the limit must stop a capture under 2000 packets too")
+        self.assertIn("the 1e-06s time limit was reached", result.stdout)
+        self.assertNotIn("packets     1500", result.stdout,
+                         "the whole capture was read despite the limit")
+        self.assertNotIn("holds no packet records", result.stdout,
+                         "a stopped read is not an empty file")
+
+    def test_zero_means_no_limit(self):
+        result, _ = self._run("--max-seconds", "0")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("packets     1500", result.stdout)
+
+    def test_a_negative_limit_is_refused(self):
+        result, _ = self._run("--max-seconds", "-5")
+        self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
+        self.assertIn("zero or more", result.stderr)
+
+
 class RedactionTest(unittest.TestCase):
     """--redact on a capture with a cleartext credential, in both directions.
 
