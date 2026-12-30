@@ -767,12 +767,55 @@ class TestSmbCarving(unittest.TestCase):
         self.assertGreater(pdf[0]["size"], 1500000)
         self.assertEqual(len(files), 3, [f.get("url") for f in files])
 
-    def test_a_read_stays_one_entry_because_it_carries_no_offset(self):
-        """Only the write carries where its bytes belong in the file."""
-        _analysis, files = self.carved(self.SESSION)
-        reads = [f for f in files if f["method"] == "SMB2 read"]
+    def test_a_read_is_placeable_now_that_it_is_paired_with_its_request(self):
+        """This replaces the test that said a read had no offset.
+
+        That was true of the response alone, and false once each response is paired with the
+        request that asked for it: the request carries the offset, so a read body is placeable
+        and joins the same way a write does. What this capture cannot show is a download split
+        across several reads - every read here is a whole small file - so the join itself is
+        proved on the unit above and this asserts the pairing reached the entry.
+        """
+        _analysis, files = self.carved(self.COPY)
+        reads = [f for f in files if f["direction"] == "download"]
         self.assertTrue(reads)
-        self.assertIsNone(reads[0].get("chunks"), "a read has no offset to join by")
+        for entry in reads:
+            self.assertEqual(entry.get("chunks"), 1, entry)
+            self.assertEqual(entry["gap_bytes"], 0, entry)
+
+    def test_a_read_download_carries_the_name_from_the_create(self):
+        """A read response has no name and no offset; its request has the offset, the create
+        has the name. Pairing them is what turns a hex file id into the file the client asked
+        for, which is the difference between a useful entry and an identifier."""
+        _analysis, files = self.carved(self.COPY)
+        named = [f["url"] for f in files if f["direction"] == "download"]
+        self.assertTrue(any(u and u.endswith(".txt") for u in named),
+                        "a downloaded file must carry its name, not only its id: %r" % named[:3])
+
+    def test_a_file_written_and_read_back_is_two_transfers(self):
+        """Joining them would invent a file nobody sent: the direction is part of the key."""
+        _analysis, files = self.carved(self.SESSION)
+        srvsvc = [f for f in files if f["url"] == "srvsvc"]
+        self.assertEqual(len(srvsvc), 2, srvsvc)
+        self.assertEqual({f["direction"] for f in srvsvc}, {"upload", "download"})
+        self.assertEqual({f["size"] for f in srvsvc}, {116, 92})
+
+    def test_the_read_request_carries_the_offset_the_response_lacks(self):
+        """The parser, on a buffer built here: this is the field the whole read join rests on."""
+        import struct as _struct
+        from sakshi import proto as _proto
+        header = (b"\xfeSMB" + b"\x00" * 8 + _struct.pack("<H", 8) + _struct.pack("<H", 0)
+                  + _struct.pack("<I", 0) + b"\x00" * 4 + b"\x00" * 8 + b"\x00" * 8
+                  + b"\x00" * 8)
+        header = header[:64].ljust(64, b"\x00")
+        body = (_struct.pack("<H", 49) + b"\x00" * 2 + _struct.pack("<I", 4096)
+                + _struct.pack("<Q", 8192) + bytes.fromhex("0102030405060708090a0b0c0d0e0f10")
+                + b"\x00" * 4)
+        message = _proto._smb2_message(header + body, 0)
+        self.assertEqual(message["command_name"], "read")
+        self.assertEqual(message["file_offset"], 8192,
+                         "the offset inside the file comes from the request")
+        self.assertEqual(message["file_id"], "0102030405060708090a0b0c0d0e0f10")
 
     def test_a_hole_between_two_writes_is_counted_not_closed(self):
         """The unit under the reassembly, with the case the capture does not contain.

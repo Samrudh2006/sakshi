@@ -1783,6 +1783,12 @@ def _smb2_message(body, offset, limit=None):
         # The response carries the file id the rest of the session uses, which is how a
         # read or a write is tied back to the name the create asked for.
         message["file_id"] = payload[64:80].hex()
+    elif command == 8 and not message["response"] and len(payload) >= 32:
+        # SMB2 READ request: StructureSize(2) Padding(1) Flags(1) Length(4) Offset(8)
+        # FileId(16). The offset lives here, not in the response, so a response is only
+        # placeable in the file by pairing it with the request that asked for it.
+        message["file_offset"] = int.from_bytes(payload[8:16], "little")
+        message["file_id"] = payload[16:32].hex()
     elif command == 8 and message["response"] and len(payload) >= 12:
         # SMB2 READ response: StructureSize(2) DataOffset(1) Reserved(1) DataLength(4)
         # DataRemaining(4), then the bytes the server sent.

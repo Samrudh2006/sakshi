@@ -508,23 +508,40 @@ class Analysis(object):
             # same file id, each with its offset inside the file. Joining them by offset is what
             # turns twenty-three carved bodies into one carved file, and a hole between two
             # offsets is recorded as a hole rather than closed by concatenating what arrived.
+            # A read response carries no offset in the file; its request does. Pairing the two
+            # by message id is what gives a download the same placeable bytes a write already
+            # has, so both directions join the same way.
+            read_offsets = {}
+            for result in (client_msgs, server_msgs):
+                for msg in result["messages"]:
+                    if msg.get("command_name") == "read" and not msg["response"] \
+                            and msg.get("file_offset") is not None:
+                        read_offsets[msg.get("message_id")] = (msg["file_offset"], msg["file_id"])
             chunks = {}
             for result, direction, src, dst in ((client_msgs, "request", key[0][0][0], key[0][1][0]),
                                                 (server_msgs, "response", key[0][1][0], key[0][0][0])):
                 for msg in result["messages"]:
                     if msg.get("data") and msg.get("command_name") == "write" \
                             and msg.get("file_offset") is not None:
-                        chunks.setdefault((record["key"], msg["file_id"]), []).append(
+                        chunks.setdefault((record["key"], msg["file_id"], "upload"), []).append(
                             (msg["file_offset"], msg["data"]))
-            for (stream_key, file_id), parts in chunks.items():
+                    elif msg.get("data") and msg.get("command_name") == "read":
+                        paired = read_offsets.get(msg.get("message_id"))
+                        if paired:
+                            chunks.setdefault((record["key"], paired[1], "download"), []).append(
+                                (paired[0], msg["data"]))
+            for (stream_key, file_id, flow), parts in chunks.items():
                 joined, gaps = reassemble(parts)
                 h = proto.hashes(joined)
                 self.files.append({
                     "sha256": h["sha256"], "md5": h["md5"], "size": len(joined),
                     "kind": proto.identify(joined), "ts": client.first_ts,
                     "src": key[0][0][0], "dst": key[0][1][0],
-                    "method": "SMB2 write", "url": named.get(file_id) or file_id,
-                    "direction": "upload", "chunks": len(parts), "gap_bytes": gaps,
+                    # The direction is part of the key: a file written and read back in one
+                    # session is two transfers, and joining them would invent a file nobody sent.
+                    "method": "SMB2 write" if flow == "upload" else "SMB2 read",
+                    "url": named.get(file_id) or file_id,
+                    "direction": flow, "chunks": len(parts), "gap_bytes": gaps,
                     "packets": client.packet_indices[:3],
                 })
             for direction, result in ((client, client_msgs), (server, server_msgs)):
@@ -539,8 +556,10 @@ class Analysis(object):
                 for msg in result["messages"]:
                     nt = msg.get("ntlmssp") or {}
                     body = msg.get("data")
+                    joined_read = (msg.get("command_name") == "read"
+                                   and read_offsets.get(msg.get("message_id")))
                     if body and not (msg.get("command_name") == "write"
-                                     and msg.get("file_offset") is not None):
+                                     and msg.get("file_offset") is not None) and not joined_read:
                         # The bytes behind an SMB2 read or write header are file content, and
                         # the header is enough to say which file: hash it and report it the way
                         # an HTTP body is reported, instead of calling the payload unread.
