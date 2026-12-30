@@ -210,11 +210,22 @@ class TestCli(unittest.TestCase):
         self.assertIn("reconciled  yes", out)
 
     def test_a_directory_is_an_input_error_not_a_traceback(self):
+        """What matters is a clean refusal, not the platform's word for it.
+
+        POSIX says "is a directory" when a directory is opened for reading; Windows says
+        "permission denied" for the same input. Both are the reader's reason, and the test
+        asserts the refusal - exit 2, the path, the reason, no traceback - and names the two
+        words rather than pretending one platform speaks for both.
+        """
         import subprocess as _sp
         result = _sp.run([sys.executable, "-m", "sakshi", "scan", HERE, "-o", os.devnull],
                          capture_output=True, text=True, cwd=os.path.dirname(HERE))
-        self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
-        self.assertIn("is a directory", result.stdout + result.stderr)
+        said = result.stdout + result.stderr
+        self.assertEqual(result.returncode, 2, said)
+        self.assertIn("sakshi:", said)
+        self.assertIn(HERE, said, "the message must name the path it could not read")
+        self.assertTrue("is a directory" in said or "permission denied" in said,
+                        "the reason must be the reader's, not a traceback: %r" % said[-200:])
         self.assertNotIn("Traceback", result.stderr)
 
     def test_missing_file_is_a_clean_error(self):
