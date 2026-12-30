@@ -185,9 +185,6 @@ class TestCli(unittest.TestCase):
             code = cli_main(["scan", MIXED, "-o", html, "--fail-on", "high", "-q"])
             self.assertEqual(code, 0)
 
-    @unittest.skipUnless(hasattr(os, "mkfifo"),
-                         "named pipes need os.mkfifo, which Windows does not have; the "
-                         "refusal is exercised on the POSIX runners only")
     def test_a_capture_is_read_from_stdin(self):
         """`sakshi scan -` reads the capture on stdin, and gets the same packets as the file."""
         import subprocess as _sp
