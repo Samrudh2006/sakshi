@@ -326,10 +326,23 @@ def run_all(verbose: bool = True, shard=None, profile=None) -> int:
     return code
 
 
+def _masked(page: str) -> str:
+    """The page with stylesheets, scripts and tags blanked to spaces, at the same offsets.
+
+    Same length as the page, so an offset found here is an offset there. That is what makes the
+    self-test break a number where a reader sees it: replacing the first textual match of a figure
+    broke a CSS value instead - "--card:#ffffff" carries a 6 - so every planted fault landed in a
+    stylesheet, no guard had an opinion about it, and the self-test reported 0 of 8 for as long as
+    nobody ran it.
+    """
+    masked = page
+    for pattern in (r"<script\b.*?</script>", r"<style\b.*?</style>", r"<[^>]+>"):
+        masked = re.sub(pattern, lambda m: " " * len(m.group(0)), masked, flags=re.S | re.I)
+    return masked
+
+
 def _visible_numbers(page: str, limit: int = 8) -> list:
-    text = re.sub(r"<script\b.*?</script>", " ", page, flags=re.S | re.I)
-    text = re.sub(r"<style\b.*?</style>", " ", text, flags=re.S | re.I)
-    text = re.sub(r"<[^>]+>", " ", text)
+    text = _masked(page)
     seen, out = set(), []
     for match in re.finditer(r"(?<![\w.])(\d{1,4})(?![\w])", text):
         figure = match.group(1)
@@ -342,8 +355,18 @@ def _visible_numbers(page: str, limit: int = 8) -> list:
     return out
 
 
+def _visible_positions(page: str, figure: str, limit: int = 1) -> list:
+    """Offsets of a figure where it appears in the page's visible text, not in its styles."""
+    text = _masked(page)
+    return [m.start() for m in re.finditer(r"(?<![\w.])" + re.escape(figure) + r"(?![\w])", text)][:limit]
+
+
 def _break(page: str, figure: str) -> str:
-    """Append a digit to the first place that figure is written in the markup."""
+    """Append a digit to the figure where a reader sees it, never inside a stylesheet."""
+    positions = _visible_positions(page, figure)
+    if positions:
+        insert = positions[0] + len(figure)
+        return page[:insert] + "9" + page[insert:]
     at = page.find(">" + figure)
     insert = at + 1 + len(figure) if at != -1 else page.find(figure) + len(figure)
     return page[:insert] + "9" + page[insert:]
@@ -371,19 +394,35 @@ def self_test() -> int:
 
     page_guards = [p for p, _ in guards() if _supports(p, "--page")]
     if page_guards:
+        # A guard that rejects every edit is not evidence that a number is checked - a page stamp
+        # rejects a benign comment as surely as a wrong figure. So each candidate is first asked to
+        # accept a control edit that changes no number, and only the ones that do can count a catch.
+        control_path = os.path.join(tempfile.mkdtemp(), "index.html")
+        # atomic-exempt: a benign copy in a temp dir, never a tracked path
+        with open(control_path, "w", encoding="utf-8") as fh:
+            fh.write(original + "\n<!-- self-test control: a benign edit that changes no number -->\n")
+        rejects_anything = [os.path.basename(p) for p in page_guards
+                            if _run(p, "--page", control_path).returncode != 0]
+        shutil.rmtree(os.path.dirname(control_path), ignore_errors=True)
+        counting = [p for p in page_guards if os.path.basename(p) not in rejects_anything]
         caught = 0
         for figure in figures:
             broken_path = os.path.join(tempfile.mkdtemp(), "index.html")
             # atomic-exempt: a broken copy in a temp dir, never a tracked path
             with open(broken_path, "w", encoding="utf-8") as fh:
                 fh.write(_break(original, figure))
-            rejected = any(_run(p, "--page", broken_path).returncode != 0 for p in page_guards)
+            hit = [os.path.basename(p) for p in counting
+                   if _run(p, "--page", broken_path).returncode != 0]
             shutil.rmtree(os.path.dirname(broken_path), ignore_errors=True)
-            if rejected:
+            print("     %s -> %s" % (figure, ", ".join(hit) if hit else "no guard rejects it"))
+            if hit:
                 caught += 1
         floor = _floor()
-        print("%s %d of %d broken numbers rejected by a page guard (floor %d)"
-              % ("ok  " if caught >= floor else "FAIL", caught, len(figures), floor))
+        print("%s %d of %d broken numbers rejected by a page guard that also accepts a benign edit "
+              "(floor %d); guards exercised: %s; not counted because they reject any edit: %s"
+              % ("ok  " if caught >= floor else "FAIL", caught, len(figures), floor,
+                 ", ".join(os.path.basename(p) for p in counting) or "none",
+                 ", ".join(rejects_anything) or "none"))
         return 0 if caught >= floor else 1
 
     # No --page route: break the real page once, run every guard, restore it.

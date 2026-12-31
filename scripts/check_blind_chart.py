@@ -11,10 +11,15 @@ mod = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(mod)
 
 
-def main():
-    html = mod.PAGE.read_text(encoding="utf-8")
+def main(argv=None):
+    import argparse
+    parser = argparse.ArgumentParser(description="the blind-spot chart is what results.json draws")
+    parser.add_argument("--page", default="", help="check this page instead of docs/index.html")
+    args = parser.parse_args(argv)
+    page = pathlib.Path(args.page) if args.page else mod.PAGE
+    html = page.read_text(encoding="utf-8")
     if mod.START not in html or mod.END not in html:
-        print("FAIL markers missing from docs/index.html")
+        print("FAIL markers missing from %s" % page)
         return 1
     on_page = html[html.index(mod.START):html.index(mod.END) + len(mod.END)]
     if on_page != mod.block():
