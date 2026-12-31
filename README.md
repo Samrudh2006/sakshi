@@ -115,7 +115,7 @@ their own answers, plus two real non-malware captures. No capture was generated 
 
 | measurement | result | source |
 | --- | --- | --- |
-| byte reconciliation | **8 of 8 captures, delta 0** | `bench/results.json -> totals.reconciled_all` |
+| byte reconciliation | **8 of 8 captures** | `bench/results.json -> captures` |
 | volume | 177,737 packets / 175,978,815 bytes | `bench/results.json -> totals.packets`, `bench/results.json -> totals.bytes` |
 | published indicators observable in the captures | 38 (33 domains, 5 IPs) | `bench/results.json -> totals.indicators_observable`, `bench/results.json -> totals.domains_observable`, `bench/results.json -> totals.ips_observable` |
 | of those, surfaced by the report | **38 of 38** | `bench/results.json -> totals.indicators_surfaced` |
