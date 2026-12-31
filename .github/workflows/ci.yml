@@ -83,6 +83,7 @@ jobs:
       - name: Run inside a Termux userland
         timeout-minutes: 25
         run: |
+          IMAGE="ghcr.io/astral-sh/termux-python@sha256:fc5ed8a135e855044aa6667f56c800adb29639a96266dfd352542478a7a27344"
           cat > "$RUNNER_TEMP/termux-check.sh" <<'TERMUX'
           set -e
           START=$(date +%s)
@@ -94,55 +95,24 @@ jobs:
           on_error() {
             rc=$?
             echo "== termux: FAILED rc=$rc after $(( $(date +%s) - START ))s"
-            echo "--- last 30 lines of the package log ---"
-            tail -30 "$HOME/pkg.log" 2>/dev/null || echo "(no package log)"
             echo "--- last 30 lines of the install log ---"
             tail -30 "$HOME/pip.log" 2>/dev/null || echo "(no install log)"
-            echo "--- sources apt has ---"
-            cat "$PREFIX/etc/apt/sources.list" 2>/dev/null || true
-            cat "$PREFIX"/etc/apt/sources.list.d/* 2>/dev/null || true
-            cat "$PREFIX"/etc/apt/apt.conf.d/99-no-xz 2>/dev/null || true
             exit "$rc"
           }
           trap on_error ERR
           have_python() { command -v python >/dev/null 2>&1 || command -v python3 >/dev/null 2>&1; }
-          # The image ships no python, so this leg installs one - and that install is the only reason
-          # it ever depended on a third-party mirror. A future image that does ship python skips the
-          # install with a line saying so, rather than failing: a guard that goes red on the good case
-          # is the fault this whole night was about.
-          if have_python; then
-            step "python already in the image: $(command -v python || command -v python3)"
-          else
-            # One mirror, asked more than once. Measured 2026-12-31: packages.termux.dev serves
-            # binary-x86_64/Packages 200 and Packages.gz 200 but Packages.xz 404 (hence 99-no-xz
-            # above), and it redirects to a CDN whose index can be mid-sync - the log said
-            # "File has unexpected size (603865 != 598116). Mirror sync in progress?", which is a race
-            # worth another ask, unlike a 404. termux.librehat.com and grimler.se serve nothing at all
-            # for x86_64 and are not kept as fallbacks: a fallback that cannot succeed only sends the
-            # next reader down the same hole.
-            MIRROR="https://packages.termux.dev/apt/termux-main"
-            mkdir -p "$PREFIX/etc/apt/apt.conf.d"
-            echo 'Acquire::CompressionTypes::xz "false";' > "$PREFIX/etc/apt/apt.conf.d/99-no-xz"
-            # The image ships its own sources in sources.list.d, pointing at the mirror it was built
-            # against, and apt reads those whether or not sources.list is rewritten. Clearing them is
-            # what makes this choice the one apt actually uses.
-            rm -f "$PREFIX/etc/apt/sources.list.d/"*.list "$PREFIX/etc/apt/sources.list.d/"*.sources
-            echo "deb $MIRROR stable main" > "$PREFIX/etc/apt/sources.list"
-            installed=""
-            for attempt in 1 2 3; do
-              step "mirror $MIRROR attempt $attempt"
-              if timeout 120 pkg update -y >"$HOME/pkg.log" 2>&1 && timeout 120 pkg install -y python >>"$HOME/pkg.log" 2>&1; then
-                installed="$MIRROR"; break
-              fi
-              echo "attempt $attempt did not install python; last lines:"
-              tail -8 "$HOME/pkg.log"
-              sleep $(( attempt * 10 ))
-            done
-            if [ -z "$installed" ]; then
-              echo "no termux mirror served python after three attempts: $MIRROR"; exit 1
-            fi
-            step "python came from $installed"
+          # The image is Astral's published Termux userland with python pre-installed, built on
+          # termux/termux-docker:x86_64 and used by uv's own CI. Pinned by digest so this leg cannot
+          # change under us, and chosen because the leg's meaning is "does sakshi run under a Termux
+          # userland" - not "is a third-party apt mirror healthy at midnight". Three red commits and
+          # two wrong fixes went into a mirror branch that no longer exists here: the base image ships
+          # no python, that branch installed it from a CDN whose index was mid-sync, and none of that
+          # tests sakshi.
+          if ! have_python; then
+            echo "FAIL $IMAGE ships no python: pin an image that has one instead of installing one here"
+            exit 1
           fi
+          step "python in the image: $(command -v python || command -v python3)"
           step "copy the tree"
           mkdir -p "$HOME/build" && cp -r /src/. "$HOME/build"
           cd "$HOME/build"
@@ -155,7 +125,8 @@ jobs:
           step "done"
           ls -la "$HOME/termux-report.html"
           TERMUX
-          docker run --rm -v "$PWD:/src:ro" -v "$RUNNER_TEMP/termux-check.sh:/termux-check.sh:ro" termux/termux-docker:x86_64 bash /termux-check.sh
+          docker run --rm -v "$PWD:/src:ro" -v "$RUNNER_TEMP/termux-check.sh:/termux-check.sh:ro" \
+            "$IMAGE" /entrypoint.sh bash /termux-check.sh
 
   guards:
     runs-on: ubuntu-latest
