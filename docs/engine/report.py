@@ -116,11 +116,13 @@ def render_finding(f, redact=False):
         bits.append("CV: %s, mean interval: %ss" % (ev.get("cv"), ev.get("mean_interval")))
     if bits:
         parts.append("<div class='evidence'>%s</div>" % _e(" | ".join(bits)))
-    if getattr(f, "indicators", None):
-        # What the capture itself associates with this finding: names from DNS answers, TLS and
-        # HTTP for the addresses the finding names. No inference, so no confidence to state.
-        parts.append("<p class='why'>also seen in this traffic: %s</p>"
-                     % _e(", ".join(f.indicators)))
+    # What the capture itself associates with this finding: names from DNS answers, TLS and HTTP
+    # for the addresses the finding names. No inference, so no confidence to state. An indicator
+    # the title already says is dropped from the line - repeating it under "also seen" tells a
+    # reader nothing they have not just read.
+    fresh = [i for i in getattr(f, "indicators", None) or [] if i not in f.title]
+    if fresh:
+        parts.append("<p class='why'>also seen in this traffic: %s</p>" % _e(", ".join(fresh)))
     if f.rows:
         parts.append("<details><summary>evidence table (%d rows)</summary>%s</details>"
                      % (len(f.rows), _table(f.columns, f.rows, redact=redact)))
