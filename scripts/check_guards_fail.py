@@ -207,24 +207,25 @@ CASES = [
 
 # Guards whose fault cannot be planted in a copy of this tree. Named rather than quietly absent:
 # an exemption that is not written down is how a gap becomes permanent.
-EXEMPT = {
-    "check_build_stamp": "the stamp names a commit that must be an ancestor of HEAD; the copy has "
+EXEMPT = {  # name: (reason, token the reason names, which must exist in the guard)
+    "check_build_stamp": ("the stamp names a commit that must be an ancestor of HEAD; the copy has "
                          "one commit, so its clean run fails for a reason no case can separate "
-                         "from the fault",
-    "check_commit_identity": "reads the authors and committers in the real history; a copy's "
-                             "history is one synthetic commit",
-    "check_sections": "compares each commit message against the change that commit carried, which "
-                      "needs the real history",
-    "check_live": "compares the deployed site against this tree; a copy does not change what is "
-                  "served, so no planted fault can move it",
-    "check_staged": "reads the real index: which paths are staged, and against which HEAD",
-    "check_worktree_matches_index": "reads the real repository's stat cache and index, which a "
-                                    "copy does not have",
-    "check_results": "needs --fresh and a corpus measured on this machine; the CI profile waives it "
+                         "from the fault", "ancestor"),
+    "check_commit_identity": ("reads the authors and committers in the real history; a copy's "
+                             "history is one synthetic commit", "committer"),
+    "check_sections": ("compares each commit message against the change that commit carried, which "
+                      "needs the real history", "commit"),
+    "check_live": ("compares the deployed site against this tree; a copy does not change what is "
+                  "served, so no planted fault can move it", "http"),
+    "check_staged": ("reads the real index: which paths are staged, and against which HEAD", "--cached"),
+    "check_worktree_matches_index": ("reads the real repository's stat cache and index, which a "
+                                    "copy does not have", "stat"),
+    "check_results": ("needs --fresh and a corpus measured on this machine; the CI profile waives it "
                      "for the same reason with a nightly route, so a copy has nothing to plant",
-    "check_guards_fail": "a harness cannot prove itself by planting a fault in itself; its "
+                     "--fresh"),
+    "check_guards_fail": ("a harness cannot prove itself by planting a fault in itself; its "
                          "self-test does that, and a case here would be the harness grading its own "
-                         "homework",
+                         "homework", "self-test"),
 }
 
 def guard_path(name: str) -> str:
@@ -248,7 +249,8 @@ def dirty() -> bool:
 def sandbox() -> str:
     """A copy of this tree with its own HEAD, because several guards read HEAD and not the worktree.
 
-    A git clone of this repository costs 94 s on this machine - history, not files - and the
+    A git clone of this repository cost 94 s on this machine (measured 2026-12-31) - history, not
+    files - and the
     guards themselves take under a second, so the copy is made once per commit and cached: a
     gate that runs five times at one commit should pay for the copy once. A dirty worktree gets a
     throwaway copy, because a cache keyed by the commit would then be checking the wrong bytes.
@@ -393,7 +395,8 @@ def run_case(repo: str, case: dict, clean: dict) -> list:
                         "nothing - %s" % (name, case["why"]))
         return problems
     # A guard that reads the working tree sees the fault where it lies. Only the two that read
-    # HEAD or the index need it committed, and committing costs about 2 s on this filesystem -
+    # HEAD or the index need it committed, and committing cost about 2 s on this filesystem
+    # (measured 2026-12-31) -
     # thirteen of them was a quarter of the run.
     if case.get("head"):
         commit(repo, case["why"])
@@ -463,6 +466,20 @@ def guard_args(name: str) -> list:
     return []
 
 
+def exemption_problems(pairs: dict) -> list:
+    """A reason has to name something that exists in the guard it excuses."""
+    problems = []
+    for name, (reason, token) in pairs.items():
+        source = guard_path(name)
+        text = open(source, encoding="utf-8").read().lower() if source else ""
+        if token and token.lower() not in text:
+            problems.append("FALSE EXEMPTION %s: the reason names %r, which does not appear in the "
+                            "guard. A false exemption is worse than a broken guard: a broken guard "
+                            "fails, and this protects nothing while reading as honest."
+                            % (name, token))
+    return problems
+
+
 def floor() -> int:
     try:
         with open(CONFIG, encoding="utf-8") as handle:
@@ -495,6 +512,11 @@ def self_test() -> int:
         if not any(p.startswith("ACCEPTED") for p in problems):
             failures.append("a guard that exits 0 on a fault was not reported as ACCEPTED: %r"
                             % (problems,))
+        # An exemption whose reason names nothing in the guard must be caught, because a false
+        # exemption is the one failure mode that reads as honest.
+        planted = exemption_problems({"check_page": ("planted reason", "no-such-token-anywhere")})
+        if not any(p.startswith("FALSE EXEMPTION") for p in planted):
+            failures.append("an exemption naming a token the guard does not contain was accepted")
     finally:
         shutil.rmtree(work, ignore_errors=True)
     if failures:
@@ -541,7 +563,7 @@ def main(argv=None) -> int:
         for name in (known if not args.guard else [args.guard]):
             if name not in grouped:
                 if args.guard and name in EXEMPT:
-                    print("FAIL %s is exempt: %s" % (name, EXEMPT[name]), file=sys.stderr)
+                    print("FAIL %s is exempt: %s" % (name, EXEMPT[name][0]), file=sys.stderr)
                     return 1
                 if args.guard:
                     print("FAIL %s has no case in this file" % name, file=sys.stderr)
@@ -561,8 +583,9 @@ def main(argv=None) -> int:
     exempt = [name for name in known if name in EXEMPT]
     print("%d of %d guards are proved to reject a fault (floor %d); %d without a case, %d exempt"
           % (len(covered), len(known), floor(), len(uncovered), len(exempt)))
+    problems += exemption_problems(EXEMPT)
     for name in exempt:
-        print("exempt %s: %s" % (name, EXEMPT[name]))
+        print("exempt %s: %s" % (name, EXEMPT[name][0]))
     if shard is not None:
         print("shard %d/%d: this run proves only the cases it ran; the full run prints the total"
               % (shard[0] + 1, shard[1]))

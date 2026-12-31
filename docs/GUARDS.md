@@ -89,7 +89,8 @@ proves nothing), and CLEAN REJECTED (the guard also fails the unmutated copy, so
 not evidence it saw the fault).
 
 The copy is a tar of the working tree with a fresh `git init` and one commit, cached per HEAD under
-`/tmp/sakshi-guards-fail/`. A `git clone` of this repository costs 94 s on this machine - history,
+`/tmp/sakshi-guards-fail/`. A `git clone` of this repository cost 94 s on this machine (measured
+2026-12-31) - history,
 not files - and the guards themselves take under a second, so the copy is made once per commit. Each
 case commits its fault in the copy, because several guards read HEAD on purpose.
 
@@ -107,7 +108,8 @@ connect to the harness. `git prune --expire=now` cleared it - the object was unr
 `git fsck --connectivity-only` came back clean, so no reachable history was damaged.
 
 The rule: a harness that plants faults copies the tree and never writes into the object store of the
-repository it is checking. The cost is a copy - 23 s for this tree, cached per tree state - and that
+repository it is checking. The cost is a copy - 23 s for this tree on 2026-12-31, cached per tree
+state - and that
 is cheaper than a damaged store in the thing you are trying to prove things about.
 
 The ancestry-dependent guards are exempt instead, named with their reason: `check_build_stamp`,
