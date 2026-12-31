@@ -43,18 +43,17 @@ KEYS = ("capture", "label", "packets", "bytes", "file_bytes", "format", "reconci
 TOTAL_KEYS = ("captures", "packets", "bytes", "reconciled_all")
 
 
-def main() -> int:
-    if not os.path.exists(COMMITTED):
-        print("check_industrial_corpus: %s is missing, so the industrial numbers are not measured"
-              % os.path.relpath(COMMITTED, ROOT), file=sys.stderr)
-        return 1
-    committed = json.load(open(COMMITTED, encoding="utf-8"))
+def fresh_measurement() -> dict:
+    """Re-measure the industrial captures and return the result.
+
+    The one thing that states these numbers, so anything that needs to know what they are asks this
+    rather than re-deriving them: a second implementation is a second answer waiting to drift.
+    """
     with tempfile.TemporaryDirectory() as tmp:
         for rel in FIXTURES:
             src = os.path.join(ROOT, rel)
             if not os.path.exists(src):
-                print("check_industrial_corpus: %s is missing" % rel, file=sys.stderr)
-                return 1
+                raise RuntimeError("%s is missing" % rel)
             shutil.copyfile(src, os.path.join(tmp, os.path.basename(rel)))
         out = os.path.join(tmp, "results.json")
         proc = subprocess.run(
@@ -62,10 +61,22 @@ def main() -> int:
              "--captures", tmp, "--label", "industrial", "--out", out],
             cwd=ROOT, capture_output=True, text=True)
         if proc.returncode != 0:
-            print("check_industrial_corpus: bench/measure.py failed:\n"
-                  + (proc.stdout + proc.stderr).strip()[-1200:], file=sys.stderr)
-            return 1
-        fresh = json.load(open(out, encoding="utf-8"))
+            raise RuntimeError("bench/measure.py failed:\n"
+                               + (proc.stdout + proc.stderr).strip()[-1200:])
+        return json.load(open(out, encoding="utf-8"))
+
+
+def main() -> int:
+    if not os.path.exists(COMMITTED):
+        print("check_industrial_corpus: %s is missing, so the industrial numbers are not measured"
+              % os.path.relpath(COMMITTED, ROOT), file=sys.stderr)
+        return 1
+    committed = json.load(open(COMMITTED, encoding="utf-8"))
+    try:
+        fresh = fresh_measurement()
+    except RuntimeError as exc:
+        print("check_industrial_corpus: %s" % exc, file=sys.stderr)
+        return 1
 
     problems = []
     old = {c["capture"]: c for c in committed["captures"]}

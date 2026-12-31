@@ -39,6 +39,9 @@ import re
 import shutil
 import subprocess
 import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import claim_resolver  # noqa: E402
 import tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -55,6 +58,15 @@ EMAIL = "samrudhdwivedula12@gmail.com"
 #   ("append", path, text)        add bytes to a file the guard compares or parses
 #   ("truncate", path, nbytes)    drop the tail, the shape a killed write leaves
 #   ("write", path, text)         a file that was not there: a new test, a new fixture
+def resolver_states(subject: str):
+    """A resolver that answers with what the subject's own measurement states, through
+    scripts/claim_resolver.py - one resolver for the three subjects that compare a written number
+    against a measurement, rather than a helper per case."""
+    def stated(repo: str) -> set:
+        return claim_resolver.stated_numbers(repo, subject)
+    return stated
+
+
 def json_numbers(path: str):
     """A resolver that returns every number a JSON file states, for cases whose source is one file."""
     def resolve(repo: str) -> set:
@@ -224,7 +236,8 @@ CASES = [
     dict(guard="check_format_fixtures",
          why="the page states 17 fixture captures where the generator writes 18, so a reader is "
              "told the corpus is smaller than it is",
-         mutation=("replace", "docs/index.html", "18 fixture captures", "17 fixture captures")),
+         mutation=("replace", "docs/index.html", "18 fixture captures", "17 fixture captures"),
+         absent=resolver_states("fixtures")),
     dict(guard="check_protocol_claims",
          why="a coverage card's title is renamed on the page, so the number it carries no longer "
              "belongs to a protocol whose measurement the guard can check",
@@ -247,7 +260,8 @@ CASES = [
     dict(guard="check_industrial_corpus",
          why="the industrial corpus record claims 8 captures where the measurement covers 9",
          mutation=("replace", "bench/results-industrial.json", "\"captures\": 9,",
-                   "\"captures\": 8,")),
+                   "\"captures\": 8,"),
+         absent=resolver_states("industrial")),
     dict(guard="check_console_samples",
          why="the console offers a sample capture whose name matches no fixture, so a visitor "
              "clicking it gets nothing",
@@ -339,7 +353,8 @@ CASES = [
              "parser produces, so a change to the inspected column went in without the record "
              "moving - the drift that guard exists to make visible",
          mutation=("replace", "scripts/inspected_credit.json", '"inspected": 995',
-                   '"inspected": 994')),
+                   '"inspected": 994'),
+         absent=resolver_states("inspected")),
 ]
 
 

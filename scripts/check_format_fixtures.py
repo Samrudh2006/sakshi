@@ -26,27 +26,35 @@ mod = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(mod)
 
 
-def main():
-    committed = ROOT / "tests" / "fixtures" / "formats"
+def generated_fixtures() -> dict:
+    """What the generator writes: {file name: bytes}. The one thing that states the fixture set, so
+    the resolver asks this rather than re-deriving it."""
     tmp = pathlib.Path(tempfile.mkdtemp())
     mod.OUT = str(tmp)
     mod.build()
+    written = {p.name: p.read_bytes() for p in tmp.iterdir()}
+    shutil.rmtree(tmp, ignore_errors=True)
+    return written
+
+
+def main():
+    committed = ROOT / "tests" / "fixtures" / "formats"
+    written = generated_fixtures()
+    fresh = set(written)
     failures = []
-    fresh = {p.name for p in tmp.iterdir()}
     have = {p.name for p in committed.iterdir()}
     for name in sorted(fresh - have):
         failures.append(f"{name} is written by the generator but not committed")
     for name in sorted(have - fresh):
         failures.append(f"{name} is committed but the generator no longer writes it")
     for name in sorted(fresh & have):
-        generated = (tmp / name).read_bytes()
+        generated = written[name]
         stored = (committed / name).read_bytes()
         # Content, not bytes: a generator writing LF into a checkout that holds CRLF is the same
         # fixture, and this comparison runs in the build on whatever platform it lands.
         if not file_content.same_content(generated, stored):
             failures.append(f"{name} differs from what the generator writes: "
                             f"{file_content.describe(generated, stored)}")
-    shutil.rmtree(tmp, ignore_errors=True)
     if failures:
         for f in failures:
             print(f"FAIL {f}")
