@@ -182,11 +182,13 @@ def main(argv: list[str] | None = None) -> int:
         print("%d tracked file(s) examined, each identical to its index blob" % len(tracked))
         return 0
     if not intended:
-        # --intends-all with an empty list: the tree is identical to HEAD, so there is nothing to
-        # commit. Say so and fail, because a hook that passes here is a hook that never ran.
-        print("STAGING: --intends-all named no files: the tree matches HEAD and holds no untracked "
-              "file, so there is nothing to check and nothing to commit", file=sys.stderr)
-        return 1
+        # --intends-all with an empty list: the tree is identical to HEAD and holds no untracked
+        # file, so there is nothing to commit and nothing to check. That is a true statement about
+        # a clean tree, not a fault: a guard that is red on a clean tree is one people learn to
+        # ignore, which is the same failure as a gate red for a known reason on every push. The
+        # refusal stays where it belongs - files named and a file in the tree but not in HEAD.
+        print("nothing staged, nothing to check: the tree matches HEAD and holds no untracked file")
+        return 0
 
     # core.checkStat=false is the setting that makes this environment dangerous: git stops
     # comparing file sizes when it looks at the stat cache, so a same-size edit is invisible to

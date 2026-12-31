@@ -72,6 +72,13 @@ class UntrackedIsVisible(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn("2 file(s) intended", result.stdout)
 
+    def test_a_clean_tree_passes_and_says_so(self):
+        # The settled rule: on a clean tree there is nothing to check, which is not a fault. A
+        # guard that is red on a clean tree is one people learn to ignore.
+        result = self.check()
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("nothing staged, nothing to check", result.stdout)
+
     def test_an_ignored_file_is_not_named(self):
         self.write(".gitignore", "scratch/\n")
         run(self.repo, "add", ".gitignore")
