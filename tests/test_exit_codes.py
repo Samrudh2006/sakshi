@@ -57,3 +57,25 @@ class SkipShapedBranchesDecide(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ARefusalReadsTheStateBack(unittest.TestCase):
+    """A refusal that is not true is worse than a pass: the next run does the work twice."""
+
+    def test_a_failed_commit_that_moved_head_exists(self):
+        import land
+        verdict, sentence = land.commit_outcome("aaa111", "bbb222", True)
+        self.assertEqual(verdict, "exists")
+        self.assertIn("bbb222", sentence)
+        self.assertIn("exists", sentence)
+
+    def test_a_failed_commit_that_did_not_move_head_created_nothing(self):
+        import land
+        verdict, sentence = land.commit_outcome("aaa111", "aaa111", True)
+        self.assertEqual(verdict, "none")
+        self.assertIn("aaa111", sentence)
+        self.assertIn("no commit was created", sentence)
+
+    def test_a_successful_commit_says_nothing(self):
+        import land
+        self.assertEqual(land.commit_outcome("aaa111", "bbb222", False), ("ok", ""))

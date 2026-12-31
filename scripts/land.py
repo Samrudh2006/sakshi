@@ -293,6 +293,25 @@ def unpushed() -> str:
     return (result.stdout or "").strip()
 
 
+def commit_outcome(before_head: str, after_head: str, failed: bool) -> tuple:
+    """What the repository says about a commit command that may have lied.
+
+    Another repository reported an object error and refused, while the commit had in fact been
+    created. A refusal that is not true is worse than a pass: the next run treats the work as not
+    done and does it twice. So the verdict comes from reading HEAD back, not from the exit code.
+
+    ("ok", "") when the command succeeded, ("exists", sentence) when it reported failure but HEAD
+    moved anyway, ("none", sentence) when it reported failure and HEAD did not move.
+    """
+    if not failed:
+        return "ok", ""
+    if after_head and after_head != before_head:
+        return "exists", ("the commit command reported failure, but HEAD moved to %s, so the commit "
+                          "exists. Reading it back rather than refusing:" % after_head[:7])
+    return "none", ("HEAD is unchanged at %s, so no commit was created"
+                    % (before_head[:7] or "none"))
+
+
 def main():
     ap = argparse.ArgumentParser(description="land a change only if the gates pass")
     ap.add_argument("--message", required=True, help="commit message")
@@ -445,10 +464,20 @@ def main():
         return 1
     # -c core.hooksPath=.git/hooks re-enables the installed hook for this one command: the
     # environment's /dev/null wins over .git/config, and a later -c wins over both.
+    before_head = git("rev-parse", "HEAD", check=False).stdout.strip()
     commit = git("-c", "core.hooksPath=.git/hooks", "commit", "-m", args.message,
                  identity=True, check=False)
-    if commit.returncode != 0:
+    verdict, sentence = commit_outcome(before_head,
+                                       git("rev-parse", "HEAD", check=False).stdout.strip(),
+                                       commit.returncode != 0)
+    if verdict == "exists":
+        # A refusal that is not true is worse than a pass: the next run treats the work as not
+        # done, does it twice, and the run after that disagrees with both.
+        print(sentence)
+        print("  " + git("log", "-1", "--format=%h %an <%ae> %s").stdout.strip())
+    elif verdict == "none":
         print("commit failed: " + (commit.stderr or commit.stdout))
+        print(sentence)
         drop_lock()
         return 1
     head = git("log", "-1", "--format=%h %an <%ae>").stdout.strip()
