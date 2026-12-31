@@ -13,11 +13,11 @@ the page is required to point at the copy.
 from __future__ import annotations
 
 import os
-import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import file_content  # noqa: E402
+import page_text  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PKG = os.path.join(ROOT, "sakshi")
@@ -26,15 +26,6 @@ CONSOLE = os.path.join(ROOT, "docs", "console.html")
 NOJEKYLL = [os.path.join(ROOT, ".nojekyll"), os.path.join(ROOT, "docs", ".nojekyll")]
 
 
-def live_markup(html: str) -> str:
-    """The page without its HTML comments.
-
-    A comment is not a property. Every check below is a substring test on the page, so the string in
-    an HTML comment satisfied it: moving a link or a script assignment into a comment left the guard
-    green while the page no longer did the thing. Comments are removed here, at equal length, so an
-    offset in the result is an offset in the page.
-    """
-    return re.sub(r"<!--.*?-->", lambda m: " " * len(m.group(0)), html, flags=re.S)
 
 
 def main() -> int:
@@ -59,7 +50,7 @@ def main() -> int:
         if name not in package:
             failures.append("docs/engine/%s is shipped but not in the package" % name)
 
-    page = live_markup(open(CONSOLE, encoding="utf-8").read())
+    page = page_text.read(CONSOLE)
     if 'var ENGINE_BASE = "./engine/";' not in page:
         failures.append("docs/console.html does not load ./engine/: the page and the "
                         "code it runs are separate deploys")
