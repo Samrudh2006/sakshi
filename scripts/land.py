@@ -140,6 +140,57 @@ def display_path(path: str) -> str:
         return path
 
 
+def pid_alive(pid: int) -> bool:
+    """Whether a process id is running, asked in the shape each platform answers.
+
+    os.kill(pid, 0) is not a portable liveness test: on POSIX a dead pid raises ProcessLookupError,
+    and on Windows the same call for a pid that cannot be opened raises OSError with a different
+    errno, so a dead pid reads as alive and a lock is never reclaimed - measured on a Windows runner,
+    where the lock test failed with "AssertionError: False is not true" for pid 999999. On Windows the
+    question is asked of the kernel: OpenProcess returns 0 with ERROR_INVALID_PARAMETER (87) for a pid
+    that does not exist, and ERROR_ACCESS_DENIED (5) for one that exists and is not ours.
+    """
+    if pid <= 0:
+        return False
+    if os.name == "posix":
+        try:
+            os.kill(pid, 0)
+        except ProcessLookupError:
+            return False
+        except PermissionError:
+            return True
+        except OSError:
+            return False
+        # A killed process its parent has not reaped is a zombie, and a signal to a zombie succeeds.
+        try:
+            with open("/proc/%d/stat" % pid, encoding="utf-8") as fh:
+                state = fh.read().rsplit(")", 1)[1].split()[0]
+            if state == "Z":
+                return False
+        except (OSError, IndexError):
+            pass
+        return True
+    PROCESS_QUERY_LIMITED_INFORMATION = 0x1000
+    STILL_ACTIVE = 259
+    try:
+        import ctypes
+        kernel32 = ctypes.windll.kernel32
+    except (AttributeError, ImportError):
+        # os.name says "nt" but there is no Windows API here - a test simulating the platform, or a
+        # platform that is neither. Cannot decide, so the lock stays held and age takes it over.
+        return True
+    handle = kernel32.OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, False, pid)
+    if not handle:
+        return kernel32.GetLastError() == 5
+    try:
+        code = ctypes.c_ulong()
+        if not kernel32.GetExitCodeProcess(handle, ctypes.byref(code)):
+            return True
+        return code.value == STILL_ACTIVE
+    finally:
+        kernel32.CloseHandle(handle)
+
+
 def take_lock():
     """One land at a time. A lock left by a killed run is not a reason to stop forever.
 
@@ -162,25 +213,7 @@ def take_lock():
             holder = None
         # A lock is held until it is proved abandoned. On a platform where the pid cannot be
         # probed, a fresh lock is treated as held and only age can take it over.
-        alive = True
-        if holder and os.name == "posix":
-            # Only on POSIX. os.kill(pid, 0) is not a probe on Windows: it terminates the process,
-            # so a lock check there would be a way to kill an unrelated pid. On Windows the age
-            # check below is the only signal, and it is enough.
-            try:
-                os.kill(holder, 0)
-                alive = True
-            except OSError:
-                alive = False
-            # A killed process its parent has not reaped is a zombie, and a signal to a zombie
-            # succeeds. Its state is the only way to tell "running" from "gone".
-            try:
-                with open("/proc/%d/stat" % holder, encoding="utf-8") as fh:
-                    state = fh.read().rsplit(")", 1)[1].split()[0]
-                if state == "Z":
-                    alive = False
-            except (OSError, IndexError):
-                pass
+        alive = pid_alive(holder) if holder else True
         try:
             age = time.time() - os.path.getmtime(LOCK)
         except OSError:

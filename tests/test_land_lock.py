@@ -64,9 +64,21 @@ class TheLockSaysWhatItFound(unittest.TestCase):
         self.assertIn("not a process id", land.LOCK_NOTE)
 
     def test_a_dead_pid_is_reclaimed(self):
-        # 999999 is not a pid this process can be, and on a normal machine it is unused.
-        self.assertTrue(self.take("999999"))
+        # A pid this test knows is dead, rather than one it assumes is: a process it spawned and
+        # reaped. 999999 asserted a platform's errno by proxy, and on Windows the probe answered
+        # "alive" for it, so the lock was never reclaimed and the test failed there and nowhere else.
+        import subprocess
+        child = subprocess.Popen([sys.executable, "-c", "pass"])
+        child.wait()
+        self.assertFalse(land.pid_alive(child.pid))
+        self.assertTrue(self.take(str(child.pid)))
         self.assertEqual(open(self.path).read(), str(os.getpid()))
+
+    def test_a_pid_that_cannot_exist_is_not_alive(self):
+        self.assertFalse(land.pid_alive(999999))
+
+    def test_this_process_is_alive(self):
+        self.assertTrue(land.pid_alive(os.getpid()))
 
     def test_an_old_lock_is_reclaimed_whatever_it_holds(self):
         self.assertTrue(self.take("not-a-pid", age=7200))

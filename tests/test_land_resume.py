@@ -79,7 +79,7 @@ class ProgressRecordTests(unittest.TestCase):
         self.assertTrue(land.take_lock(), "the lock must be usable again once it is dropped")
 
     def test_a_fresh_lock_blocks_where_there_is_no_pid_probe(self):
-        """Windows has no liveness probe, so a fresh lock must still be held.
+        """Where the liveness question cannot be answered, a fresh lock must still be held.
 
         Without this the lock never blocks there: every existing lock reads as stale, and two
         lands run at once. The branch is exercised here by pretending to be Windows, so it is
@@ -88,7 +88,7 @@ class ProgressRecordTests(unittest.TestCase):
         with mock.patch.object(land.os, "name", "nt"):
             self.assertTrue(land.take_lock())
             self.assertFalse(land.take_lock(),
-                             "a fresh lock must block where there is no pid probe")
+                             "a fresh lock must block where the liveness question cannot be answered")
             land.drop_lock()
 
     def test_age_is_the_only_takeover_where_there_is_no_pid_probe(self):
