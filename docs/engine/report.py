@@ -116,6 +116,11 @@ def render_finding(f, redact=False):
         bits.append("CV: %s, mean interval: %ss" % (ev.get("cv"), ev.get("mean_interval")))
     if bits:
         parts.append("<div class='evidence'>%s</div>" % _e(" | ".join(bits)))
+    if getattr(f, "indicators", None):
+        # What the capture itself associates with this finding: names from DNS answers, TLS and
+        # HTTP for the addresses the finding names. No inference, so no confidence to state.
+        parts.append("<p class='why'>also seen in this traffic: %s</p>"
+                     % _e(", ".join(f.indicators)))
     if f.rows:
         parts.append("<details><summary>evidence table (%d rows)</summary>%s</details>"
                      % (len(f.rows), _table(f.columns, f.rows, redact=redact)))

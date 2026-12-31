@@ -1,6 +1,8 @@
 """Detection: turn parsed traffic into ranked findings, each with evidence."""
 
+import json
 import math
+import re
 import statistics
 
 SEVERITY_ORDER = {"high": 3, "medium": 2, "low": 1, "info": 0}
@@ -32,7 +34,7 @@ SCAN = {"window": 60.0, "ports": 20, "hosts": 20}
 
 class Finding(object):
     __slots__ = ("id", "key", "title", "severity", "score", "summary", "why", "evidence",
-                 "rows", "columns", "kind")
+                 "rows", "columns", "kind", "indicators")
 
     def __init__(self, fid, title, severity, summary, why, evidence=None, rows=None,
                  columns=None, kind="detection", score=0.0):
@@ -49,13 +51,16 @@ class Finding(object):
         self.columns = columns or []
         self.kind = kind
         self.score = score + SEVERITY_ORDER[severity]
+        # The names and addresses observed in the same traffic as this finding: what the capture
+        # itself says, with nothing inferred from them. Filled by attach_indicators().
+        self.indicators = []
 
     def as_dict(self):
         return {
             "id": self.id, "key": self.key, "title": self.title, "severity": self.severity,
             "score": round(self.score, 3), "summary": self.summary, "why": self.why,
             "evidence": self.evidence, "columns": self.columns, "rows": self.rows,
-            "kind": self.kind,
+            "kind": self.kind, "indicators": self.indicators,
         }
 
 
@@ -1321,4 +1326,60 @@ def build_findings(analysis):
     findings.sort(key=lambda f: (-f.score, f.title))
     for i, f in enumerate(findings, 1):
         f.id = "F%02d" % i
+    attach_indicators(analysis, findings)
     return findings
+
+
+IPV4 = re.compile(r"\b(?:\d{1,3}\.){3}\d{1,3}\b")
+
+
+def indicator_map(analysis):
+    """ip -> the names the capture itself associates with it, from DNS answers, TLS and HTTP.
+
+    Nothing here is inferred: a name is attached to an address only because a DNS answer said so,
+    or because a ClientHello or a request in this capture carried that name to that address. The
+    point is to let a finding say what else the traffic it describes carried, so a reader does not
+    have to cross-reference the indicator list by hand.
+    """
+    found = {}
+    for record in analysis.dns or []:
+        for answer in record.get("answers") or []:
+            name, value = answer.get("name"), answer.get("value")
+            if name and value and answer.get("type") in ("A", "AAAA", "CNAME"):
+                found.setdefault(str(value), set()).add(str(name).rstrip("."))
+    for hello in analysis.tls or []:
+        sni = hello.get("sni")
+        if sni and hello.get("dst"):
+            found.setdefault(hello["dst"], set()).add(sni)
+    for request in analysis.http or []:
+        host = request.get("host")
+        if host and request.get("dst"):
+            found.setdefault(request["dst"], set()).add(host)
+    return found
+
+
+def attach_indicators(analysis, findings):
+    """Give each finding the indicators observed in the traffic it names.
+
+    The evidence dict is where a finding says which addresses it is about, so the addresses are
+    read from there and the names come from the capture. A finding with no address in its evidence
+    gets nothing rather than a guess, and the list is capped so a scan finding cannot paste the
+    whole capture into one line.
+    """
+    mapping = indicator_map(analysis)
+    for finding in findings:
+        blob = " ".join([json.dumps(finding.evidence, default=str), finding.title,
+                         finding.summary or ""])
+        names, addresses = [], []
+        for address in dict.fromkeys(IPV4.findall(blob)):
+            for name in sorted(mapping.get(address, ())):
+                if name not in names:
+                    names.append(name)
+            if mapping.get(address):
+                addresses.append(address)
+        # A finding that names its own indicator should lead with it: the addresses in its text
+        # come first, then the names the capture associates with them, capped so a scan finding
+        # cannot paste a whole address book into one line.
+        in_text = [a for a in addresses if a in blob]
+        ordered = in_text + [n for n in names if n not in in_text]
+        finding.indicators = ordered[:4]
