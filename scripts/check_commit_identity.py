@@ -58,6 +58,12 @@ ALSO_HIS_EMAILS = ("samrudh2006@users.noreply.github.com",)
 # author line with this identity is still refused.
 MERGE_COMMITTER = ("GitHub", "noreply@github.com")
 
+# A trailer is part of the commit message, not of the identity fields, so the author/committer checks
+# above never see it. Measured on this repository 2026-12-31: twenty-two commits carry
+# "Co-Authored-By: Claude <noreply@anthropic.com>". They add no GitHub contributor and every reader of
+# `git log` sees them, which is the whole of his rule about who wrote the work.
+FORBIDDEN_TRAILER = re.compile(r"(?im)^\s*co-authored-by\s*:")
+
 # Names that mean something other than him wrote the commit. A word-boundary
 # match, so "agent" in a subject line is fine and "Instinct Agent" is not.
 FORBIDDEN_NAME = re.compile(r"\b(instinct|agent|claude|copilot|openai|anthropic|bot|gpt|llm)\b", re.I)
@@ -180,6 +186,53 @@ def check_history(limit: int = 0) -> List[str]:
     return problems
 
 
+def head_message_problems() -> List[str]:
+    """A trailer on the commit being checked, which the identity fields cannot show."""
+    out = subprocess.run(["git", "-C", ROOT, "log", "-1", "--format=%B"], capture_output=True, text=True)
+    if out.returncode != 0:
+        return []
+    match = FORBIDDEN_TRAILER.search(out.stdout)
+    if not match:
+        return []
+    return ["the commit message carries a co-author trailer (%r). No trailer of any kind belongs on "
+            "a commit here: the author and committer fields are his, and a trailer names someone who "
+            "did not write it" % out.stdout[match.start():match.end()].strip()]
+
+
+def legacy_trailers() -> int:
+    """How many commits in this history carry a co-author trailer. Reported, not failed, until a
+    rewrite is authorised: a guard that goes red on history nobody can change today is a guard people
+    learn to route around."""
+    out = subprocess.run(["git", "-C", ROOT, "log", "--format=%H"], capture_output=True, text=True)
+    if out.returncode != 0:
+        return 0
+    count = 0
+    for sha in out.stdout.split():
+        body = subprocess.run(["git", "-C", ROOT, "log", "-1", "--format=%B", sha],
+                              capture_output=True, text=True).stdout
+        if FORBIDDEN_TRAILER.search(body):
+            count += 1
+    return count
+
+
+def foreign_tags() -> List[str]:
+    """Annotated tags whose tagger is not him. A tag carries its own identity, and the commit it
+    points at can be clean: measured here on 2026-12-31, v0.1.0 was created by
+    Instinct Agent <agent@instinct.com> while the commit under it was his."""
+    out = subprocess.run(["git", "-C", ROOT, "for-each-ref", "--format=%(refname:short)|%(taggername)|%(taggeremail)",
+                          "refs/tags"], capture_output=True, text=True)
+    if out.returncode != 0:
+        return []
+    found = []
+    for line in out.stdout.splitlines():
+        name, tagger, email = (line.split("|") + ["", ""])[:3]
+        if not tagger and not email:
+            continue  # a lightweight tag has no tagger to be wrong
+        if (tagger.strip(), email.strip().strip("<>").lower()) != (NAME, EMAIL):
+            found.append("%s (%s <%s>)" % (name, tagger, email.strip("<>")))
+    return found
+
+
 def staged_identity() -> List[str]:
     """What the next commit would record, before it is made.
 
@@ -212,6 +265,8 @@ def main(argv=None) -> int:
     parser.add_argument("--limit", type=int, default=0,
                         help="0 (the default) reads every commit reachable from HEAD")
     parser.add_argument("--staged-identity", action="store_true")
+    parser.add_argument("--strict-trailers", action="store_true",
+                        help="fail on any co-author trailer in the history, not only on HEAD")
     args = parser.parse_args(argv)
 
     if not args.staged_identity and shallow():
@@ -222,7 +277,14 @@ def main(argv=None) -> int:
               "it can see is not every commit. Run `git fetch --unshallow` and check again.",
               file=sys.stderr)
         return 3
-    problems = staged_identity() if args.staged_identity else check_history(args.limit)
+    if args.staged_identity:
+        problems = staged_identity()
+    else:
+        problems = check_history(args.limit) + head_message_problems()
+        if args.strict_trailers:
+            legacy = legacy_trailers()
+            if legacy:
+                problems.append("%d commit(s) in this history carry a co-author trailer" % legacy)
     if problems:
         note = inheritance_note() if args.staged_identity else ""
         if note:
@@ -237,9 +299,20 @@ def main(argv=None) -> int:
         print("identity ok: %s <%s>" % (NAME, EMAIL))
     else:
         total = len(history(args.limit))
-        print("every one of the %d commits%s is %s <%s> as author and committer"
+        print("every one of the %d commits%s is %s <%s> as author and committer, and HEAD carries "
+              "no co-author trailer"
               % (total, (" in the last %d" % args.limit) if args.limit else " in this history",
                  NAME, EMAIL))
+        tags = foreign_tags()
+        if tags:
+            print("note  %d tag(s) carry a tagger that is not him: %s. A tag is not covered by the "
+                  "commit check, and recreating one is a rewrite of that ref"
+                  % (len(tags), ", ".join(tags[:5])))
+        legacy = legacy_trailers()
+        if legacy:
+            print("note  %d commit(s) in this history still carry a co-author trailer; they are "
+                  "reported here and fail under --strict-trailers, and rewriting them needs an "
+                  "authorised rewrite" % legacy)
     return 0
 
 
