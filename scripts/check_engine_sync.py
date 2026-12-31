@@ -15,6 +15,9 @@ from __future__ import annotations
 import os
 import sys
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import file_content  # noqa: E402
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PKG = os.path.join(ROOT, "sakshi")
 SHIPPED = os.path.join(ROOT, "docs", "engine")
@@ -35,9 +38,11 @@ def main() -> int:
             continue
         a = open(os.path.join(PKG, name), "rb").read()
         b = open(os.path.join(SHIPPED, name), "rb").read()
-        if a != b:
-            failures.append("docs/engine/%s differs from sakshi/%s (%d vs %d bytes)"
-                            % (name, name, len(b), len(a)))
+        # Content, not bytes: a checkout with CRLF on one side of the comparison is the same
+        # module, and calling it a drift is a red gate on the leg nobody runs locally.
+        if not file_content.same_content(a, b):
+            failures.append("docs/engine/%s differs from sakshi/%s: %s"
+                            % (name, name, file_content.describe(a, b)))
     for name in shipped:
         if name not in package:
             failures.append("docs/engine/%s is shipped but not in the package" % name)
@@ -59,7 +64,7 @@ def main() -> int:
         print("FAIL %s" % line)
     if failures:
         return 1
-    print("docs/engine/ matches sakshi/ byte for byte (%d modules), the page loads it, "
+    print("docs/engine/ matches sakshi/ by content (%d modules), the page loads it, "
           "and .nojekyll is in place" % len(package))
     return 0
 

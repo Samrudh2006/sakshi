@@ -11,6 +11,10 @@ byte, plus the set of names.
 """
 import importlib.util
 import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import file_content  # noqa: E402
 import pathlib
 import shutil
 import sys
@@ -35,8 +39,13 @@ def main():
     for name in sorted(have - fresh):
         failures.append(f"{name} is committed but the generator no longer writes it")
     for name in sorted(fresh & have):
-        if (tmp / name).read_bytes() != (committed / name).read_bytes():
-            failures.append(f"{name} differs from what the generator writes")
+        generated = (tmp / name).read_bytes()
+        stored = (committed / name).read_bytes()
+        # Content, not bytes: a generator writing LF into a checkout that holds CRLF is the same
+        # fixture, and this comparison runs in the build on whatever platform it lands.
+        if not file_content.same_content(generated, stored):
+            failures.append(f"{name} differs from what the generator writes: "
+                            f"{file_content.describe(generated, stored)}")
     shutil.rmtree(tmp, ignore_errors=True)
     if failures:
         for f in failures:
@@ -50,7 +59,7 @@ def main():
         for f in failures:
             print(f"FAIL {f}")
         return 1
-    print(f"format fixtures match the generator: {len(fresh)} files, byte for byte, "
+    print(f"format fixtures match the generator: {len(fresh)} files, by content, "
           f"and the page states {claim}")
     return 0
 
