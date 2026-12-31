@@ -100,6 +100,18 @@ def history(limit: int = 0) -> List[Tuple[str, str, str, str, str]]:
     return commits
 
 
+def shallow() -> bool:
+    """Whether this clone's history is truncated, so "every commit" means "every commit it has".
+
+    A --depth 1 clone answers about one commit and the answer is true; the claim it supports - that
+    this history is clean - is not. Measured 2026-12-31: a depth-1 clone of this repository printed
+    "every one of the 1 commits ... is" and exited 0, which is the quietest kind of wrong.
+    """
+    out = subprocess.run(["git", "-C", ROOT, "rev-parse", "--is-shallow-repository"],
+                         capture_output=True, text=True)
+    return (out.stdout or "").strip() == "true"
+
+
 def check_history(limit: int = 0) -> List[str]:
     problems: List[str] = []
     commits = history(limit)
@@ -145,6 +157,14 @@ def main(argv=None) -> int:
     parser.add_argument("--staged-identity", action="store_true")
     args = parser.parse_args(argv)
 
+    if not args.staged_identity and shallow():
+        # Exit 3, not 1: 1 means the history is wrong, and this means the question could not be
+        # asked. No count in the message - a number here can be one, or zero, and either reads as
+        # a measurement of a history this clone cannot see.
+        print("CANNOT CHECK: this clone is shallow, so its history is truncated and every commit "
+              "it can see is not every commit. Run `git fetch --unshallow` and check again.",
+              file=sys.stderr)
+        return 3
     problems = staged_identity() if args.staged_identity else check_history(args.limit)
     if problems:
         for problem in problems:
