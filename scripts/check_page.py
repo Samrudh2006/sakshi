@@ -17,6 +17,9 @@ import json
 import os
 import sys
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import page_text  # noqa: E402
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PAGE = os.path.join(ROOT, "docs", "index.html")
 RESULTS = os.path.join(ROOT, "bench", "results.json")
@@ -61,7 +64,7 @@ def pct(part: float, whole: float) -> str:
 
 
 def main() -> int:
-    page = open(PAGE, encoding="utf-8").read()
+    page = page_text.read(PAGE)
     data = json.load(open(RESULTS, encoding="utf-8"))
     totals = data["totals"]
     caps = data["captures"]

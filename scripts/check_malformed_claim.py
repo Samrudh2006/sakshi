@@ -7,7 +7,11 @@ count the tests actually run, so this reads tests/test_malformed.py and compares
 """
 import importlib.util
 import pathlib
+import os
 import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import page_text  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 spec = importlib.util.spec_from_file_location("tm", ROOT / "tests" / "test_malformed.py")
@@ -18,7 +22,7 @@ spec.loader.exec_module(mod)
 
 def main():
     cases = len(mod.CASES)
-    page = (ROOT / "docs" / "index.html").read_text(encoding="utf-8")
+    page = page_text.read(str(ROOT / "docs" / "index.html"))
     want = "%d malformed inputs" % cases
     if want not in page:
         print("FAIL the page does not state %r from tests/test_malformed.py" % want)

@@ -9,7 +9,11 @@ the file that owns it.
 import json
 import pathlib
 import re
+import os
 import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import page_text  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 RESULTS = ROOT / "bench" / "results.json"
@@ -23,7 +27,7 @@ def main():
     if not peaks:
         print("FAIL bench/results.json records no peak_rss_kb: run bench/measure.py")
         return 1
-    page = PAGE.read_text(encoding="utf-8")
+    page = page_text.read(str(PAGE))
     peak_mb = max(peaks) / 1024.0
     if "peaks at %.0f MB" % round(peak_mb) not in page:
         print("FAIL the page does not state 'peaks at %.0f MB' from bench/results.json" % round(peak_mb))

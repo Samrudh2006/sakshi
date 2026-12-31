@@ -158,6 +158,16 @@ def readme_row_compared(repo: str) -> set:
 
 
 CASES = [
+    dict(guard="check_malformed_claim",
+         why="the page's malformed-input claim is moved into an HTML comment: the string is still in "
+             "the file, so a substring check passes while the page states nothing",
+         mutation=("replace", "docs/index.html", "7 malformed inputs",
+                   "<!-- 7 malformed inputs -->")),
+    dict(guard="check_memory_claim",
+         why="the page's memory claim is moved into an HTML comment: the figure is still in the file "
+             "and no longer on the page",
+         mutation=("replace", "docs/index.html", "peaks at 122 MB",
+                   "<!-- peaks at 122 MB -->")),
     dict(guard="check_input_dependence",
          why="the Use-now link is moved into an HTML comment: the string is still on the page, so a "
              "substring check passes, while the page no longer links a run - a comment is not a "
