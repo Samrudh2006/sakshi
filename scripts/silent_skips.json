@@ -39,6 +39,14 @@
     "reason": "a tree with no earlier revision has no count to compare against, so the branch refuses rather than reporting that nothing was lost",
     "route": "ci"
   },
+  "check_workflow_scripts.py :: cannot :: CANNOT CHECK: %s does not exist, so no step's script can be ": {
+    "reason": "no body was parsed, so nothing was proved",
+    "route": "ci"
+  },
+  "check_workflow_scripts.py :: cannot :: CANNOT CHECK: found no run: block in %s, so nothing was pars": {
+    "reason": "no body was parsed, so nothing was proved",
+    "route": "ci"
+  },
   "check_workflow_timeouts.py :: cannot :: CANNOT CHECK: %s does not exist, so no step's timeouts can b": {
     "reason": "a tree without the workflow cannot have its timeouts compared; the branch refuses rather than reporting that every step is bounded",
     "route": "ci"

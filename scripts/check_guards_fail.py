@@ -146,6 +146,13 @@ def readme_row_compared(repo: str) -> set:
 
 
 CASES = [
+    dict(guard="check_workflow_scripts",
+         why="the termux step wrapped its body in single quotes for bash -lc and comments carrying "
+             "apostrophes closed the quote early, so the container got a fragment and died at parse "
+             "time while the echoed run: block in the log looked correct - the exact shape that cost "
+             "three red commits",
+         mutation=("replace", ".github/workflows/ci.yml",
+                   "bash -ls <<'TERMUX'", "bash -lc '")),
     dict(guard="check_silent_skips",
          why="a guard that prints a skip-shaped word and returns 0 without registering it: the "
              "exact branch shape a literal list of words misses, planted as 'skip' in a guard "

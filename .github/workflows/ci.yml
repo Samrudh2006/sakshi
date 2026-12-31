@@ -79,7 +79,7 @@ jobs:
       - name: Run inside a Termux userland
         timeout-minutes: 25
         run: |
-          docker run --rm -v "$PWD:/src:ro" termux/termux-docker:x86_64 bash -lc '
+          docker run --rm -i -v "$PWD:/src:ro" termux/termux-docker:x86_64 bash -ls <<'TERMUX'
             set -e
             START=$(date +%s)
             step() { echo "== termux: $* after $(( $(date +%s) - START ))s"; }
@@ -158,7 +158,7 @@ jobs:
             timeout 60 sakshi scan tests/fixtures/mixed-http-tls-dns.pcap -o "$HOME/termux-report.html"
             step "done"
             ls -la "$HOME/termux-report.html"
-          '
+          TERMUX
 
   guards:
     runs-on: ubuntu-latest
