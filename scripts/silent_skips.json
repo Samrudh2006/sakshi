@@ -11,6 +11,18 @@
     "reason": "a shallow clone cannot answer for the whole history; the branch refuses with 3 rather than reporting a truncated history as clean",
     "route": "manual"
   },
+  "check_console_figures.py :: cannot :: CANNOT CHECK: %s does not exist, so the console block was no": {
+    "reason": "no page means no console block was compared; the branch refuses rather than reporting a match it did not check",
+    "route": "ci"
+  },
+  "check_console_figures.py :: cannot :: CANNOT CHECK: %s does not exist, so there is no page to comp": {
+    "reason": "the page named on the command line does not exist, so there is nothing to compare and nothing was proved",
+    "route": "ci"
+  },
+  "check_console_figures.py :: cannot :: CANNOT CHECK: %s is missing, so there is no recorded run to ": {
+    "reason": "nothing was proved, so the branch refuses",
+    "route": "ci"
+  },
   "check_live.py :: unverified :: unverified: Pages is serving docs/index.html from %s, and no": {
     "reason": "the served bytes are an older commit but every figure on the page is identical, so there is no figure to disagree about; the branch names the commit it read rather than passing silently",
     "route": "post-deploy"
@@ -33,6 +45,10 @@
   },
   "check_rendered_sizes.py :: skipped :: SKIPPED rendered-size check: no browser here and no recorded": {
     "reason": "no browser and no recorded measurement means the drawings were never measured; the branch refuses rather than reporting a size nobody took",
+    "route": "ci"
+  },
+  "check_self_test.py :: cannot :: CANNOT CHECK: %s does not exist, so the self-test was not ru": {
+    "reason": "nothing was proved, so the branch refuses",
     "route": "ci"
   },
   "check_test_count_moves.py :: cannot :: CANNOT CHECK: could not read the test files at HEAD and at %": {

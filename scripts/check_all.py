@@ -52,11 +52,19 @@ def _run(path: str, *extra: str) -> subprocess.CompletedProcess:
 
 
 def _supports(path: str, flag: str) -> bool:
+    """Whether the guard really declares this flag, not whether its text mentions it.
+
+    A substring test made a docstring or a comment enough: this file's own gate for the self-test
+    mentions --page in prose, so it was treated as a page guard, the self-test ran it, and it ran the
+    self-test - a loop that hung until it was killed. The same shape would let any guard that talks
+    about a flag be treated as taking one.
+    """
     try:
         with open(path, encoding="utf-8") as fh:
-            return flag in fh.read()
+            source = fh.read()
     except OSError:
         return False
+    return re.search(r"add_argument\(\s*[\"']" + re.escape(flag) + r"[\"']", source) is not None
 
 
 def guards() -> list:

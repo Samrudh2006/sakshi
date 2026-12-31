@@ -158,6 +158,17 @@ def readme_row_compared(repo: str) -> set:
 
 
 CASES = [
+    dict(guard="check_console_figures",
+         why="the console block on the page prints 156 packets where the recorded run printed 155 - "
+             "the figure a reader is most likely to quote, and the one the hand-picked token list in "
+             "check_page never covered",
+         mutation=("replace", "docs/index.html", '<span class="v">155</span>',
+                   '<span class="v">156</span>')),
+    dict(guard="check_self_test",
+         why="the only guard that rejects a broken figure on the page is blinded, so the self-test "
+             "finds nothing that can fail - the shape of a proof that has quietly stopped proving",
+         mutation=("replace", "scripts/check_console_figures.py",
+                   "    shown = block(page)", "    return 0\n    shown = block(page)")),
     dict(guard="check_flag_returns",
          why="a new flag-gated early return with no declaration: the shape that let --staged-identity "
              "switch off --strict-trailers and report 'identity ok' on a history full of trailers",
