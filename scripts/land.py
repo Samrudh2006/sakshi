@@ -49,6 +49,7 @@ POST_COMMIT = {"check_staged.py", "check_worktree_matches_index.py", "check_comm
 EXIT_AGAIN = 75
 EXIT_LOCKED = 76
 EXIT_STALE = 78
+EXIT_NO_AUTH = 77
 PROGRESS = os.path.join(ROOT, ".git", "sakshi-land-progress.json")
 LOCK = os.path.join(ROOT, ".git", "sakshi-land.lock")
 LOCK_STALE_SECONDS = 1800
@@ -265,6 +266,25 @@ def identity_would_be():
     return (result.stdout or result.stderr).strip()
 
 
+def push_env():
+    """The environment a push runs with, so a preflight tests what the push will use."""
+    return dict(os.environ, GIT_ASKPASS="/tmp/ask.sh", GIT_TERMINAL_PROMPT="0")
+
+
+def write_access():
+    """Can this environment write to origin? A dry-run push, because a read proves nothing.
+
+    `git ls-remote` passes with no credential at all against a public repository, so it cannot
+    stand in for this: it answers the wrong question. A dry-run push is the smallest thing that has
+    to authenticate for write, and it fails in the same way the real push would. Checking it before
+    the gates is the point - a run that measures for two minutes and only then discovers it cannot
+    push has spent the time to produce a commit it cannot deliver.
+    """
+    result = subprocess.run(["git", "push", "--dry-run", "origin", "main"], cwd=ROOT,
+                            env=push_env(), capture_output=True, text=True)
+    return result.returncode == 0, (result.stderr or result.stdout).strip()
+
+
 def unpushed() -> str:
     """How many commits this branch has that origin/main does not, or "" when unknown."""
     result = git("rev-list", "--count", "origin/main..HEAD", check=False)
@@ -333,6 +353,14 @@ def main():
     if not take_lock():
         print("another land is running: %s exists. Nothing measured." % os.path.relpath(LOCK, ROOT))
         return EXIT_LOCKED
+    if args.push and not args.dry_run:
+        ok, why = write_access()
+        if not ok:
+            print("REFUSED: this environment cannot push to origin, so a commit here would sit "
+                  "unpushed. Nothing measured, nothing staged.")
+            print("    git said: %s" % (why.splitlines()[-1] if why else "no output"))
+            drop_lock()
+            return EXIT_NO_AUTH
     tree = tree_key()
     record = load_progress(tree, args.message)
     if record is None and os.path.exists(PROGRESS):
