@@ -18,7 +18,21 @@ longer exists fails too: a stale waiver is how a gap becomes permanent.
     python3 scripts/check_silent_skips.py
     python3 scripts/check_silent_skips.py --register   # rewrite the register from today's tree
 
-A sweep that examines nothing is a failure, not a pass. Another lane ported a guard whose single
+A sweep that examines nothing is a failure, not a pass. So is a register that decays: an entry
+whose branch is gone fails as a stale waiver, which is what makes this a register rather than a
+list of excuses.
+
+The fault this tool exists for reproduced inside it while it was being written: the first version
+walked `Try.body` and not the except handlers, so it found 3 of the 5 branches and missed
+"unverified: could not fetch" - the commonest skip there is. Anyone widening SKIP_WORDS or the set
+of blocks walked should assume they are widening it to the shape they thought of, and check the
+count moved for the reason they expect.
+
+What this cannot do: it proves a branch is registered, not that its reason is honest. "Known
+limitation" would pass. The reason is therefore required to name a route - a script path that
+exists in this repository, or one of the words below - so an entry has to say where the check does
+run instead. That is the same shape as check_all's ci_exclusions, and it is checked rather than
+trusted. Whether the named route is adequate is a judgment no checker here makes. Another lane ported a guard whose single
 literal occurred nowhere in its repository: it examined zero branches and read exactly like
 coverage. Every run here prints how many branches it examined, and zero exits 1.
 """
@@ -40,6 +54,10 @@ REGISTER = os.path.join(SCRIPTS, "silent_skips.json")
 
 # The first word a print starts with when the branch means "this did not run". Not a list of
 # the exact sentences anyone wrote: the words a skip-shaped message begins with.
+# Where a skipped check does run instead. A script path must exist; one of these words is the
+# declared route for work that happens outside this repository's gates.
+ROUTE_WORDS = {"ci", "nightly", "post-deploy", "manual"}
+
 SKIP_WORDS = {
     "skip", "skipped", "skipping", "unverified", "cannot", "can't", "could", "couldn't",
     "warning", "no", "none", "not", "unable", "missing", "without",
@@ -158,7 +176,21 @@ def main(argv=None) -> int:
     register = load()
     unregistered = sorted(keys - set(register))
     stale = sorted(set(register) - keys)
-    unreasoned = sorted(k for k in keys & set(register) if not str(register[k]).strip())
+    unreasoned = []
+    bad_route = []
+    for key in sorted(keys & set(register)):
+        entry = register[key]
+        reason = entry.get("reason") if isinstance(entry, dict) else str(entry or "")
+        route = entry.get("route") if isinstance(entry, dict) else ""
+        if not str(reason).strip():
+            unreasoned.append(key)
+            continue
+        route = str(route).strip()
+        if not route:
+            unreasoned.append(key)
+            continue
+        if route not in ROUTE_WORDS and not os.path.exists(os.path.join(ROOT, route)):
+            bad_route.append((key, route))
     for key in unregistered:
         print("SILENT SKIP: %s prints a skip and returns 0, and is not registered with a reason"
               % key, file=sys.stderr)
@@ -166,12 +198,17 @@ def main(argv=None) -> int:
         print("SILENT SKIP: %s is registered and no longer exists - a stale waiver hides the gap "
               "it was written for" % key, file=sys.stderr)
     for key in unreasoned:
-        print("SILENT SKIP: %s is registered with no reason" % key, file=sys.stderr)
-    if unregistered or stale or unreasoned:
-        print("SILENT SKIP: %d unregistered, %d stale, %d without a reason"
-              % (len(unregistered), len(stale), len(unreasoned)), file=sys.stderr)
+        print("SILENT SKIP: %s is registered with no reason and no route" % key, file=sys.stderr)
+    for key, route in bad_route:
+        print("SILENT SKIP: %s names the route %r, which is neither a script in this repository "
+              "nor one of %s" % (key, route, ", ".join(sorted(ROUTE_WORDS))), file=sys.stderr)
+    if unregistered or stale or unreasoned or bad_route:
+        print("SILENT SKIP: %d unregistered, %d stale, %d without a reason, %d naming a route "
+              "that does not exist"
+              % (len(unregistered), len(stale), len(unreasoned), len(bad_route)), file=sys.stderr)
         return 1
-    print("%d skip-shaped branch(es), each registered with a reason" % len(keys))
+    print("%d skip-shaped branch(es), each registered with a reason and a route it runs on instead"
+          % len(keys))
     return 0
 
 
