@@ -55,6 +55,19 @@ EMAIL = "samrudhdwivedula12@gmail.com"
 #   ("append", path, text)        add bytes to a file the guard compares or parses
 #   ("truncate", path, nbytes)    drop the tail, the shape a killed write leaves
 #   ("write", path, text)         a file that was not there: a new test, a new fixture
+def json_numbers(path: str):
+    """A resolver that returns every number a JSON file states, for cases whose source is one file."""
+    def resolve(repo: str) -> set:
+        with open(os.path.join(repo, path), encoding="utf-8") as handle:
+            document = json.load(handle)
+        return set(re.findall(r"\d[\d,]*(?:\.\d+)?", json.dumps(document)))
+    return resolve
+
+
+speed_json_numbers = json_numbers(os.path.join("bench", "speed.json"))
+results_json_numbers = json_numbers(os.path.join("bench", "results.json"))
+
+
 def malformed_claim_compared(repo: str) -> set:
     """The number check_malformed_claim compares the page against: the cases its tests assert.
 
@@ -182,7 +195,8 @@ CASES = [
     dict(guard="check_speed_claims",
          why="the README states a speed the recorded measurement does not carry - the stale claim "
              "that guard exists to catch",
-         mutation=("replace", "README.md", "8.6 MB in 0.15 s", "8.6 MB in 0.25 s")),
+         mutation=("replace", "README.md", "8.6 MB in 0.15 s", "8.6 MB in 0.25 s"),
+         absent=speed_json_numbers),
     dict(guard="check_industrial_corpus",
          why="the industrial corpus record claims 8 captures where the measurement covers 9",
          mutation=("replace", "bench/results-industrial.json", "\"captures\": 9,",
@@ -196,11 +210,15 @@ CASES = [
          why="the blind-spot chart draws 108,695 unread HTTP bytes where the data says 108,694 - a "
              "bar whose label no capture supports",
          mutation=("replace", "docs/index.html", "<title>HTTP: 108,694 bytes</title>",
-                   "<title>HTTP: 108,695 bytes</title>")),
+                   "<title>HTTP: 108,695 bytes</title>"),
+         absent=results_json_numbers),
     dict(guard="check_mech_chart",
-         why="a finding chart draws a medium-severity count for a capture that recorded one low",
+         why="a finding chart draws 7 medium-severity findings for a capture that recorded one low - 7 "
+             "rather than 2 because bench/results.json carries a 2 somewhere, and a case that mutates "
+             "to a value the source holds proves nothing however red it looks",
          mutation=("replace", "docs/index.html", "<title>2026-08-10: 1 medium</title>",
-                   "<title>2026-08-10: 2 medium</title>")),
+                   "<title>2026-08-10: 7 medium</title>"),
+         absent=results_json_numbers),
     dict(guard="check_limits_backed",
          why="the limits table names a test that no longer exists - the row claiming a limit is "
              "checked now points at nothing",
