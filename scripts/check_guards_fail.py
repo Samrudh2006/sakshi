@@ -158,6 +158,20 @@ def readme_row_compared(repo: str) -> set:
 
 
 CASES = [
+    dict(guard="check_records_carry_content",
+         why="the RDP parser emits a record whose only fields are framing - packet and stream - "
+             "which is the shape the guard exists for: a frame walked past and dressed as a record",
+         mutation=("replace", "sakshi/analyzer.py",
+                   "                    self.rdp.append({",
+                   "                    self.rdp.append({\"packet\": 1, \"stream\": 0})\n"
+                   "                    self.rdp.append({")),
+    dict(guard="check_protocol_accounting",
+         why="one byte is attributed to a protocol bucket that the unread and encrypted classes do "
+             "not carry, so the per-protocol totals stop reconciling with the classes - the drift "
+             "that makes every number drawn from them wrong",
+         mutation=("replace", "sakshi/ledger.py",
+                   "        bucket[cls] = bucket.get(cls, 0) + n",
+                   "        bucket[cls] = bucket.get(cls, 0) + n + 1")),
     dict(guard="check_console_figures",
          why="the console block on the page prints 156 packets where the recorded run printed 155 - "
              "the figure a reader is most likely to quote, and the one the hand-picked token list in "
