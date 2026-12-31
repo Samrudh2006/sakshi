@@ -214,7 +214,6 @@ b,strong{font-weight:600}
   /* The safety net still forces every section to its final state, so a stalled observer can
      never leave content hidden - but it no longer sets transition:none !important, which
      computed every declared delay to zero and made the stagger invisible. */
-  html.mo-done .mo,html.mo-done .mo-w{opacity:1 !important;transform:none !important}
 
   .mo-w{display:inline-block;opacity:0;transform:translateY(6px);transition:opacity .28s ease-out,transform .28s ease-out}
   .mo-w.in{opacity:1;transform:none}
@@ -957,7 +956,7 @@ nav .src{position:static;top:auto;right:auto;width:auto;border-top:0;margin:0;
   <p>sakshi 0.1.0 &middot; MIT &middot; Python 3.8+ &middot; standard library only</p>
   <p><a href="https://github.com/Samrudh2006/sakshi">github.com/Samrudh2006/sakshi</a> &middot; corpus credit: malware-traffic-analysis.net and Netresec</p>
   <p><a href="privacy.html">Privacy</a> &middot; <a href="terms.html">Terms</a> &middot; <a href="sitemap.xml">Sitemap</a></p>
-  <p class="build"><!--build:start-->page build <a href="https://github.com/Samrudh2006/sakshi/commit/e4a5fe8fa5a9ea38117f2a35a7184b1580eb826b">main@e4a5fe8</a> &middot; content <span class="mono">5032487c039d</span><!--build:end--></p>
+  <p class="build"><!--build:start-->page build <a href="https://github.com/Samrudh2006/sakshi/commit/e7ad461a86bfd36681b0ba7d1297310bef4a5bec">main@e7ad461</a> &middot; content <span class="mono">1e525d634651</span><!--build:end--></p>
 </div></footer>
 <script>
 (function(){
@@ -997,12 +996,17 @@ nav .src{position:static;top:auto;right:auto;width:auto;border-top:0;margin:0;
       for (var j = 0; j < ws.length; j++) ws[j].classList.add('in');
     });
   }
-  /* the safety net: a capture, a print or a stalled frame must never show an
-     unrevealed section. After 600 ms everything is visible whether or not the
-     observer ever fired, and again on load. */
-  function finish(){ document.documentElement.classList.add('mo-done'); }
-  setTimeout(finish, 600);
-  window.addEventListener('load', function(){ setTimeout(finish, 600); });
+  /* The safety net: a capture, a print or a stalled frame must never show a half-faded
+     block, so what is on screen when the timer fires is revealed. What is below the fold is
+     left to the observer, so its stagger still plays when a reader reaches it. The delay is
+     declared here and used here. */
+  var NET_DELAY = 1200;
+  function onScreen(el){ var b = el.getBoundingClientRect(); return b.bottom > 0 && b.top < (window.innerHeight || document.documentElement.clientHeight); }
+  function finishVisible(){
+    var els = document.querySelectorAll('.mo, .mo-w');
+    for (var i = 0; i < els.length; i++) if (onScreen(els[i])) els[i].classList.add('in');
+  }
+  setTimeout(finishVisible, NET_DELAY);
   var secs = document.querySelectorAll('section');
   var io = new IntersectionObserver(function(entries){
     entries.forEach(function(e){

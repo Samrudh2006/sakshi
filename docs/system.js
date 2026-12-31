@@ -1,8 +1,9 @@
 /* system.js - shared motion for the twelve pages. No library.
    The served HTML is the source of truth: every figure is in the DOM at its real
    value, and every section is visible, before this file does anything.
-   Hiding is opt-in: this script arms the page, and a 1.2 s safety timer reveals
-   everything whether or not an observer ever fires. */
+   Hiding is opt-in: this script arms the page, and a safety timer reveals what is on
+   screen when it fires, so a stalled frame never shows a half-faded block. What is below
+   the fold is left to the observers, so its stagger still plays when a reader reaches it. */
 (function () {
   document.documentElement.classList.add('js');
   var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -18,15 +19,6 @@
   var rules = [];        /* rules that draw themselves */
 
   function reveal(el) { if (el) el.classList.add('in'); }
-  function finishAll() {
-    /* once the net fires, nothing below is mid-transition: a capture or a
-       stalled frame shows the finished page, never a half-faded block. */
-    root.classList.add('mo-done');
-    for (var i = 0; i < armed.length; i++) reveal(armed[i]);
-    for (var b = 0; b < bars.length; b++) { bars[b].el.style.transition = 'none'; bars[b].el.style.width = bars[b].width; }
-    for (var t = 0; t < terminals.length; t++) terminals[t].el.textContent = terminals[t].full;
-    for (var g = 0; g < rules.length; g++) rules[g].classList.add('in');
-  }
   function watch(el, fn) {
     var io = new IntersectionObserver(function (es) {
       es.forEach(function (e) {
@@ -186,9 +178,28 @@
   }
 
 
-  /* the safety net: whatever has not been revealed, is */
-  setTimeout(finishAll, 450);
-  window.addEventListener('load', function () { setTimeout(finishAll, 450); });
+  /* The safety net: what is on screen when it fires is revealed, so a capture or a stalled
+     frame never shows a half-faded block. What is below the fold is left to the observers,
+     so its stagger still plays when a reader reaches it. The delay is declared here and used
+     here, and no other line in this file names it. */
+  var NET_DELAY = 1200;
+  function onScreen(el) {
+    var box = el.getBoundingClientRect();
+    return box.bottom > 0 && box.top < (window.innerHeight || root.clientHeight);
+  }
+  function finishVisible() {
+    for (var i = 0; i < armed.length; i++) if (onScreen(armed[i])) reveal(armed[i]);
+    for (var b = 0; b < bars.length; b++) {
+      if (!onScreen(bars[b].el)) continue;
+      bars[b].el.style.transition = 'none';
+      bars[b].el.style.width = bars[b].width;
+    }
+    for (var t = 0; t < terminals.length; t++) {
+      if (onScreen(terminals[t].el)) terminals[t].el.textContent = terminals[t].full;
+    }
+    for (var g = 0; g < rules.length; g++) if (onScreen(rules[g])) rules[g].classList.add('in');
+  }
+  setTimeout(finishVisible, NET_DELAY);
 })();
 
 /* ---------------------------------------------------------------------------
