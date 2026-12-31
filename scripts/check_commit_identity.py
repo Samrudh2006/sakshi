@@ -2,9 +2,10 @@
 
 The rule is his: author *and* committer are Venkata Satya Samrudh Dwivedula
 <samrudhdwivedula12@gmail.com>, with no agent, bot or tool name in either field.
-It was broken twice by accident - once by a clone with no identity configured,
-once by a co-author trailer - and both times it was caught by reading the commit
-back rather than by anything in the repository.
+It was broken twice by accident - once by a clone that carried no identity of its
+own and inherited the agent identity from the system configuration, once by a
+co-author trailer - and both times it was caught by reading the commit back rather
+than by anything in the repository.
 
 This is that reading, in three places: a test that runs on every `python -m
 unittest`, a CI step that runs on every push, and a pre-commit hook for a clone
@@ -44,6 +45,12 @@ EMAIL = "samrudhdwivedula12@gmail.com"
 #                because the next variant after a first name is somebody else.
 ALSO_HIS_NAMES = ("Samrudh2006", "Samrudh")
 
+# His own addresses besides the gmail: the GitHub handle address the web editor writes
+# onto commits made in the browser. Still him, so it is not a foreign identity, and the
+# name check below still applies to it. Measured 2026-12-31 on the fleet: a guard that
+# accepts only the gmail reports these as foreign, which is a false alarm on his work.
+ALSO_HIS_EMAILS = ("samrudh2006@users.noreply.github.com",)
+
 # GitHub's own web-flow identity, which is the committer on every pull-request
 # merge made in the browser. It is the forge recording a merge, not a person or
 # a tool taking credit for the work, and rewriting merge history to remove it
@@ -56,16 +63,66 @@ MERGE_COMMITTER = ("GitHub", "noreply@github.com")
 FORBIDDEN_NAME = re.compile(r"\b(instinct|agent|claude|copilot|openai|anthropic|bot|gpt|llm)\b", re.I)
 
 
+def is_his_email(email: str) -> bool:
+    """His gmail, or his GitHub handle address - the two forms his own commits use."""
+    e = (email or "").strip().lower()
+    return e == EMAIL or e in ALSO_HIS_EMAILS
+
+
+def identity_origin() -> Tuple[str, str, str]:
+    """Where the identity a commit here would use comes from: (file, name, email).
+
+    The file matters because the answer is never "nothing is configured". This environment
+    ships user.name and user.email in /etc/gitconfig, so a clone with no configuration of
+    its own inherits Instinct Agent <agent@instinct.com> and commits as the agent. A message
+    that said "no identity is configured" would describe a state that does not exist.
+    """
+    def read(key: str) -> Tuple[str, str]:
+        out = subprocess.run(["git", "-C", ROOT, "config", "--show-origin", "--get", key],
+                             capture_output=True, text=True)
+        if out.returncode != 0 or "\t" not in out.stdout:
+            return "", ""
+        origin, value = out.stdout.rstrip("\n").split("\t", 1)
+        return origin.replace("file:", "", 1), value
+
+    origin, email = read("user.email")
+    _, name = read("user.name")
+    return origin, name, email
+
+
+def is_repository_local(origin: str) -> bool:
+    """Whether an origin path is this clone's own .git/config rather than a shared file."""
+    if not origin:
+        return False
+    return os.path.abspath(os.path.join(ROOT, origin)) == os.path.join(ROOT, ".git", "config")
+
+
+def inheritance_note() -> str:
+    """The sentence that names where an unwanted identity actually came from, or "" if local.
+
+    A refusal that misdescribes the state is the same fault one layer up: "no identity is
+    configured in this clone" is false here, and false in the direction that makes a person
+    look in the wrong place.
+    """
+    origin, name, email = identity_origin()
+    if is_repository_local(origin):
+        return ""
+    source = origin or "no configuration file this clone can see"
+    return ("this clone has no repository-local user.name/user.email: the identity a commit here "
+            "would use comes from %s (%s <%s>), so a commit made here would be authored by the "
+            "agent" % (source, name or "unset", email or "unset"))
+
+
 def identity_problems(name: str, email: str, role: str, ref: str = "") -> List[str]:
     """Everything wrong with one identity, as sentences a person can act on."""
     problems = []
     where = (" (%s)" % ref) if ref else ""
     if role == "committer" and (name.strip(), email.strip().lower()) == MERGE_COMMITTER:
         return problems
-    if email.strip().lower() != EMAIL:
+    if not is_his_email(email):
         problems.append(
-            "%s email%s is %r, and every commit on this repository must be %s"
-            % (role, where, email, EMAIL)
+            "%s email%s is %r, and every commit on this repository must be %s or %s"
+            % (role, where, email, EMAIL, " or ".join(ALSO_HIS_EMAILS))
         )
     if FORBIDDEN_NAME.search(name or ""):
         problems.append(
@@ -137,9 +194,9 @@ def staged_identity() -> List[str]:
         out = subprocess.run(["git", "-C", ROOT, "var", var], capture_output=True, text=True)
         if out.returncode != 0:
             problems.append(
-                "%s identity: git cannot resolve one in this clone, so a commit here would "
-                "record whatever the environment falls back to. Set user.name and user.email "
-                "to %s <%s>." % (role, NAME, EMAIL))
+                "%s identity: git cannot resolve one for this clone from any configuration, so "
+                "a commit here would record whatever the environment falls back to. Set user.name "
+                "and user.email to %s <%s>." % (role, NAME, EMAIL))
             continue
         # "Name <email> 1700000000 +0000"
         text = out.stdout.strip()
@@ -167,6 +224,9 @@ def main(argv=None) -> int:
         return 3
     problems = staged_identity() if args.staged_identity else check_history(args.limit)
     if problems:
+        note = inheritance_note() if args.staged_identity else ""
+        if note:
+            print("FAIL: %s" % note, file=sys.stderr)
         for problem in problems:
             print("FAIL: %s" % problem, file=sys.stderr)
         if args.staged_identity:
