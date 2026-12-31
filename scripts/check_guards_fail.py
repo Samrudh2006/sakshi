@@ -82,6 +82,11 @@ CASES = [
              "figure the row exists to catch",
          mutation=("replace", "README.md", "177,737 packets / 175,978,815 bytes",
                    "177,738 packets / 175,978,815 bytes")),
+    dict(guard="check_readme_row_numbers", head=True,
+         why="a README row's own single digit changed, 8 captures to 7: the guard used to drop "
+             "every one-character number before comparing, so exactly this drift was invisible "
+             "and a two-digit change was the only one it could see",
+         mutation=("replace", "README.md", "**8 of 8 captures**", "**7 of 8 captures**")),
     dict(guard="check_malformed_claim",
          why="the limits section states 8 malformed inputs where the test exercises 7, so the "
              "page claims a case nobody ran",

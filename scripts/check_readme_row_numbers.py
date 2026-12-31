@@ -110,8 +110,12 @@ def numbers_of(node) -> set[str]:
         for value in node.values():
             out |= numbers_of(value)
     elif isinstance(node, list):
-        for value in node:
-            out |= numbers_of(value)
+        # A pointer at an array answers with its length and nothing else. Walking into the entries
+        # made every number in the array satisfy every number in the row, so "8 of 8 captures" read
+        # 8 -> 7 as fine because some capture carries a 7 somewhere: measured 2026-12-31, the
+        # single-digit change was accepted and 8 -> 77 was caught. A row that wants an entry's value
+        # points at that entry.
+        out.add(norm(str(len(node))))
     elif isinstance(node, bool) or node is None:
         pass
     elif isinstance(node, (int, float)):
@@ -257,7 +261,10 @@ def check(repo: str, ref: str = WORKTREE) -> tuple[list[str], int, int]:
         if column >= len(cells):
             continue
         label = cells[0].replace("*", "").strip()
-        body = [c for i, c in enumerate(cells) if i != column and i != 0]
+        # The first cell is included: a README row often states its figure there ("| **13** SARIF
+        # results, 10 rules |"), and a parser that skips it compares the detail cells and never the
+        # claim the row is about. The label is still cells[0]; it is read as text and as a claim.
+        body = [c for i, c in enumerate(cells) if i != column]
         # A one-digit number ("1 of 300", "0 false positives") appears in every file on the
         # page; it cannot be evidence that a row is stale or in the wrong column.
         if label.lower() in not_figures:
@@ -267,8 +274,12 @@ def check(repo: str, ref: str = WORKTREE) -> tuple[list[str], int, int]:
         # "per 1,000 events" is a scale, not a measurement: 1,000 appears in every row that
         # states a rate, so it says nothing about where a number belongs.
         body = [re.sub(r"per\s+1,?000", "per thousand", cell) for cell in body]
+        # Keep single digits: `len(norm(n)) > 1` dropped every one-character number before the
+        # comparison, so a row's own 9 could be changed to 8 and nothing noticed - the drift this
+        # guard exists for is exactly the shape that filter skipped. Only the two numbers that are
+        # prose rather than counts are dropped, by value and not by length.
         stated = {norm(n) for cell in body for n in NUMBER.findall(cell)
-                  if len(norm(n)) > 1}
+                  if norm(n) not in ("0", "1")}
         found = SOURCE.findall(cells[column])
         matches = []
         for name, path, pointer in found:
