@@ -39,6 +39,23 @@ def main():
         print(f"FAIL page content hash is {actual}, stamp says {claimed}: "
               f"run scripts/stamp_build.py")
         return 1
+    # Three answers, not two. A stamp naming a commit this clone has never fetched is unverifiable
+    # here, not wrong: a shallow clone reports the commit as absent for a page that may be perfectly
+    # correct. Measured 2026-12-31: a --depth 1 clone of this repository printed the ancestor FAIL
+    # for main@e4a5fe8, a real commit the shallow clone simply does not contain.
+    known = subprocess.run(["git", "cat-file", "-e", sha + "^{commit}"], cwd=ROOT,
+                           capture_output=True).returncode == 0
+    if not known:
+        shallow = subprocess.run(["git", "rev-parse", "--is-shallow-repository"], cwd=ROOT,
+                                 capture_output=True, text=True).stdout.strip() == "true"
+        if shallow:
+            print(f"CANNOT CHECK: this clone is shallow and does not contain the stamped commit "
+                  f"main@{sha}, so the stamp is unverifiable here. Run git fetch --unshallow, or "
+                  f"check it in a full clone.")
+            return 3
+        print(f"FAIL stamped commit main@{sha} is not in this repository: the page advertises a "
+              f"build that does not exist")
+        return 1
     ok = subprocess.run(["git", "merge-base", "--is-ancestor", sha, "HEAD"],
                         cwd=ROOT, capture_output=True)
     if ok.returncode != 0:
