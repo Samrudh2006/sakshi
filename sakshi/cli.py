@@ -133,6 +133,12 @@ def scan(args):
             print("  findings")
             for f in findings:
                 print("    %s  %-72s %s" % (SEV_LABEL.get(f.severity, "????"), f.title[:72], f.id))
+                # The same line the report carries, so the terminal and the console are not
+                # showing a reader less than the HTML does. An indicator the title already names
+                # is left out for the same reason it is left out there.
+                fresh = [i for i in getattr(f, "indicators", None) or [] if i not in f.title]
+                if fresh:
+                    print("        also seen in this traffic: %s" % ", ".join(fresh))
         else:
             print("  findings    none (read the coverage line: unread traffic is where blind spots hide)")
         print("")
