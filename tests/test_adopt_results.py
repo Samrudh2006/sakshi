@@ -20,7 +20,7 @@ SCRIPT = ROOT / "bench" / "adopt_results.py"
 class AdoptResultsTests(unittest.TestCase):
     def run_adopt(self, fresh):
         return subprocess.run([sys.executable, str(SCRIPT), "--fresh", str(fresh)],
-                              capture_output=True, text=True, cwd=str(ROOT))
+                              capture_output=True, encoding="utf-8", errors="replace", cwd=str(ROOT))
 
     def test_adopting_the_committed_file_changes_nothing(self):
         before = COMMITTED.read_bytes()

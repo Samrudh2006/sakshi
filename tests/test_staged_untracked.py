@@ -20,7 +20,7 @@ SCRIPT = os.path.join(ROOT, "scripts", "check_staged.py")
 
 
 def run(cwd, *args):
-    return subprocess.run(["git", "-C", cwd] + list(args), capture_output=True, text=True)
+    return subprocess.run(["git", "-C", cwd] + list(args), capture_output=True, encoding="utf-8", errors="replace")
 
 
 class UntrackedIsVisible(unittest.TestCase):
@@ -45,7 +45,7 @@ class UntrackedIsVisible(unittest.TestCase):
 
     def check(self):
         return subprocess.run([sys.executable, SCRIPT, "--root", self.repo, "--intends-all"],
-                              capture_output=True, text=True)
+                              capture_output=True, encoding="utf-8", errors="replace")
 
     def test_an_untracked_new_file_beside_a_staged_edit_fails(self):
         self.write("a.txt", "two\n")

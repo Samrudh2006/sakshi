@@ -83,13 +83,21 @@ def fetch(url: str, timeout: int = 20) -> str:
 
 def revisions(limit: int = HISTORY) -> list:
     out = subprocess.run(["git", "-C", ROOT, "log", "-n", str(limit), "--format=%h", "--",
-                          "docs/index.html"], capture_output=True, text=True)
+                          "docs/index.html"], capture_output=True, encoding="utf-8", errors="replace")
     return out.stdout.split() if out.returncode == 0 else []
 
 
 def at_revision(rev: str) -> str:
+    """The page at a revision, decoded as UTF-8 whatever the machine's locale is.
+
+    This used text=True, which decodes with the locale: on Windows that is cp1252, the page carries a
+    Telugu word in its header, and the decode raised inside subprocess's reader thread. The guard then
+    crashed with a TypeError three frames later and exited 1, which reads as "the served page is
+    wrong" when the truth was "I could not read the revision". Every subprocess that returns page text
+    in this repository now names its encoding; this one is where it cost a red Windows leg.
+    """
     out = subprocess.run(["git", "-C", ROOT, "show", "%s:docs/index.html" % rev],
-                         capture_output=True, text=True)
+                         capture_output=True, encoding="utf-8", errors="replace")
     return out.stdout if out.returncode == 0 else ""
 
 
@@ -123,9 +131,16 @@ def main(argv=None) -> int:
 
     served_text = text_of(served)
     head = subprocess.run(["git", "-C", ROOT, "rev-parse", "--short", "HEAD"],
-                          capture_output=True, text=True).stdout.strip()
+                          capture_output=True, encoding="utf-8", errors="replace").stdout.strip()
     for rev in revisions():
-        if text_of(at_revision(rev)) != served_text:
+        text = at_revision(rev)
+        if not text:
+            # A revision that cannot be read is not a revision that disagrees: say so rather than
+            # comparing against nothing, which raised here and exited 1 as though the page were wrong.
+            print("unverified: could not read docs/index.html at %s, so the served page could not be "
+                  "compared with it" % rev)
+            return 3
+        if text_of(text) != served_text:
             continue
         served_figures = figures(served_text)
         wanted = figures(text_of(committed))

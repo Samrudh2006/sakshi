@@ -27,7 +27,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 def unittest_count() -> int:
     out = subprocess.run([sys.executable, "-m", "unittest", "discover", "-s", "tests", "-q"],
-                         cwd=ROOT, capture_output=True, text=True)
+                         cwd=ROOT, capture_output=True, encoding="utf-8", errors="replace")
     match = re.search(r"Ran (\d+) test", out.stderr or out.stdout or "")
     if out.returncode != 0 or not match:
         raise SystemExit("the unittest suite did not run cleanly:\n%s"
@@ -43,7 +43,7 @@ def pytest_count() -> int:
                          "compared; install it (pip install pytest) or the suite's size is "
                          "unproven")
     out = subprocess.run([sys.executable, "-m", "pytest", "tests", "--collect-only", "-q"],
-                         cwd=ROOT, capture_output=True, text=True)
+                         cwd=ROOT, capture_output=True, encoding="utf-8", errors="replace")
     match = re.search(r"(\d+) tests? collected", out.stdout or "")
     if out.returncode not in (0, 5) or not match:
         raise SystemExit("pytest could not collect:\n%s" % (out.stdout + out.stderr)[-2000:])

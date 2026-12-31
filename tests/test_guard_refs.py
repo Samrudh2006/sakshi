@@ -18,14 +18,14 @@ SCRIPT = os.path.join(ROOT, "scripts", "check_readme_row_numbers.py")
 class OwnRepositoryRefTest(unittest.TestCase):
     def test_the_default_ref_is_the_commit_being_checked(self):
         result = subprocess.run([sys.executable, SCRIPT, "--help"], cwd=ROOT,
-                                capture_output=True, text=True, timeout=60)
+                                capture_output=True, encoding="utf-8", errors="replace", timeout=60)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("default HEAD", result.stdout,
                       "the guard must read the commit being checked, not origin/main")
 
     def test_it_runs_against_this_repository_with_no_problem(self):
         result = subprocess.run([sys.executable, SCRIPT, "--repo", "."], cwd=ROOT,
-                                capture_output=True, text=True, timeout=120)
+                                capture_output=True, encoding="utf-8", errors="replace", timeout=120)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn("0 problem(s)", result.stdout)
 

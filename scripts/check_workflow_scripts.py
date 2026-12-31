@@ -73,7 +73,7 @@ def main() -> int:
     failures = 0
     quoted = 0
     for step, body in bodies:
-        result = subprocess.run(["bash", "-n"], input=body, capture_output=True, text=True)
+        result = subprocess.run(["bash", "-n"], input=body, capture_output=True, encoding="utf-8", errors="replace")
         if result.returncode != 0:
             failures += 1
             print("FAIL the run: body of step %r does not parse, so the step can only fail at "

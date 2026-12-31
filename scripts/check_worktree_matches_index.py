@@ -73,7 +73,7 @@ def blob_contents(shas: list) -> dict:
 def index_entries() -> dict:
     """path -> blob sha, for every file the index tracks."""
     out = subprocess.run(["git", "-C", ROOT, "ls-files", "-s", "-z"],
-                         capture_output=True, text=True)
+                         capture_output=True, encoding="utf-8", errors="replace")
     if out.returncode != 0:
         raise SystemExit("git ls-files failed: %s" % out.stderr.strip())
     entries = {}
@@ -94,7 +94,7 @@ def dirty_paths() -> set:
     clean whose bytes differ from the blob, which is what the stat cache produces.
     """
     out = subprocess.run(["git", "-C", ROOT, "status", "--porcelain", "-z"],
-                         capture_output=True, text=True)
+                         capture_output=True, encoding="utf-8", errors="replace")
     dirty = set()
     for record in out.stdout.split("\0"):
         if len(record) > 3:

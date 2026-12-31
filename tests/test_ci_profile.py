@@ -25,7 +25,7 @@ def _plan(config_path=None):
     cmd = [sys.executable, SCRIPT, "--profile", "ci", "--list"]
     if config_path:
         cmd += ["--config", config_path]
-    return subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, timeout=120)
+    return subprocess.run(cmd, cwd=ROOT, capture_output=True, encoding="utf-8", errors="replace", timeout=120)
 
 
 def _config_with(exclusions):

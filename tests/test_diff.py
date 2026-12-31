@@ -16,7 +16,7 @@ INJECTION = os.path.join(FIXTURES, "http-injection.pcap")
 
 def run(*args):
     return subprocess.run([sys.executable, "-m", "sakshi"] + list(args),
-                          capture_output=True, text=True, cwd=ROOT)
+                          capture_output=True, encoding="utf-8", errors="replace", cwd=ROOT)
 
 
 class DiffTests(unittest.TestCase):

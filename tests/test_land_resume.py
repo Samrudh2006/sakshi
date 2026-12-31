@@ -235,7 +235,7 @@ class PushAfterCommitTests(unittest.TestCase):
 
     def _git(self, *args):
         return subprocess.run(["git"] + list(args), cwd=self.work, capture_output=True,
-                              text=True, check=True).stdout
+                              encoding="utf-8", errors="replace", check=True).stdout
 
     def _land(self, *extra):
         argv = ["land.py", "--message", "a change"] + list(extra)
@@ -244,7 +244,7 @@ class PushAfterCommitTests(unittest.TestCase):
 
     def _origin_head(self):
         return subprocess.run(["git", "rev-parse", "main"], cwd=self.origin,
-                              capture_output=True, text=True).stdout.strip()
+                              capture_output=True, encoding="utf-8", errors="replace").stdout.strip()
 
     def _change(self):
         with open(os.path.join(self.work, "file.txt"), "a", encoding="utf-8") as fh:

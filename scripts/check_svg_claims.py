@@ -47,7 +47,7 @@ def svg_text(path: str) -> str:
 
 
 def git(repo: str, *args: str) -> str:
-    result = subprocess.run(["git", "-C", repo] + list(args), capture_output=True, text=True)
+    result = subprocess.run(["git", "-C", repo] + list(args), capture_output=True, encoding="utf-8", errors="replace")
     if result.returncode != 0:
         raise SystemExit("git %s failed in %s: %s" % (" ".join(args), repo, result.stderr.strip()))
     return result.stdout

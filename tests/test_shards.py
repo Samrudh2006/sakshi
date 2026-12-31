@@ -71,7 +71,7 @@ class ShardRefusalTests(unittest.TestCase):
 
     def test_a_bad_index_exits_one_before_any_guard_runs(self):
         result = subprocess.run([sys.executable, os.path.join(ROOT, "scripts", "check_all.py"),
-                                 "--shard", "5/4"], cwd=ROOT, capture_output=True, text=True)
+                                 "--shard", "5/4"], cwd=ROOT, capture_output=True, encoding="utf-8", errors="replace")
         self.assertEqual(result.returncode, 1)
         self.assertIn("check_all: --shard 5/4 is not a shard of a run: index must be 1..4",
                       result.stdout + result.stderr)

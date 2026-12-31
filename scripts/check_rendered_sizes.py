@@ -109,7 +109,7 @@ def render(width):
     result = subprocess.run(
         [CHROME, "--headless=new", "--disable-gpu", "--no-sandbox", "--disable-dev-shm-usage",
          "--window-size=%d,%d" % (width, 12000), "--virtual-time-budget=6000", "--dump-dom",
-         tmp.as_uri()], capture_output=True, text=True, timeout=120)
+         tmp.as_uri()], capture_output=True, encoding="utf-8", errors="replace", timeout=120)
     match = re.search(r'data-sizes="(.*?)"', result.stdout, re.S)
     if not match:
         raise SystemExit("FAIL the browser returned no measurements at %dpx" % width)
@@ -122,9 +122,9 @@ def main(argv=None):
     if "--record" in argv:
         measured = {str(width): render(width) for width in WIDTHS}
         head = subprocess.run(["git", "-C", str(ROOT), "rev-parse", "HEAD"],
-                              capture_output=True, text=True).stdout.strip()
+                              capture_output=True, encoding="utf-8", errors="replace").stdout.strip()
         record = {"measured_at": subprocess.run(["date", "-u", "+%Y-%m-%dT%H:%M:%SZ"],
-                                                capture_output=True, text=True).stdout.strip(),
+                                                capture_output=True, encoding="utf-8", errors="replace").stdout.strip(),
                   "head": head, "stylesheet": stylesheet_sha(),
                   "widths": measured, "floor": {str(k): v for k, v in FLOOR.items()}}
         RECORD.parent.mkdir(parents=True, exist_ok=True)

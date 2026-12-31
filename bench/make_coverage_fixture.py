@@ -40,7 +40,7 @@ def main() -> int:
         raise SystemExit(f"{CAPTURE} does not match its pinned sha256")
 
     out = subprocess.run([sys.executable, "-m", "sakshi", "coverage", CAPTURE],
-                         cwd=args.dest, capture_output=True, text=True,
+                         cwd=args.dest, capture_output=True, encoding="utf-8", errors="replace",
                          env=dict(os.environ, PYTHONPATH=ROOT))
     if out.returncode != 0:
         raise SystemExit(f"coverage failed: {out.stderr.strip()[-400:]}")

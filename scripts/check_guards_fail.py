@@ -457,12 +457,12 @@ def guard_path(name: str) -> str:
 
 def head_sha() -> str:
     return subprocess.run(["git", "-C", ROOT, "rev-parse", "HEAD"], capture_output=True,
-                          text=True).stdout.strip()
+                          encoding="utf-8", errors="replace").stdout.strip()
 
 
 def dirty() -> bool:
     return bool(subprocess.run(["git", "-C", ROOT, "status", "--porcelain"],
-                               capture_output=True, text=True).stdout.strip())
+                               capture_output=True, encoding="utf-8", errors="replace").stdout.strip())
 
 
 def sandbox() -> str:
@@ -478,7 +478,7 @@ def sandbox() -> str:
     # it by HEAD would either check stale bytes or rebuild on every run. The porcelain listing is
     # what distinguishes them, so it is part of the key.
     status = subprocess.run(["git", "-C", ROOT, "status", "--porcelain"],
-                            capture_output=True, text=True).stdout
+                            capture_output=True, encoding="utf-8", errors="replace").stdout
     key = (head_sha() or "nohead") + "-" + hashlib.sha256(status.encode()).hexdigest()[:12]
     into = os.path.join(tempfile.gettempdir(), "sakshi-guards-fail", key)
     marker = os.path.join(into, ".sandbox-sha")
@@ -497,7 +497,7 @@ def sandbox() -> str:
                      "commit", "--quiet", "-m", "base copy of " + key]):
         subprocess.run(["git", "-C", into] + command, check=True, capture_output=True)
     base = subprocess.run(["git", "-C", into, "rev-parse", "HEAD"], capture_output=True,
-                          text=True).stdout.strip()
+                          encoding="utf-8", errors="replace").stdout.strip()
     atomic_io.write_text(marker, key + "\n")
     atomic_io.write_text(into.rstrip("/") + ".key", key + "\n")
     atomic_io.write_text(into.rstrip("/") + ".base", base + "\n")
@@ -577,7 +577,7 @@ def run_guard(repo: str, name: str, timeout: int = 300) -> subprocess.CompletedP
     if not inside:
         raise SystemExit("no such guard: %s" % name)
     return subprocess.run([sys.executable, inside] + guard_args(name), cwd=repo,
-                          capture_output=True, text=True, timeout=timeout)
+                          capture_output=True, encoding="utf-8", errors="replace", timeout=timeout)
 
 
 def first_fail(result: subprocess.CompletedProcess) -> str:

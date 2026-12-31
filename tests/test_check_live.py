@@ -73,7 +73,7 @@ class Served(unittest.TestCase):
 
     def run_guard(self, url):
         return subprocess.run([sys.executable, GUARD, "--url", url, "--wait", "0"],
-                              capture_output=True, text=True)
+                              capture_output=True, encoding="utf-8", errors="replace")
 
     def test_the_served_page_that_matches_this_checkout_passes(self):
         url = self.serve(disk_page())
@@ -89,6 +89,26 @@ class Served(unittest.TestCase):
         result = self.run_guard(url)
         self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
         self.assertIn("stale", result.stdout)
+
+    def test_the_guard_decides_under_a_locale_that_cannot_read_the_page(self):
+        """The page carries a Telugu word, and a locale-dependent decode fails on it.
+
+        This is the Windows red of 2026-12-31 reproduced on Linux: with an ASCII locale, text=True in
+        at_revision() raised inside subprocess's reader thread, the guard crashed with a TypeError and
+        exited 1 - which reads as "the served page is wrong" rather than "I could not read the
+        revision". Forcing the locale is what makes that reachable on this platform.
+        """
+        rev, text = older_page()
+        if not text:
+            self.skipTest("no earlier commit changes docs/index.html")
+        url = self.serve(text)
+        env = {k: v for k, v in os.environ.items() if k not in ("PYTHONUTF8", "PYTHONCOERCECLOCALE")}
+        env.update({"LC_ALL": "C", "LANG": "C", "PYTHONUTF8": "0", "PYTHONCOERCECLOCALE": "0"})
+        result = subprocess.run([sys.executable, GUARD, "--url", url, "--wait", "0"],
+                                capture_output=True, encoding="utf-8", errors="replace", env=env)
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("stale", result.stdout)
+        self.assertNotIn("Traceback", result.stderr)
 
     def test_a_page_that_matches_no_revision_cannot_decide(self):
         body = disk_page().replace("<title>", "<title>9 ", 1)

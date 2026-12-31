@@ -24,16 +24,20 @@
     "route": "ci"
   },
   "check_live.py :: unverified :: unverified: Pages is serving docs/index.html from %s, and no": {
-    "reason": "the served bytes are an older commit but every figure on the page is identical, so there is no figure to disagree about; the branch names the commit it read rather than passing silently",
-    "route": "post-deploy"
+    "reason": "a revision that cannot be read means the served page was not compared with it; the branch says so and refuses rather than reporting a match or a stale deploy it never saw",
+    "route": "tests/test_check_live.py"
   },
   "check_live.py :: unverified :: unverified: could not fetch %s (%s)": {
-    "reason": "the build has no network, so the served-page comparison cannot run here; a fetch that fails says the probe could not run instead of claiming the page matches, and the post-deploy route runs it where the network exists",
-    "route": "post-deploy"
+    "reason": "a revision that cannot be read means the served page was not compared with it; the branch says so and refuses rather than reporting a match or a stale deploy it never saw",
+    "route": "tests/test_check_live.py"
+  },
+  "check_live.py :: unverified :: unverified: could not read docs/index.html at %s, so the ser": {
+    "reason": "a revision that cannot be read means the served page was not compared with it; the branch says so and refuses rather than reporting a match or a stale deploy it never saw",
+    "route": "tests/test_check_live.py"
   },
   "check_live.py :: unverified :: unverified: the served page matches no committed revision of": {
-    "reason": "a deploy in flight: the served page matches no revision in the history window, which is not a defect in the checkout and not a verified match either - it says so and names the window",
-    "route": "post-deploy"
+    "reason": "a revision that cannot be read means the served page was not compared with it; the branch says so and refuses rather than reporting a match or a stale deploy it never saw",
+    "route": "tests/test_check_live.py"
   },
   "check_page_stamp.py :: cannot :: CANNOT CHECK: examined no page source at all - this is not a": {
     "reason": "a tree with no page sources cannot be answered about; the branch refuses rather than reporting a pass over nothing",

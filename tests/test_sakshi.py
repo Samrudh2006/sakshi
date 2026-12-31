@@ -198,7 +198,7 @@ class TestCli(unittest.TestCase):
         path = tempfile.mkdtemp()
         try:
             refused = _sp.run([sys.executable, "-m", "sakshi", "scan", path, "-o", os.devnull],
-                              capture_output=True, text=True, cwd=ROOT, timeout=30)
+                              capture_output=True, encoding="utf-8", errors="replace", cwd=ROOT, timeout=30)
         finally:
             os.rmdir(path)
         self.assertEqual(refused.returncode, 2, refused.stdout + refused.stderr)
@@ -216,7 +216,7 @@ class TestCli(unittest.TestCase):
             fh.write(_struct.pack("<IHHiIII", 0xA1B2C3D4, 2, 4, 0, 0, 65535, 1))
         os.truncate(path, _capture.MAX_CAPTURE_BYTES + (8 << 20))
         refused = _sp.run([sys.executable, "-m", "sakshi", "scan", path, "-o", os.devnull],
-                          capture_output=True, text=True, cwd=ROOT, timeout=60)
+                          capture_output=True, encoding="utf-8", errors="replace", cwd=ROOT, timeout=60)
         os.unlink(path)
         self.assertEqual(refused.returncode, 2)
         self.assertIn("GiB", refused.stderr)
@@ -257,7 +257,7 @@ class TestCli(unittest.TestCase):
         os.mkfifo(path)
         try:
             refused = _sp.run([sys.executable, "-m", "sakshi", "scan", path, "-o", os.devnull],
-                              capture_output=True, text=True, cwd=ROOT, timeout=30)
+                              capture_output=True, encoding="utf-8", errors="replace", cwd=ROOT, timeout=30)
         finally:
             os.unlink(path)
         self.assertEqual(refused.returncode, 2)
@@ -279,7 +279,7 @@ class TestCli(unittest.TestCase):
         os.mkfifo(path)
         try:
             proc = _sp.run([sys.executable, "-m", "sakshi", "scan", path, "-o", os.devnull],
-                           capture_output=True, text=True, cwd=ROOT, timeout=25)
+                           capture_output=True, encoding="utf-8", errors="replace", cwd=ROOT, timeout=25)
         finally:
             os.unlink(path)
         self.assertEqual(proc.returncode, 2, proc.stdout + proc.stderr)
@@ -296,7 +296,7 @@ class TestCli(unittest.TestCase):
             fh.write(_struct.pack("<IHHiIII", 0xA1B2C3D4, 2, 4, 0, 0, 65535, 1))
         os.truncate(path, _capture.MAX_CAPTURE_BYTES + (64 << 20))
         proc = _sp.run([sys.executable, "-m", "sakshi", "scan", path, "-o", os.devnull],
-                       capture_output=True, text=True, cwd=ROOT, timeout=60)
+                       capture_output=True, encoding="utf-8", errors="replace", cwd=ROOT, timeout=60)
         os.unlink(path)
         self.assertEqual(proc.returncode, 2, proc.stdout + proc.stderr)
         self.assertIn("reads at most 1.0 GiB", proc.stderr + proc.stdout)
@@ -310,7 +310,7 @@ class TestCli(unittest.TestCase):
         with open(path, "wb") as fh:
             fh.write(_struct.pack("<IHHiIII", 0xA1B2C3D4, 2, 4, 0, 0, 65535, 1))
         out = _sp.run([sys.executable, "-m", "sakshi", "scan", path, "-o", os.devnull],
-                      capture_output=True, text=True, cwd=ROOT).stdout
+                      capture_output=True, encoding="utf-8", errors="replace", cwd=ROOT).stdout
         self.assertIn("holds no packet records", out, out[-300:])
 
     def test_a_record_longer_than_the_snap_length_is_noted(self):
@@ -322,7 +322,7 @@ class TestCli(unittest.TestCase):
             fh.write(_struct.pack("<IHHiIII", 0xA1B2C3D4, 2, 4, 0, 0, 20, 1))
             fh.write(_struct.pack("<IIII", 1, 0, 100, 100) + b"\x00" * 100)
         out = _sp.run([sys.executable, "-m", "sakshi", "scan", path, "-o", os.devnull],
-                      capture_output=True, text=True, cwd=ROOT).stdout
+                      capture_output=True, encoding="utf-8", errors="replace", cwd=ROOT).stdout
         self.assertIn("snap length is 20", out, out[-300:])
 
     def test_a_well_formed_capture_carries_neither_note(self):
@@ -330,7 +330,7 @@ class TestCli(unittest.TestCase):
         import subprocess as _sp
         out = _sp.run([sys.executable, "-m", "sakshi", "scan",
                        os.path.join(FIXTURES, "modbus-write.pcap"), "-o", os.devnull],
-                      capture_output=True, text=True, cwd=ROOT).stdout
+                      capture_output=True, encoding="utf-8", errors="replace", cwd=ROOT).stdout
         self.assertNotIn("holds no packet records", out)
         self.assertNotIn("snap length is", out)
 
@@ -345,7 +345,7 @@ class TestCli(unittest.TestCase):
         with open(path, "wb") as fh:
             fh.write(data)
         out = _sp.run([sys.executable, "-m", "sakshi", "scan", path, "-o", os.devnull],
-                      capture_output=True, text=True, cwd=os.path.dirname(HERE)).stdout
+                      capture_output=True, encoding="utf-8", errors="replace", cwd=os.path.dirname(HERE)).stdout
         self.assertIn("truncated packet record", out, out[-400:])
         self.assertIn("could not be read as a record", out, out[-400:])
 
@@ -354,7 +354,7 @@ class TestCli(unittest.TestCase):
         import subprocess as _sp
         out = _sp.run([sys.executable, "-m", "sakshi", "scan",
                        os.path.join(FIXTURES, "modbus-write.pcap"), "-o", os.devnull],
-                      capture_output=True, text=True, cwd=os.path.dirname(HERE)).stdout
+                      capture_output=True, encoding="utf-8", errors="replace", cwd=os.path.dirname(HERE)).stdout
         self.assertNotIn("truncated packet record", out)
         self.assertIn("reconciled  yes", out)
 
@@ -368,7 +368,7 @@ class TestCli(unittest.TestCase):
         """
         import subprocess as _sp
         result = _sp.run([sys.executable, "-m", "sakshi", "scan", HERE, "-o", os.devnull],
-                         capture_output=True, text=True, cwd=os.path.dirname(HERE))
+                         capture_output=True, encoding="utf-8", errors="replace", cwd=os.path.dirname(HERE))
         said = result.stdout + result.stderr
         self.assertEqual(result.returncode, 2, said)
         self.assertIn("sakshi:", said)
@@ -402,7 +402,7 @@ class CarveTest(unittest.TestCase):
         js = os.path.join(folder, "report.json")
         result = subprocess.run([sys.executable, "-m", "sakshi", "scan", self.CAPTURE,
                                  "-o", os.path.join(folder, "r.html"), "--json", js],
-                                cwd=ROOT, capture_output=True, text=True, timeout=90)
+                                cwd=ROOT, capture_output=True, encoding="utf-8", errors="replace", timeout=90)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         with open(js, encoding="utf-8") as fh:
             payload = json.load(fh)
@@ -425,7 +425,7 @@ class CarveTest(unittest.TestCase):
         result = subprocess.run([sys.executable, "-m", "sakshi", "scan",
                                  os.path.join(FIXTURES, "smb2-session.pcap"),
                                  "-o", os.path.join(folder, "r.html"), "--json", js],
-                                cwd=ROOT, capture_output=True, text=True, timeout=120)
+                                cwd=ROOT, capture_output=True, encoding="utf-8", errors="replace", timeout=120)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         with open(js, encoding="utf-8") as fh:
             payload = json.load(fh)
@@ -463,7 +463,7 @@ class TimeLimitTest(unittest.TestCase):
         html = os.path.join(folder, "report.html")
         result = subprocess.run([sys.executable, "-m", "sakshi", "scan", self.CAPTURE,
                                  "-o", html] + list(extra),
-                                cwd=ROOT, capture_output=True, text=True, timeout=120)
+                                cwd=ROOT, capture_output=True, encoding="utf-8", errors="replace", timeout=120)
         return result, html
 
     def test_a_small_capture_honours_the_time_limit(self):
@@ -506,7 +506,7 @@ class RedactionTest(unittest.TestCase):
         js = os.path.join(folder, "report.json")
         result = subprocess.run([sys.executable, "-m", "sakshi", "scan", self.CAPTURE,
                                  "-o", html, "--json", js] + list(extra),
-                                cwd=ROOT, capture_output=True, text=True, timeout=90)
+                                cwd=ROOT, capture_output=True, encoding="utf-8", errors="replace", timeout=90)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         with open(html, encoding="utf-8") as fh:
             page = fh.read()
@@ -1246,7 +1246,7 @@ class ShapeTest(unittest.TestCase):
         js = os.path.join(folder, "r.json")
         result = subprocess.run([sys.executable, "-m", "sakshi", "scan", self.CAPTURE,
                                  "-o", os.path.join(folder, "r.html"), "--json", js],
-                                cwd=ROOT, capture_output=True, text=True, timeout=90)
+                                cwd=ROOT, capture_output=True, encoding="utf-8", errors="replace", timeout=90)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         with open(js, encoding="utf-8") as fh:
             payload = json.load(fh)

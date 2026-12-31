@@ -54,7 +54,7 @@ def scan(path: str, workdir: str) -> dict:
     proc = subprocess.run(
         [sys.executable, "-m", "sakshi", "scan", path, "-o", os.path.join(workdir, "r.html"),
          "--json", out, "-q"],
-        cwd=ROOT, capture_output=True, text=True)
+        cwd=ROOT, capture_output=True, encoding="utf-8", errors="replace")
     if proc.returncode != 0:
         raise SystemExit("scan failed on %s:\n%s" % (path, proc.stderr[-2000:]))
     return json.load(open(out, encoding="utf-8"))

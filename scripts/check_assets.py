@@ -51,7 +51,7 @@ def _tracked() -> set:
     the site. The tracked set is the set that ships, so it is the set this checks.
     """
     try:
-        out = subprocess.run(["git", "ls-files"], cwd=ROOT, capture_output=True, text=True)
+        out = subprocess.run(["git", "ls-files"], cwd=ROOT, capture_output=True, encoding="utf-8", errors="replace")
     except OSError:
         return set()
     if out.returncode != 0:

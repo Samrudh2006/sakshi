@@ -29,7 +29,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 def tracked() -> dict:
     """{path: blob hash at HEAD} for every tracked file."""
-    out = subprocess.run(["git", "-C", ROOT, "ls-tree", "-r", "HEAD"], capture_output=True, text=True)
+    out = subprocess.run(["git", "-C", ROOT, "ls-tree", "-r", "HEAD"], capture_output=True, encoding="utf-8", errors="replace")
     if out.returncode != 0:
         return {}
     found = {}
@@ -42,13 +42,13 @@ def tracked() -> dict:
 
 
 def worktree_hash(path: str) -> str:
-    out = subprocess.run(["git", "-C", ROOT, "hash-object", "--", path], capture_output=True, text=True)
+    out = subprocess.run(["git", "-C", ROOT, "hash-object", "--", path], capture_output=True, encoding="utf-8", errors="replace")
     return out.stdout.strip() if out.returncode == 0 else ""
 
 
 def untracked() -> list:
     out = subprocess.run(["git", "-C", ROOT, "ls-files", "--others", "--exclude-standard"],
-                         capture_output=True, text=True)
+                         capture_output=True, encoding="utf-8", errors="replace")
     return [p for p in out.stdout.splitlines() if p]
 
 
@@ -69,7 +69,7 @@ def main(argv=None) -> int:
 
     command = [sys.executable, "-m", "unittest"]
     command += ["tests.test_sakshi"] if args.quick else ["discover", "-s", "tests"]
-    suite = subprocess.run(command, cwd=ROOT, capture_output=True, text=True)
+    suite = subprocess.run(command, cwd=ROOT, capture_output=True, encoding="utf-8", errors="replace")
     ran = "?"
     for line in (suite.stderr or "").splitlines():
         if line.startswith("Ran "):

@@ -27,7 +27,7 @@ def main() -> int:
         print("CANNOT CHECK: %s does not exist, so the self-test was not run"
               % os.path.relpath(runner, ROOT))
         return 3
-    result = subprocess.run([sys.executable, runner, "--self-test"], capture_output=True, text=True)
+    result = subprocess.run([sys.executable, runner, "--self-test"], capture_output=True, encoding="utf-8", errors="replace")
     summary = [line for line in (result.stdout + result.stderr).splitlines() if line.strip()]
     for line in summary:
         print(line)

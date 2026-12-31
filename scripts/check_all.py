@@ -48,7 +48,7 @@ def _python_files(pattern: str) -> list:
 
 def _run(path: str, *extra: str) -> subprocess.CompletedProcess:
     return subprocess.run([sys.executable, path] + list(extra), cwd=ROOT,
-                          capture_output=True, text=True)
+                          capture_output=True, encoding="utf-8", errors="replace")
 
 
 def _supports(path: str, flag: str) -> bool:
@@ -148,7 +148,7 @@ def _guard_name(path: str) -> str:
 def _tree_state() -> str:
     try:
         return subprocess.run(["git", "status", "--porcelain"], cwd=ROOT,
-                              capture_output=True, text=True).stdout
+                              capture_output=True, encoding="utf-8", errors="replace").stdout
     except OSError:
         return ""
 
@@ -278,7 +278,7 @@ def run_all(verbose: bool = True, shard=None, profile=None) -> int:
     if shard is not None and shard[0] != shard[1]:
         print("the test suite runs in shard %d of %d only, not in this one" % (shard[1], shard[1]))
     tests = subprocess.run([sys.executable, "-m", "unittest", "discover", "-s", "tests", "-q"],
-                           cwd=ROOT, capture_output=True, text=True) if (
+                           cwd=ROOT, capture_output=True, encoding="utf-8", errors="replace") if (
         shard is None or shard[0] == shard[1]) else None
     if tests is not None and tests.returncode != 0:
         failures += 1

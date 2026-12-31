@@ -78,7 +78,7 @@ class OneFlagCannotSwitchOffAnother(unittest.TestCase):
                                  "scripts", "check_commit_identity.py"),
                     os.path.join(tmp, "scripts", "check_commit_identity.py"))
         def git(*args):
-            return subprocess.run(["git", "-C", tmp] + list(args), capture_output=True, text=True)
+            return subprocess.run(["git", "-C", tmp] + list(args), capture_output=True, encoding="utf-8", errors="replace")
         git("init", "-q")
         git("config", "user.name", guard.NAME)
         git("config", "user.email", guard.EMAIL)
@@ -90,7 +90,7 @@ class OneFlagCannotSwitchOffAnother(unittest.TestCase):
     def run_guard(self, tmp, *flags):
         import subprocess
         return subprocess.run([sys.executable, os.path.join(tmp, "scripts", "check_commit_identity.py")]
-                              + list(flags), capture_output=True, text=True)
+                              + list(flags), capture_output=True, encoding="utf-8", errors="replace")
 
     def test_the_trailer_is_found_when_both_flags_are_passed(self):
         import tempfile

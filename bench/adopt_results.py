@@ -36,7 +36,7 @@ GUARDS = [
 
 def run(path, extra):
     return subprocess.run([sys.executable, os.path.join(ROOT, path)] + extra,
-                          cwd=ROOT, capture_output=True, text=True)
+                          cwd=ROOT, capture_output=True, encoding="utf-8", errors="replace")
 
 
 def main():

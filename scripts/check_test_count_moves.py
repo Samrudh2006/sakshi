@@ -31,7 +31,7 @@ TEST_DEF = re.compile(r"^\s*def (test_\w+)", re.M)
 def files_at(ref: str) -> dict:
     """{path: source} for every tests/*.py at a revision."""
     listing = subprocess.run(["git", "-C", ROOT, "ls-tree", "-r", "--name-only", ref, "tests/"],
-                             capture_output=True, text=True)
+                             capture_output=True, encoding="utf-8", errors="replace")
     if listing.returncode != 0:
         return {}
     found = {}
@@ -39,7 +39,7 @@ def files_at(ref: str) -> dict:
         if not path.endswith(".py"):
             continue
         shown = subprocess.run(["git", "-C", ROOT, "show", "%s:%s" % (ref, path)],
-                               capture_output=True, text=True)
+                               capture_output=True, encoding="utf-8", errors="replace")
         if shown.returncode == 0:
             found[path] = shown.stdout
     return found

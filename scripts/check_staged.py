@@ -54,7 +54,7 @@ REPO = ROOT
 
 def git(*args: str) -> str:
     result = subprocess.run(["git", "-C", REPO, "-c", "core.quotePath=false"] + list(args),
-                            capture_output=True, text=True)
+                            capture_output=True, encoding="utf-8", errors="replace")
     if result.returncode != 0:
         raise SystemExit("git %s failed: %s" % (" ".join(args), result.stderr.strip()))
     return result.stdout.strip()
@@ -67,7 +67,7 @@ def blob(path: str) -> str:
 def at_head(path: str) -> str | None:
     result = subprocess.run(["git", "-C", REPO, "-c", "core.quotePath=false",
                              "rev-parse", "--verify", "--quiet", "HEAD:%s" % path],
-                            capture_output=True, text=True)
+                            capture_output=True, encoding="utf-8", errors="replace")
     return result.stdout.strip() if result.returncode == 0 else None
 
 
@@ -195,7 +195,7 @@ def main(argv: list[str] | None = None) -> int:
     # `git add` and `git status` reports the tree clean. Name the setting rather than only the
     # symptom, so a reader knows which edits are at risk.
     stat_check = subprocess.run(["git", "-C", REPO, "config", "--get", "core.checkStat"],
-                                capture_output=True, text=True).stdout.strip()
+                                capture_output=True, encoding="utf-8", errors="replace").stdout.strip()
     if stat_check.lower() == "false":
         print("note  core.checkStat=false in this repository: a same-size edit is invisible to "
               "git add and git status reports the tree clean. Blob hashes below are the evidence, "

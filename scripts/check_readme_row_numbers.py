@@ -46,7 +46,7 @@ SOURCE_HEADER = re.compile(r"read from|source", re.I)
 
 
 def git(repo: str, *args: str) -> str:
-    result = subprocess.run(["git", "-C", repo] + list(args), capture_output=True, text=True)
+    result = subprocess.run(["git", "-C", repo] + list(args), capture_output=True, encoding="utf-8", errors="replace")
     if result.returncode != 0:
         raise SystemExit("git %s failed in %s: %s" % (" ".join(args), repo, result.stderr.strip()))
     return result.stdout
@@ -188,7 +188,7 @@ def source_numbers(repo: str, name: str, path: str, pointer: str, cache: dict) -
     raw = None
     for candidate in candidates:
         result = subprocess.run(["git", "-C", target, "show", "%s:%s" % (ref, candidate)],
-                                capture_output=True, text=True)
+                                capture_output=True, encoding="utf-8", errors="replace")
         if result.returncode == 0:
             raw = result.stdout
             path = candidate

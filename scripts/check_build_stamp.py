@@ -47,7 +47,7 @@ def main():
                            capture_output=True).returncode == 0
     if not known:
         shallow = subprocess.run(["git", "rev-parse", "--is-shallow-repository"], cwd=ROOT,
-                                 capture_output=True, text=True).stdout.strip() == "true"
+                                 capture_output=True, encoding="utf-8", errors="replace").stdout.strip() == "true"
         if shallow:
             print(f"CANNOT CHECK: this clone is shallow and does not contain the stamped commit "
                   f"main@{sha}, so the stamp is unverifiable here. Run git fetch --unshallow, or "

@@ -59,7 +59,7 @@ def fresh_measurement() -> dict:
         proc = subprocess.run(
             [sys.executable, os.path.join(ROOT, "bench", "measure.py"),
              "--captures", tmp, "--label", "industrial", "--out", out],
-            cwd=ROOT, capture_output=True, text=True)
+            cwd=ROOT, capture_output=True, encoding="utf-8", errors="replace")
         if proc.returncode != 0:
             raise RuntimeError("bench/measure.py failed:\n"
                                + (proc.stdout + proc.stderr).strip()[-1200:])

@@ -50,7 +50,7 @@ class SkipShapedBranchesDecide(unittest.TestCase):
     def test_the_guard_passes_on_this_tree(self):
         import subprocess
         result = subprocess.run([sys.executable, os.path.join(ROOT, "scripts", "check_silent_skips.py")],
-                                capture_output=True, text=True)
+                                capture_output=True, encoding="utf-8", errors="replace")
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn("0 still return 0", result.stdout)
 

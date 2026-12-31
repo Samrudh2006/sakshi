@@ -11,7 +11,7 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 result = subprocess.run([sys.executable, str(ROOT / "bench" / "render_protocol_table.py"), "--check"],
-                        capture_output=True, text=True)
+                        capture_output=True, encoding="utf-8", errors="replace")
 sys.stdout.write(result.stdout)
 sys.stderr.write(result.stderr)
 if result.returncode != 0 and "does not match" in result.stdout:

@@ -85,7 +85,7 @@ def identity_origin() -> Tuple[str, str, str]:
     """
     def read(key: str) -> Tuple[str, str]:
         out = subprocess.run(["git", "-C", ROOT, "config", "--show-origin", "--get", key],
-                             capture_output=True, text=True)
+                             capture_output=True, encoding="utf-8", errors="replace")
         if out.returncode != 0 or "\t" not in out.stdout:
             return "", ""
         origin, value = out.stdout.rstrip("\n").split("\t", 1)
@@ -152,7 +152,7 @@ def history(limit: int = 0) -> List[Tuple[str, str, str, str, str]]:
     if limit > 0:
         argv += ["-n", str(limit)]
     argv.append("--format=%h%x00%an%x00%ae%x00%cn%x00%ce")
-    out = subprocess.run(argv, capture_output=True, text=True)
+    out = subprocess.run(argv, capture_output=True, encoding="utf-8", errors="replace")
     if out.returncode != 0:
         return []
     commits = []
@@ -171,7 +171,7 @@ def shallow() -> bool:
     "every one of the 1 commits ... is" and exited 0, which is the quietest kind of wrong.
     """
     out = subprocess.run(["git", "-C", ROOT, "rev-parse", "--is-shallow-repository"],
-                         capture_output=True, text=True)
+                         capture_output=True, encoding="utf-8", errors="replace")
     return (out.stdout or "").strip() == "true"
 
 
@@ -188,7 +188,7 @@ def check_history(limit: int = 0) -> List[str]:
 
 def head_message_problems() -> List[str]:
     """A trailer on the commit being checked, which the identity fields cannot show."""
-    out = subprocess.run(["git", "-C", ROOT, "log", "-1", "--format=%B"], capture_output=True, text=True)
+    out = subprocess.run(["git", "-C", ROOT, "log", "-1", "--format=%B"], capture_output=True, encoding="utf-8", errors="replace")
     if out.returncode != 0:
         return []
     match = FORBIDDEN_TRAILER.search(out.stdout)
@@ -210,7 +210,7 @@ def range_trailers() -> List[str]:
     """
     for base in ("origin/main", "HEAD~1"):
         out = subprocess.run(["git", "-C", ROOT, "rev-list", "%s..HEAD" % base],
-                             capture_output=True, text=True)
+                             capture_output=True, encoding="utf-8", errors="replace")
         if out.returncode == 0:
             shas = out.stdout.split()
             break
@@ -219,10 +219,10 @@ def range_trailers() -> List[str]:
     found = []
     for sha in shas:
         body = subprocess.run(["git", "-C", ROOT, "log", "-1", "--format=%B", sha],
-                              capture_output=True, text=True).stdout
+                              capture_output=True, encoding="utf-8", errors="replace").stdout
         if FORBIDDEN_TRAILER.search(body):
             short = subprocess.run(["git", "-C", ROOT, "log", "-1", "--format=%h", sha],
-                                   capture_output=True, text=True).stdout.strip()
+                                   capture_output=True, encoding="utf-8", errors="replace").stdout.strip()
             found.append("%s carries a co-author trailer and is being pushed" % short)
     return found
 
@@ -231,13 +231,13 @@ def legacy_trailers() -> int:
     """How many commits in this history carry a co-author trailer. Reported, not failed, until a
     rewrite is authorised: a guard that goes red on history nobody can change today is a guard people
     learn to route around."""
-    out = subprocess.run(["git", "-C", ROOT, "log", "--format=%H"], capture_output=True, text=True)
+    out = subprocess.run(["git", "-C", ROOT, "log", "--format=%H"], capture_output=True, encoding="utf-8", errors="replace")
     if out.returncode != 0:
         return 0
     count = 0
     for sha in out.stdout.split():
         body = subprocess.run(["git", "-C", ROOT, "log", "-1", "--format=%B", sha],
-                              capture_output=True, text=True).stdout
+                              capture_output=True, encoding="utf-8", errors="replace").stdout
         if FORBIDDEN_TRAILER.search(body):
             count += 1
     return count
@@ -248,7 +248,7 @@ def foreign_tags() -> List[str]:
     points at can be clean: measured here on 2026-12-31, v0.1.0 was created by
     Instinct Agent <agent@instinct.com> while the commit under it was his."""
     out = subprocess.run(["git", "-C", ROOT, "for-each-ref", "--format=%(refname:short)|%(taggername)|%(taggeremail)",
-                          "refs/tags"], capture_output=True, text=True)
+                          "refs/tags"], capture_output=True, encoding="utf-8", errors="replace")
     if out.returncode != 0:
         return []
     found = []
@@ -272,7 +272,7 @@ def staged_identity() -> List[str]:
     """
     problems = []
     for role, var in (("author", "GIT_AUTHOR_IDENT"), ("committer", "GIT_COMMITTER_IDENT")):
-        out = subprocess.run(["git", "-C", ROOT, "var", var], capture_output=True, text=True)
+        out = subprocess.run(["git", "-C", ROOT, "var", var], capture_output=True, encoding="utf-8", errors="replace")
         if out.returncode != 0:
             problems.append(
                 "%s identity: git cannot resolve one for this clone from any configuration, so "

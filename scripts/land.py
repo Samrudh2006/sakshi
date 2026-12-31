@@ -69,9 +69,9 @@ def tree_key():
     one status plus a hash of the files that changed.
     """
     head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True,
-                          text=True, check=False).stdout.strip()
+                          encoding="utf-8", errors="replace", check=False).stdout.strip()
     status = subprocess.run(["git", "status", "--porcelain=v1", "-z"], cwd=ROOT,
-                            capture_output=True, text=True, check=False).stdout
+                            capture_output=True, encoding="utf-8", errors="replace", check=False).stdout
     digest = hashlib.sha256()
     digest.update(head.encode())
     digest.update(status.encode())
@@ -279,7 +279,7 @@ MAX_SHARDS = 8
 def shard_count(path):
     """How many shards this guard's cases should be split into, asked of the guard itself."""
     result = subprocess.run([sys.executable, path, "--count"], cwd=ROOT, capture_output=True,
-                            text=True)
+                            encoding="utf-8", errors="replace")
     try:
         cases = int((result.stdout or "").strip().splitlines()[-1])
     except (ValueError, IndexError):
@@ -299,7 +299,7 @@ def gates_for(path):
 
 def run(path, extra=()):
     result = subprocess.run([sys.executable, path] + list(extra), cwd=ROOT,
-                            capture_output=True, text=True)
+                            capture_output=True, encoding="utf-8", errors="replace")
     return result.returncode, (result.stdout or "") + (result.stderr or "")
 
 
@@ -331,7 +331,7 @@ def required_identity():
 
 def git(*args, check=True, identity=False):
     env = dict(os.environ, **IDENTITY_ENV) if identity else None
-    return subprocess.run(["git"] + list(args), cwd=ROOT, capture_output=True, text=True,
+    return subprocess.run(["git"] + list(args), cwd=ROOT, capture_output=True, encoding="utf-8", errors="replace",
                           check=check, env=env)
 
 
@@ -356,7 +356,7 @@ def write_access():
     push has spent the time to produce a commit it cannot deliver.
     """
     result = subprocess.run(["git", "push", "--dry-run", "origin", "main"], cwd=ROOT,
-                            env=push_env(), capture_output=True, text=True)
+                            env=push_env(), capture_output=True, encoding="utf-8", errors="replace")
     return result.returncode == 0, (result.stderr or result.stdout).strip()
 
 
@@ -411,7 +411,7 @@ def main():
         print("resuming the push for %s: its gates passed in an earlier run" % head_sha[:7])
         env = dict(os.environ, GIT_ASKPASS="/tmp/ask.sh")
         pushed = subprocess.run(["git", "push", "origin", "main"], cwd=ROOT, env=env,
-                                capture_output=True, text=True)
+                                capture_output=True, encoding="utf-8", errors="replace")
         if pushed.returncode != 0:
             print("push failed: " + (pushed.stderr or pushed.stdout))
             return 1
@@ -434,7 +434,7 @@ def main():
             print("pushing %s commit(s) that are committed and unpushed" % ahead)
             env = dict(os.environ, GIT_ASKPASS="/tmp/ask.sh")
             pushed = subprocess.run(["git", "push", "origin", "main"], cwd=ROOT, env=env,
-                                    capture_output=True, text=True)
+                                    capture_output=True, encoding="utf-8", errors="replace")
             if pushed.returncode != 0:
                 print("push failed: " + (pushed.stderr or pushed.stdout))
                 return 1
@@ -584,7 +584,7 @@ def main():
     if args.push:
         env = dict(os.environ, GIT_ASKPASS="/tmp/ask.sh")
         pushed = subprocess.run(["git", "push", "origin", "main"], cwd=ROOT, env=env,
-                                capture_output=True, text=True)
+                                capture_output=True, encoding="utf-8", errors="replace")
         if pushed.returncode != 0:
             print("push failed: " + (pushed.stderr or pushed.stdout))
             print("the commit is made and the gates passed; run this command again to push it "
