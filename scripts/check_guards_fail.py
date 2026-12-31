@@ -132,6 +132,16 @@ CASES = [
          why="a CRLF appended to the README: the checkout is then not byte-exact on every platform, "
              "and every content comparison in the repository becomes a platform-dependent one",
          mutation=("append", "README.md", "\r\n")),
+    dict(guard="check_page_stamp",
+         why="a reveal gated with 'if (true || onScreen(el))', which keeps the token the first version "
+             "of the guard looked for and removes the gate - the false pass that shape produced",
+         mutation=("replace", "docs/system.js", "if (onScreen(", "if (true || onScreen(")),
+    dict(guard="check_page_stamp",
+         why="a second safety timer with a literal delay beside the one scheduled from the constant, "
+             "which is how this page scheduled its net twice before the fix",
+         mutation=("replace", "docs/system.js", "  setTimeout(finishVisible, NET_DELAY);",
+                   "  setTimeout(finishVisible, NET_DELAY);\n"
+                   "  window.addEventListener('load', function () { setTimeout(finishVisible, 450); });")),
     dict(guard="check_malformed_claim",
          why="the limits section states 8 malformed inputs where the test exercises 7, so the "
              "page claims a case nobody ran",
