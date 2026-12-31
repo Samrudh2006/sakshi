@@ -35,6 +35,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -54,6 +55,24 @@ EMAIL = "samrudhdwivedula12@gmail.com"
 #   ("append", path, text)        add bytes to a file the guard compares or parses
 #   ("truncate", path, nbytes)    drop the tail, the shape a killed write leaves
 #   ("write", path, text)         a file that was not there: a new test, a new fixture
+def readme_row_compared(repo: str) -> set:
+    """What check_readme_row_numbers compares that row against, through the guard's own resolver.
+
+    bench/results.json -> captures answers with the array's length, which is the 8 the row states. A
+    second implementation of the resolver could disagree with the first, which is the same fault in a
+    new place, so the guard's module is imported and its own walk() and numbers_of() are called.
+    """
+    import importlib.util
+    spec = importlib.util.spec_from_file_location(
+        "check_readme_row_numbers_for_case",
+        os.path.join(repo, "scripts", "check_readme_row_numbers.py"))
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    with open(os.path.join(repo, "bench", "results.json"), encoding="utf-8") as handle:
+        document = json.load(handle)
+    return module.numbers_of(module.walk(document, "captures"))
+
+
 CASES = [
     dict(guard="check_silent_skips",
          why="a guard that prints a skip-shaped word and returns 0 without registering it: the "
@@ -86,7 +105,8 @@ CASES = [
          why="a README row's own single digit changed, 8 captures to 7: the guard used to drop "
              "every one-character number before comparing, so exactly this drift was invisible "
              "and a two-digit change was the only one it could see",
-         mutation=("replace", "README.md", "**8 of 8 captures**", "**7 of 8 captures**")),
+         mutation=("replace", "README.md", "**8 of 8 captures**", "**7 of 8 captures**"),
+         absent=readme_row_compared),
     dict(guard="check_checkout_bytes",
          why="a CRLF appended to the README: the checkout is then not byte-exact on every platform, "
              "and every content comparison in the repository becomes a platform-dependent one",
@@ -391,10 +411,39 @@ def commit(repo: str, why: str) -> None:
                    check=True, capture_output=True)
 
 
+def introduced_numbers(mutation) -> set:
+    """The numbers a replace-mutation introduces, so the case can be checked for decisiveness."""
+    if not isinstance(mutation, tuple) or mutation[0] != "replace" or len(mutation) < 4:
+        return set()
+    old, new = str(mutation[2]), str(mutation[3])
+    find = lambda text: set(re.findall(r"\d+(?:\.\d+)?", text))
+    return find(new) - find(old)
+
+
 def run_case(repo: str, case: dict, clean: dict) -> list:
     """One case: clean pass, planted fault, rejection. Returns the problems it found."""
     name = case["guard"]
     problems = []
+    # A case that mutates to a value the guard's own source carries proves nothing: the guard is
+    # right to accept it, and the case has been sitting in the suite looking like coverage. A case
+    # declares `absent`, a callable that returns the values the guard compares against - through the
+    # guard's own resolver, not a second implementation of it - and this fails when the mutation
+    # introduces one of them.
+    if "absent" in case:
+        introduced = introduced_numbers(case.get("mutation"))
+        try:
+            compared = {str(value) for value in case["absent"](repo)}
+        except Exception as exc:  # a resolver that cannot answer makes the case undecidable
+            problems.append("UNDECIDABLE %s: the case could not resolve what the guard compares "
+                            "against (%s), so it cannot show the mutated value is absent"
+                            % (name, exc))
+            return problems
+        clash = sorted(introduced & compared)
+        if clash:
+            problems.append("NOT DECISIVE %s: the case mutates to %s, which the guard's own source "
+                            "carries - the guard is right to accept it and this case proves nothing"
+                            % (name, ", ".join(clash)))
+            return problems
     reset(repo)
     if name not in clean:
         # The clean pass is the same run every time at one commit, and it is half the cost of a
@@ -625,6 +674,9 @@ def main(argv=None) -> int:
     covered = sorted(proved)
     uncovered = [name for name in known if name not in grouped and name not in EXEMPT]
     exempt = [name for name in known if name in EXEMPT]
+    declared = sum(1 for case in CASES if "absent" in case)
+    print("%d of %d case(s) declare the values their guard compares against; the rest are not shown "
+          "to mutate to an absent value" % (declared, len(CASES)))
     print("%d of %d guards are proved to reject a fault (floor %d); %d without a case, %d exempt"
           % (len(covered), len(known), floor(), len(uncovered), len(exempt)))
     problems += exemption_problems(EXEMPT)
