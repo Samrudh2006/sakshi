@@ -124,8 +124,17 @@ def clear_progress():
         pass
 
 
+LOCK_NOTE = ""
+
+
 def take_lock():
-    """One land at a time. A lock left by a killed run is not a reason to stop forever."""
+    """One land at a time. A lock left by a killed run is not a reason to stop forever.
+
+    Sets LOCK_NOTE to what was actually found when the lock is refused. "Another land is running"
+    is a claim about the world, and it is false when the lock holds an unreadable value: measured
+    2026-12-31, an empty lock and a lock holding "not-a-pid" were both refused with that sentence,
+    which sends a person looking for a process that does not exist.
+    """
     try:
         fd = os.open(LOCK, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
         os.write(fd, str(os.getpid()).encode())
@@ -163,12 +172,28 @@ def take_lock():
             age = time.time() - os.path.getmtime(LOCK)
         except OSError:
             return False
+        global LOCK_NOTE
         if not alive or age > LOCK_STALE_SECONDS:
             try:
                 os.remove(LOCK)
             except OSError:
+                LOCK_NOTE = ("the lock at %s could not be removed, so nothing was measured"
+                             % os.path.relpath(LOCK, ROOT))
                 return False
+            print("reclaimed the lock: %s held %s, and %s"
+                  % (os.path.relpath(LOCK, ROOT),
+                     ("process %d" % holder) if holder else "no readable process id",
+                     "that process is gone" if not alive else "it is older than %d seconds"
+                     % LOCK_STALE_SECONDS))
             return take_lock()
+        if holder:
+            LOCK_NOTE = ("process %d holds it (%d seconds old). If that is not a land you started, "
+                         "remove %s" % (holder, int(age), os.path.relpath(LOCK, ROOT)))
+        else:
+            LOCK_NOTE = ("it holds %r, which is not a process id, and it is %d seconds old. If no "
+                         "land is running, remove %s"
+                         % ((open(LOCK, encoding="utf-8").read().strip() if os.path.exists(LOCK) else ""),
+                            int(age), os.path.relpath(LOCK, ROOT)))
         return False
 
 
@@ -370,7 +395,7 @@ def main():
         return 1
 
     if not take_lock():
-        print("another land is running: %s exists. Nothing measured." % os.path.relpath(LOCK, ROOT))
+        print("locked: %s exists and %s. Nothing measured." % (os.path.relpath(LOCK, ROOT), LOCK_NOTE))
         return EXIT_LOCKED
     if args.push and not args.dry_run:
         ok, why = write_access()
