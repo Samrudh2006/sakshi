@@ -122,6 +122,13 @@ jobs:
         # rather than for the thing it checks.
         run: |
           python -m pip install pytest scapy
+      - name: the suite must leave the tree it runs in byte-identical
+        # A test that rewrites a tracked file and restores it in text mode leaves a CRLF checkout on
+        # Windows and nothing on Linux. Measured in another repository: the suite finished and the
+        # checkout-bytes guard failed 0.7 seconds later - the gate was the first thing to look.
+        # This hashes every tracked file before and after the suite and names what moved.
+        run: python scripts/suite_leaves_tree.py
+
       - name: every guard this repository has, except the ones a build cannot run
         # One command, enumerated from the repository rather than listed here: a guard added
         # tomorrow runs on the next push without anyone remembering this file. Before this

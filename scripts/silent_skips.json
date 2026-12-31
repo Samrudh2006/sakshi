@@ -30,5 +30,9 @@
   "check_rendered_sizes.py :: skipped :: SKIPPED rendered-size check: no Chrome or Chromium on this m": {
     "reason": "there is no browser on this machine to measure a drawing's rendered size; CI installs one and runs the same guard, and the skip names the missing dependency rather than reporting a size nobody measured",
     "route": "ci"
+  },
+  "suite_leaves_tree.py :: cannot :: CANNOT CHECK: this is not a git checkout with a HEAD, so not": {
+    "reason": "a tree with no git checkout cannot be compared before and after; the branch refuses rather than reporting that nothing moved",
+    "route": "ci"
   }
 }
