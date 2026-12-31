@@ -8,6 +8,12 @@ stagger below the fold had already finished before a reader scrolled to it. The 
 the code said it had one, and no reader ever saw one - the same shape as every other fault this
 fleet found today: a claim and an artefact that disagree, with nothing comparing them.
 
+A check for a token is not a check for a property. The first version of this guard asked whether the
+string "onScreen(" appeared in the file, and the mutation `if (true || onScreen(el))` keeps the string
+and removes the gate - the guard passed a reveal that was not gated at all. It now counts gated calls
+and rejects that shape by name. Anyone widening these checks should ask the same question of each:
+does this prove the property, or only that a word is present?
+
 Four checks, each with a planted fault behind it:
 
   one delay      the net's delay is a single constant, and its number appears exactly once;
