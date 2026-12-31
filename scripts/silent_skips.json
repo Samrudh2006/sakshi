@@ -1,0 +1,7 @@
+{
+  "check_live.py :: unverified :: unverified: Pages is serving docs/index.html from %s, and no": "the served bytes are an older commit but every figure on the page is identical, so there is no figure to disagree about; the branch names the commit it read rather than passing silently",
+  "check_live.py :: unverified :: unverified: could not fetch %s (%s)": "the build has no network, so the served-page comparison cannot run here; a fetch that fails says the probe could not run instead of claiming the page matches, and the post-deploy route runs it where the network exists",
+  "check_live.py :: unverified :: unverified: the served page matches no committed revision of": "a deploy in flight: the served page matches no revision in the history window, which is not a defect in the checkout and not a verified match either - it says so and names the window",
+  "check_readme_row_numbers.py :: skip :: skip  %s: %s": "a sibling repository that is absent or not a git checkout cannot be examined at all; the branch names the repository and the reason, so the sweep is not red for a directory this machine does not have",
+  "check_rendered_sizes.py :: skipped :: SKIPPED rendered-size check: no Chrome or Chromium on this m": "there is no browser on this machine to measure a drawing's rendered size; CI installs one and runs the same guard, and the skip names the missing dependency rather than reporting a size nobody measured"
+}

@@ -55,6 +55,12 @@ EMAIL = "samrudhdwivedula12@gmail.com"
 #   ("truncate", path, nbytes)    drop the tail, the shape a killed write leaves
 #   ("write", path, text)         a file that was not there: a new test, a new fixture
 CASES = [
+    dict(guard="check_silent_skips",
+         why="a guard that prints a skip-shaped word and returns 0 without registering it: the "
+             "exact branch shape a literal list of words misses, planted as 'skip' in a guard "
+             "whose pass message starts with 'speed'",
+         mutation=("replace", "scripts/check_speed_claims.py",
+                   'print(f"speed claims match', 'print(f"skip speed claims match')),
     dict(guard="check_page_complete",
          why="a page cut short: the last bytes of docs/index.html dropped, so the file no longer "
              "ends with </html> - the exact shape a run killed mid-write leaves",
