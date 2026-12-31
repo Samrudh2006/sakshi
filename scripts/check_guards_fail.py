@@ -579,6 +579,12 @@ def main(argv=None) -> int:
             parser.error("--shard i/n needs 1 <= i <= n")
         shard = (index - 1, count)
     if args.count:
+        # Two numbers, because they differ and one of them sets a floor: the ratchet counts guards
+        # with a case, land.py shards by cases. Setting the floor from the case count is how the
+        # floor went to 35 while 34 guards were proved, and the build went red on a commit that
+        # removed nothing - measured 2026-12-31. The last line stays the bare case count because
+        # land.py reads it.
+        print("%d guards with a case, %d cases" % (len({case["guard"] for case in CASES}), len(CASES)))
         print(len(CASES))
         return 0
     if args.list:
