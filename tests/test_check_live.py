@@ -24,12 +24,32 @@ GUARD = os.path.join(ROOT, "scripts", "check_live.py")
 
 
 def git(*args):
-    return subprocess.run(["git", "-C", ROOT] + list(args), capture_output=True, text=True)
+    """Run git in this checkout, and fail loudly with git's own words when it does not work.
+
+    This used to return the CompletedProcess whatever happened, so a failed call came back as an empty
+    string and the failure surfaced three frames later as an AttributeError on None - which names the
+    line, not the cause. On Windows that is what the two tests below did. The encoding is explicit
+    because a decode error on a runner with a different locale exits non-zero with empty stdout, and
+    that is indistinguishable from "git found nothing" unless the error is raised here.
+    """
+    result = subprocess.run(["git", "-C", ROOT] + list(args), capture_output=True,
+                            encoding="utf-8", errors="replace")
+    if result.returncode != 0:
+        raise AssertionError("git %s failed in %s (exit %d): %s"
+                             % (" ".join(args), ROOT, result.returncode,
+                                (result.stderr or result.stdout or "").strip()[:400]))
+    return result
+
+
+def disk_page():
+    """This checkout's page as it sits on disk - the thing check_live compares a served page to."""
+    with open(os.path.join(ROOT, "docs", "index.html"), encoding="utf-8") as handle:
+        return handle.read()
 
 
 def older_page():
-    """A committed version of docs/index.html whose figures differ from this checkout."""
-    head = git("show", "HEAD:docs/index.html").stdout
+    """A committed version of docs/index.html whose content differs from HEAD's."""
+    head = disk_page()
     for rev in git("log", "--format=%h", "-20", "--", "docs/index.html").stdout.split():
         text = git("show", "%s:docs/index.html" % rev).stdout
         if text and text != head:
@@ -56,7 +76,7 @@ class Served(unittest.TestCase):
                               capture_output=True, text=True)
 
     def test_the_served_page_that_matches_this_checkout_passes(self):
-        url = self.serve(git("show", "HEAD:docs/index.html").stdout)
+        url = self.serve(disk_page())
         result = self.run_guard(url)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn("matches this checkout", result.stdout)
@@ -71,7 +91,7 @@ class Served(unittest.TestCase):
         self.assertIn("stale", result.stdout)
 
     def test_a_page_that_matches_no_revision_cannot_decide(self):
-        body = git("show", "HEAD:docs/index.html").stdout.replace("<title>", "<title>9 ", 1)
+        body = disk_page().replace("<title>", "<title>9 ", 1)
         url = self.serve(body)
         result = self.run_guard(url)
         self.assertEqual(result.returncode, 3, result.stdout + result.stderr)
