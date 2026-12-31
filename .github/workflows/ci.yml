@@ -79,45 +79,80 @@ jobs:
       - name: Run inside a Termux userland
         timeout-minutes: 25
         run: |
-          docker run --rm -i -v "$PWD:/src:ro" termux/termux-docker:x86_64 bash -ls <<'TERMUX'
-            set -e
-            START=$(date +%s)
-            step() { echo "== termux: $* after $(( $(date +%s) - START ))s"; }
-            # A step that cannot say why it failed costs a run per guess. This leg went red three times
-            # on a script the container never ran, and the log showed the script rather than what ran.
-            # The trap prints the phase and the install log on any failure, so a red run explains
-            # itself to whoever reads it.
-            on_error() {
-              rc=$?
-              echo "== termux: FAILED rc=$rc after $(( $(date +%s) - START ))s"
-              echo "--- last 30 lines of the install log ---"
-              tail -30 "$HOME/pip.log" 2>/dev/null || echo "(no install log)"
-              exit "$rc"
-            }
-            trap on_error ERR
-            have_python() { command -v python >/dev/null 2>&1 || command -v python3 >/dev/null 2>&1; }
-            # This leg proves sakshi runs under a Termux userland. It does not install an interpreter
-            # into one: the image already ships python, and an apt install here made the leg depend on
-            # a third-party mirror - three red commits, two wrong fixes, and a mirror measured for a
-            # branch that never had to run. If a future image ships without python, the leg fails with
-            # one line saying so, and the answer is a pinned image rather than an install.
-            if ! have_python; then
-              echo "FAIL the image termux/termux-docker:x86_64 shipped no python: pin an image that has one instead of installing one here"
-              exit 1
+          cat > "$RUNNER_TEMP/termux-check.sh" <<'TERMUX'
+          set -e
+          START=$(date +%s)
+          step() { echo "== termux: $* after $(( $(date +%s) - START ))s"; }
+          # A step that cannot say why it failed costs a run per guess. This leg went red three times
+          # on a script the container never ran, and the log showed the script rather than what ran.
+          # The trap prints the phase and the install log on any failure, so a red run explains
+          # itself to whoever reads it.
+          on_error() {
+            rc=$?
+            echo "== termux: FAILED rc=$rc after $(( $(date +%s) - START ))s"
+            echo "--- last 30 lines of the package log ---"
+            tail -30 "$HOME/pkg.log" 2>/dev/null || echo "(no package log)"
+            echo "--- last 30 lines of the install log ---"
+            tail -30 "$HOME/pip.log" 2>/dev/null || echo "(no install log)"
+            echo "--- sources apt has ---"
+            cat "$PREFIX/etc/apt/sources.list" 2>/dev/null || true
+            cat "$PREFIX"/etc/apt/sources.list.d/* 2>/dev/null || true
+            cat "$PREFIX"/etc/apt/apt.conf.d/99-no-xz 2>/dev/null || true
+            exit "$rc"
+          }
+          trap on_error ERR
+          have_python() { command -v python >/dev/null 2>&1 || command -v python3 >/dev/null 2>&1; }
+          # The image ships no python, so this leg installs one - and that install is the only reason
+          # it ever depended on a third-party mirror. A future image that does ship python skips the
+          # install with a line saying so, rather than failing: a guard that goes red on the good case
+          # is the fault this whole night was about.
+          if have_python; then
+            step "python already in the image: $(command -v python || command -v python3)"
+          else
+            # Measured 2026-12-31, straight HTTP status per host and index variant:
+            #   packages.termux.dev  binary-x86_64/Packages 200, Packages.gz 200, Packages.xz 404
+            #   termux.librehat.com  all three 404
+            #   grimler.se           all three 404
+            # apt asks for Packages.xz first and this host does not serve that variant for x86_64, so
+            # it reported "Some index files failed to download" naming the host, which reads like a
+            # mirror fault and is not one. Turning xz off makes apt take the .gz that is served.
+            # grimler.se is not kept as a fallback: it serves nothing for x86_64, and a fallback that
+            # cannot succeed only sends the next reader down the same hole.
+            MIRRORS="https://packages.termux.dev/apt/termux-main https://termux.librehat.com/apt/termux-main"
+            mkdir -p "$PREFIX/etc/apt/apt.conf.d"
+            echo 'Acquire::CompressionTypes::xz "false";' > "$PREFIX/etc/apt/apt.conf.d/99-no-xz"
+            # The image ships its own sources in sources.list.d, pointing at the mirror it was built
+            # against, and apt reads those whether or not sources.list is rewritten. Clearing them is
+            # what makes the loop's choice the one apt actually uses.
+            rm -f "$PREFIX/etc/apt/sources.list.d/"*.list "$PREFIX/etc/apt/sources.list.d/"*.sources
+            installed=""
+            for m in $MIRRORS; do
+              step "mirror $m"
+              echo "deb $m stable main" > "$PREFIX/etc/apt/sources.list"
+              if timeout 180 pkg update -y >"$HOME/pkg.log" 2>&1 && timeout 180 pkg install -y python >>"$HOME/pkg.log" 2>&1; then
+                installed="$m"; break
+              fi
+              echo "mirror did not serve python: $m"
+              tail -8 "$HOME/pkg.log"
+            done
+            if [ -z "$installed" ]; then
+              echo "no termux mirror served python; tried: $MIRRORS"; exit 1
             fi
-            step "python in the image: $(command -v python || command -v python3)"
-            step "copy the tree"
-            mkdir -p "$HOME/build" && cp -r /src/. "$HOME/build"
-            cd "$HOME/build"
-            step "pip install ."
-            timeout 60 python -m pip install --no-cache-dir . >"$HOME/pip.log" 2>&1 || { echo "pip install failed or timed out:"; tail -30 "$HOME/pip.log"; exit 1; }
-            step "sakshi --version"
-            timeout 30 sakshi --version
-            step "sakshi scan"
-            timeout 60 sakshi scan tests/fixtures/mixed-http-tls-dns.pcap -o "$HOME/termux-report.html"
-            step "done"
-            ls -la "$HOME/termux-report.html"
+            step "python came from $installed"
+          fi
+          step "copy the tree"
+          mkdir -p "$HOME/build" && cp -r /src/. "$HOME/build"
+          cd "$HOME/build"
+          step "pip install ."
+          timeout 60 python -m pip install --no-cache-dir . >"$HOME/pip.log" 2>&1 || { echo "pip install failed or timed out:"; tail -30 "$HOME/pip.log"; exit 1; }
+          step "sakshi --version"
+          timeout 30 sakshi --version
+          step "sakshi scan"
+          timeout 60 sakshi scan tests/fixtures/mixed-http-tls-dns.pcap -o "$HOME/termux-report.html"
+          step "done"
+          ls -la "$HOME/termux-report.html"
           TERMUX
+          docker run --rm -v "$PWD:/src:ro" -v "$RUNNER_TEMP/termux-check.sh:/termux-check.sh:ro" termux/termux-docker:x86_64 bash /termux-check.sh
 
   guards:
     runs-on: ubuntu-latest

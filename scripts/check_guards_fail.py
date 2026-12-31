@@ -152,7 +152,7 @@ CASES = [
              "time while the echoed run: block in the log looked correct - the exact shape that cost "
              "three red commits",
          mutation=("replace", ".github/workflows/ci.yml",
-                   "bash -ls <<'TERMUX'", "bash -lc '")),
+                   "bash /termux-check.sh", "bash -lc 'echo hi")),
     dict(guard="check_silent_skips",
          why="a guard that prints a skip-shaped word and returns 0 without registering it: the "
              "exact branch shape a literal list of words misses, planted as 'skip' in a guard "
