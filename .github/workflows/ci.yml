@@ -85,7 +85,19 @@ jobs:
             step() { echo "== termux: $* after $(( $(date +%s) - START ))s"; }
             have_python() { command -v python >/dev/null 2>&1 || command -v python3 >/dev/null 2>&1; }
             if ! have_python; then
-              MIRRORS="https://packages.termux.dev/apt/termux-main https://termux.librehat.com/apt/termux-main https://grimler.se/termux/apt/termux-main"
+              # Measured 2026-12-31, straight HTTP status for each host and index variant:
+              #   packages.termux.dev  binary-x86_64/Packages 200, Packages.gz 200, Packages.xz 404
+              #   termux.librehat.com  all three 404
+              #   grimler.se           all three 404
+              # So the repository is fine and the host is not the fault: apt asks for Packages.xz first
+              # and this host does not serve that variant for x86_64, which apt reports as "Some index
+              # files failed to download" naming the host - which reads like a mirror fault and is not.
+              # The setting below turns xz off so apt takes the .gz that is served. grimler.se is
+              # dropped from the list rather than kept as a fallback: it serves nothing for x86_64, and
+              # a fallback that cannot succeed only sends the next reader down the same hole.
+              MIRRORS="https://packages.termux.dev/apt/termux-main https://termux.librehat.com/apt/termux-main"
+              mkdir -p "$PREFIX/etc/apt/apt.conf.d"
+              echo 'Acquire::CompressionTypes::xz "false";' > "$PREFIX/etc/apt/apt.conf.d/99-no-xz"
               # The image ships its own sources in sources.list.d, pointing at the mirror it was built
               # against, and apt reads those whether or not sources.list is rewritten. On 2026-12-31
               # termux.librehat.com returned 404 for dists/stable/main/binary-x86_64/Packages (verified
