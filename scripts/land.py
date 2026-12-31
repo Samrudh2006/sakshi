@@ -192,13 +192,29 @@ def gate_files(live, post=False):
 # gate against the same tree, so a landing still asserts everything it asserted before: the parts
 # add up because land refuses to commit until every shard of the same tree is in the record. A
 # missing shard is a gate that has not run, and the commit does not happen.
-SHARDED = {"check_guards_fail.py": 4}
+# Cases a shard should carry. The shard count is derived from the case count rather than fixed,
+# because a fixed count was sized for the set it was built around and stops fitting as the set grows
+# - the failure is silent, and it shows up as a landing that keeps timing out. Ten per shard keeps
+# the harness's ~107 s (33 cases, 2026-12-31) at about 30 s a shard.
+CASES_PER_SHARD = 10
+MAX_SHARDS = 8
+
+
+def shard_count(path):
+    """How many shards this guard's cases should be split into, asked of the guard itself."""
+    result = subprocess.run([sys.executable, path, "--count"], cwd=ROOT, capture_output=True,
+                            text=True)
+    try:
+        cases = int((result.stdout or "").strip().splitlines()[-1])
+    except (ValueError, IndexError):
+        return 1
+    return max(1, min(MAX_SHARDS, -(-cases // CASES_PER_SHARD)))
 
 
 def gates_for(path):
     """(name, command) for one guard, sharded when it advertises --shard."""
     name = os.path.relpath(path, ROOT)
-    shards = SHARDED.get(os.path.basename(path), 1)
+    shards = shard_count(path) if "--shard" in open(path, encoding="utf-8").read() else 1
     if shards == 1:
         return [(name, [path])]
     return [("%s#%d/%d" % (name, index, shards), [path, "--shard", "%d/%d" % (index, shards)])

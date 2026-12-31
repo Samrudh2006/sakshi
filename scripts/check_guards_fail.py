@@ -488,6 +488,19 @@ def floor() -> int:
         return 0
 
 
+def shard_cover(count: int) -> list:
+    """The cases each shard owns for a given shard count: contiguous, balanced, no overlap.
+
+    The runner derives the shard count from the case count, so the count is not fixed any more and
+    the coverage has to hold for any n rather than for the four it was written around.
+    """
+    names = sorted(cases_by_guard())
+    shards = [[] for _ in range(count)]
+    for index, name in enumerate(names):
+        shards[index * count // max(1, len(names))].append(name)
+    return shards
+
+
 def self_test() -> int:
     """Prove this harness can fail: a no-op mutation, and a guard that accepts everything."""
     failures = []
@@ -514,6 +527,12 @@ def self_test() -> int:
                             % (problems,))
         # An exemption whose reason names nothing in the guard must be caught, because a false
         # exemption is the one failure mode that reads as honest.
+        # Coverage for any shard count, not only the four the runner used to hardcode.
+        names = sorted(cases_by_guard())
+        for count in (1, 2, 4, 8, 13):
+            seen = [n for shard in shard_cover(count) for n in shard]
+            if sorted(seen) != names or len(seen) != len(set(seen)):
+                failures.append("shard count %d does not cover every case exactly once" % count)
         planted = exemption_problems({"check_page": ("planted reason", "no-such-token-anywhere")})
         if not any(p.startswith("FALSE EXEMPTION") for p in planted):
             failures.append("an exemption naming a token the guard does not contain was accepted")
@@ -532,6 +551,8 @@ def main(argv=None) -> int:
     parser.add_argument("--list", action="store_true", help="print which guards have a case")
     parser.add_argument("--guard", help="run the cases for one guard")
     parser.add_argument("--shard", help="run one shard of the cases, as i/n, to fit a time budget")
+    parser.add_argument("--count", action="store_true",
+                        help="print how many cases there are, for a runner that has to size a shard")
     parser.add_argument("--self-test", action="store_true", help="prove this harness can fail")
     args = parser.parse_args(argv)
 
@@ -546,6 +567,9 @@ def main(argv=None) -> int:
         if not 1 <= index <= count:
             parser.error("--shard i/n needs 1 <= i <= n")
         shard = (index - 1, count)
+    if args.count:
+        print(len(CASES))
+        return 0
     if args.list:
         for name in known:
             state = "case " if name in grouped else ("exempt" if name in EXEMPT else "none ")
@@ -559,7 +583,6 @@ def main(argv=None) -> int:
     clean: dict = {}
     repo = sandbox()
     if True:
-        order = sorted(grouped)
         for name in (known if not args.guard else [args.guard]):
             if name not in grouped:
                 if args.guard and name in EXEMPT:
@@ -570,7 +593,7 @@ def main(argv=None) -> int:
                     return 1
                 continue
             for case in grouped[name]:
-                if shard is not None and order.index(name) % shard[1] != shard[0]:
+                if shard is not None and name not in shard_cover(shard[1])[shard[0]]:
                     continue
                 found = run_case(repo, case, clean)
                 problems += found
