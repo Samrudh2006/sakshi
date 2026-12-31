@@ -228,10 +228,14 @@ CASES = [
     dict(guard="check_page",
          why="the page states 177,738 packets where bench/results.json totals 177,737 - the drift "
              "between the hand-written page and the machine-written result",
-         mutation=("replace", "docs/index.html", "<b>177,737</b>", "<b>177,738</b>")),
+         mutation=("replace", "docs/index.html", "<b>177,737</b>", "<b>177,738</b>"),
+         absent=results_json_numbers),
     dict(guard="check_memory_claim",
-         why="the page states a peak memory the recorded measurement does not carry",
-         mutation=("replace", "docs/index.html", "peaks at 122 MB", "peaks at 132 MB")),
+         why="the page states a peak memory the recorded measurement does not carry - 137 MB rather "
+             "than 132, because bench/results.json carries a 132 and a case that mutates to a value "
+             "the source holds proves nothing",
+         mutation=("replace", "docs/index.html", "peaks at 122 MB", "peaks at 137 MB"),
+         absent=results_json_numbers),
     dict(guard="check_refusal_instructions",
          why="a refusal instruction names a test that no longer exists, so the sentence telling a "
              "reader what to do has nothing behind it",
