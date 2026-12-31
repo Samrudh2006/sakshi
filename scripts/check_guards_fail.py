@@ -92,6 +92,12 @@ def totals_packets(repo: str) -> set:
     return module.numbers_of(module.walk(document, "totals.packets"))
 
 
+def detect_py_numbers(repo: str) -> set:
+    """Every number sakshi/detect.py states - the thresholds check_method_thresholds compares to."""
+    with open(os.path.join(repo, "sakshi", "detect.py"), encoding="utf-8") as handle:
+        return set(re.findall(r"\d[\d,]*(?:\.\d+)?", handle.read()))
+
+
 def malformed_claim_compared(repo: str) -> set:
     """The number check_malformed_claim compares the page against: the cases its tests assert.
 
@@ -291,7 +297,8 @@ CASES = [
     dict(guard="render_measurements",
          why="the measurement page states a total the corpus files do not carry, so the page and "
              "the bench disagree",
-         mutation=("replace", "docs/MEASUREMENTS.md", "177,737", "177,738")),
+         mutation=("replace", "docs/MEASUREMENTS.md", "177,737", "177,738"),
+         absent=results_json_numbers),
     dict(guard="check_ci_parity",
          why="the build runs a check that no guard and no test covers, so CI reports a gate nobody "
              "can name",
