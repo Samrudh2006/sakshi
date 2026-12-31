@@ -65,11 +65,12 @@ jobs:
       # minutes of silence, and nothing in the log naming what it waited on. An outer cap that fires
       # before anything inside has one reports on itself rather than on the work.
       #
-      # The inner caps sum to 1080 s (18 min) against the outer 25 min, so the outer cap cannot be
-      # the thing that reports first. They are set from that budget rather than from measurement:
-      # the bootstrap finished in about 7 s on the failing run, and the phases after it have never
-      # completed here, so the next green run is the first measurement of what they cost. Tighten
-      # them from those figures.
+      # The inner caps now come from the green run at 2756e4c, read from that job's own markers:
+      # mirror/pkg 49 s, pip install 3 s, sakshi --version under 1 s, scan under 1 s, whole step 52 s.
+      # Each cap is roughly three times its measured phase, which leaves room for a slow mirror without
+      # leaving room for a hang. They sum to 510 s against the outer 1500 s, so the outer cap cannot
+      # be the thing that reports first - and check_workflow_timeouts.py fails if that stops being
+      # true, so this relation is enforced rather than described.
       #
       # The comments that used to live inside the script below are here instead: GitHub echoes the
       # whole `run:` block into the log, so a comment inside it appears as though it were output, and
@@ -89,7 +90,7 @@ jobs:
               for m in $MIRRORS; do
                 step "mirror $m"
                 echo "deb $m stable main" > "$PREFIX/etc/apt/sources.list"
-                if timeout 240 pkg update -y >"$HOME/pkg.log" 2>&1 && timeout 240 pkg install -y python >>"$HOME/pkg.log" 2>&1; then
+                if timeout 180 pkg update -y >"$HOME/pkg.log" 2>&1 && timeout 180 pkg install -y python >>"$HOME/pkg.log" 2>&1; then
                   installed="$m"; break
                 fi
                 echo "mirror did not serve python: $m"
@@ -106,11 +107,11 @@ jobs:
             mkdir -p "$HOME/build" && cp -r /src/. "$HOME/build"
             cd "$HOME/build"
             step "pip install ."
-            timeout 300 python -m pip install --no-cache-dir . >"$HOME/pip.log" 2>&1 || { echo "pip install failed or timed out:"; tail -30 "$HOME/pip.log"; exit 1; }
+            timeout 60 python -m pip install --no-cache-dir . >"$HOME/pip.log" 2>&1 || { echo "pip install failed or timed out:"; tail -30 "$HOME/pip.log"; exit 1; }
             step "sakshi --version"
-            timeout 120 sakshi --version
+            timeout 30 sakshi --version
             step "sakshi scan"
-            timeout 180 sakshi scan tests/fixtures/mixed-http-tls-dns.pcap -o "$HOME/termux-report.html"
+            timeout 60 sakshi scan tests/fixtures/mixed-http-tls-dns.pcap -o "$HOME/termux-report.html"
             step "done"
             ls -la "$HOME/termux-report.html"
           '

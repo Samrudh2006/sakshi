@@ -68,6 +68,30 @@ speed_json_numbers = json_numbers(os.path.join("bench", "speed.json"))
 results_json_numbers = json_numbers(os.path.join("bench", "results.json"))
 
 
+def page_source_numbers(repo: str) -> set:
+    """Every number the page sources state - what check_page_stamp's net checks are read against."""
+    found = set()
+    for name in ("system.js", "index.html"):
+        path = os.path.join(repo, "docs", name)
+        if os.path.exists(path):
+            with open(path, encoding="utf-8") as handle:
+                found |= set(re.findall(r"\d[\d,]*(?:\.\d+)?", handle.read()))
+    return found
+
+
+def totals_packets(repo: str) -> set:
+    """The one number the packets row is checked against: bench/results.json -> totals.packets."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location(
+        "check_readme_row_numbers_for_packets",
+        os.path.join(repo, "scripts", "check_readme_row_numbers.py"))
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    with open(os.path.join(repo, "bench", "results.json"), encoding="utf-8") as handle:
+        document = json.load(handle)
+    return module.numbers_of(module.walk(document, "totals.packets"))
+
+
 def malformed_claim_compared(repo: str) -> set:
     """The number check_malformed_claim compares the page against: the cases its tests assert.
 
@@ -134,7 +158,8 @@ CASES = [
          why="a README row states a number its named source does not carry, which is the stale "
              "figure the row exists to catch",
          mutation=("replace", "README.md", "177,737 packets / 175,978,815 bytes",
-                   "177,738 packets / 175,978,815 bytes")),
+                   "177,738 packets / 175,978,815 bytes"),
+         absent=totals_packets),
     dict(guard="check_readme_row_numbers", head=True,
          why="a README row's own single digit changed, 8 captures to 7: the guard used to drop "
              "every one-character number before comparing, so exactly this drift was invisible "
@@ -154,7 +179,8 @@ CASES = [
              "which is how this page scheduled its net twice before the fix",
          mutation=("replace", "docs/system.js", "  setTimeout(finishVisible, NET_DELAY);",
                    "  setTimeout(finishVisible, NET_DELAY);\n"
-                   "  window.addEventListener('load', function () { setTimeout(finishVisible, 450); });")),
+                   "  window.addEventListener('load', function () { setTimeout(finishVisible, 450); });"),
+         absent=page_source_numbers),
     dict(guard="check_malformed_claim",
          why="the limits section states 8 malformed inputs where the test exercises 7, so the "
              "page claims a case nobody ran",
