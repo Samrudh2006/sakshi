@@ -55,6 +55,27 @@ EMAIL = "samrudhdwivedula12@gmail.com"
 #   ("append", path, text)        add bytes to a file the guard compares or parses
 #   ("truncate", path, nbytes)    drop the tail, the shape a killed write leaves
 #   ("write", path, text)         a file that was not there: a new test, a new fixture
+def malformed_claim_compared(repo: str) -> set:
+    """The number check_malformed_claim compares the page against: the cases its tests assert.
+
+    Imported from the test module the guard itself reads, so the case is measured against the same
+    source rather than a copy of it.
+    """
+    import importlib.util
+    spec = importlib.util.spec_from_file_location(
+        "test_malformed_for_case", os.path.join(repo, "tests", "test_malformed.py"))
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return {str(len(module.CASES))}
+
+
+def figures_json_numbers(repo: str) -> set:
+    """Every number results/figures.json states, which is what check_svg_claims compares an SVG to."""
+    with open(os.path.join(repo, "results", "figures.json"), encoding="utf-8") as handle:
+        document = json.load(handle)
+    return set(re.findall(r"\d[\d,]*(?:\.\d+)?", json.dumps(document)))
+
+
 def readme_row_compared(repo: str) -> set:
     """What check_readme_row_numbers compares that row against, through the guard's own resolver.
 
@@ -114,11 +135,13 @@ CASES = [
     dict(guard="check_malformed_claim",
          why="the limits section states 8 malformed inputs where the test exercises 7, so the "
              "page claims a case nobody ran",
-         mutation=("replace", "docs/index.html", "7 malformed inputs", "8 malformed inputs")),
+         mutation=("replace", "docs/index.html", "7 malformed inputs", "8 malformed inputs"),
+         absent=malformed_claim_compared),
     dict(guard="check_svg_claims", head=True,
          why="a chart draws 177,999 packets where every measured file says 177,737 - a number "
              "drawn on an image that no result file states",
-         mutation=("replace", "docs/img/sakshi-header.svg", ">177,737<", ">177,999<")),
+         mutation=("replace", "docs/img/sakshi-header.svg", ">177,737<", ">177,999<"),
+         absent=figures_json_numbers),
     dict(guard="check_palette",
          why="the ink colour is removed from the :root palette, so every rule that reads var(--ink) "
              "has nothing to resolve against",
@@ -416,7 +439,12 @@ def introduced_numbers(mutation) -> set:
     if not isinstance(mutation, tuple) or mutation[0] != "replace" or len(mutation) < 4:
         return set()
     old, new = str(mutation[2]), str(mutation[3])
-    find = lambda text: set(re.findall(r"\d+(?:\.\d+)?", text))
+    # A thousands separator is not a digit boundary: "177,999" read naively gives 177 and 999, so a
+    # mutation to 177,999 would look like it introduced a 999 that the source may well carry. The
+    # commas between digit groups are removed before the numbers are read, on both sides.
+    def find(text: str) -> set:
+        flat = re.sub(r"(?<=\d),(?=\d{3}(?!\d))", "", text)
+        return set(re.findall(r"\d+(?:\.\d+)?", flat))
     return find(new) - find(old)
 
 
@@ -432,7 +460,8 @@ def run_case(repo: str, case: dict, clean: dict) -> list:
     if "absent" in case:
         introduced = introduced_numbers(case.get("mutation"))
         try:
-            compared = {str(value) for value in case["absent"](repo)}
+            compared = {re.sub(r"(?<=\d),(?=\d{3}(?!\d))", "", str(value))
+                        for value in case["absent"](repo)}
         except Exception as exc:  # a resolver that cannot answer makes the case undecidable
             problems.append("UNDECIDABLE %s: the case could not resolve what the guard compares "
                             "against (%s), so it cannot show the mutated value is absent"
