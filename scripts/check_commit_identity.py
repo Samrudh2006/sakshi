@@ -199,6 +199,34 @@ def head_message_problems() -> List[str]:
             "did not write it" % out.stdout[match.start():match.end()].strip()]
 
 
+def range_trailers() -> List[str]:
+    """Trailers on every commit being pushed, not only on HEAD.
+
+    A trailer can arrive on a commit that is not the tip: an amend, a rebase, or a cherry-pick from a
+    branch. Checking HEAD alone covers a one-commit push and misses the first commit of a two-commit
+    one - the same shape as an outer cap that measures itself. The range is origin/main..HEAD, which is
+    what a push carries; where there is no origin/main the range is HEAD~1..HEAD, and where there is
+    neither, HEAD.
+    """
+    for base in ("origin/main", "HEAD~1"):
+        out = subprocess.run(["git", "-C", ROOT, "rev-list", "%s..HEAD" % base],
+                             capture_output=True, text=True)
+        if out.returncode == 0:
+            shas = out.stdout.split()
+            break
+    else:
+        shas = ["HEAD"]
+    found = []
+    for sha in shas:
+        body = subprocess.run(["git", "-C", ROOT, "log", "-1", "--format=%B", sha],
+                              capture_output=True, text=True).stdout
+        if FORBIDDEN_TRAILER.search(body):
+            short = subprocess.run(["git", "-C", ROOT, "log", "-1", "--format=%h", sha],
+                                   capture_output=True, text=True).stdout.strip()
+            found.append("%s carries a co-author trailer and is being pushed" % short)
+    return found
+
+
 def legacy_trailers() -> int:
     """How many commits in this history carry a co-author trailer. Reported, not failed, until a
     rewrite is authorised: a guard that goes red on history nobody can change today is a guard people
@@ -280,7 +308,7 @@ def main(argv=None) -> int:
     if args.staged_identity:
         problems = staged_identity()
     else:
-        problems = check_history(args.limit) + head_message_problems()
+        problems = check_history(args.limit) + head_message_problems() + range_trailers()
         if args.strict_trailers:
             legacy = legacy_trailers()
             if legacy:
