@@ -83,70 +83,29 @@ jobs:
             set -e
             START=$(date +%s)
             step() { echo "== termux: $* after $(( $(date +%s) - START ))s"; }
-            # A step that cannot say why it failed costs a run per guess. Twice now this leg went red
-            # and the only reader who could see the reason held a token with admin rights; the job's
-            # own output named a host and left the phase to the imagination. This prints the phase
-            # marker, the package log, the sources apt actually had, and apt's own acquire debug on
-            # any failure, so the next red run explains itself to whoever reads it - and the debug
-            # re-run is bounded by its own timeout like every other network call here.
+            # A step that cannot say why it failed costs a run per guess. This leg went red three times
+            # on a script the container never ran, and the log showed the script rather than what ran.
+            # The trap prints the phase and the install log on any failure, so a red run explains
+            # itself to whoever reads it.
             on_error() {
               rc=$?
               echo "== termux: FAILED rc=$rc after $(( $(date +%s) - START ))s"
-              echo "--- last 40 lines of the package log ---"
-              tail -40 "$HOME/pkg.log" 2>/dev/null || echo "(no package log)"
-              echo "--- sources apt has ---"
-              cat "$PREFIX/etc/apt/sources.list" 2>/dev/null
-              cat "$PREFIX"/etc/apt/sources.list.d/* 2>/dev/null || true
-              cat "$PREFIX"/etc/apt/apt.conf.d/99-no-xz 2>/dev/null || true
-              echo "--- apt acquire debug, bounded ---"
-              timeout 60 apt-get -o Debug::Acquire::http=true update 2>&1 | tail -40 || true
+              echo "--- last 30 lines of the install log ---"
+              tail -30 "$HOME/pip.log" 2>/dev/null || echo "(no install log)"
               exit "$rc"
             }
             trap on_error ERR
             have_python() { command -v python >/dev/null 2>&1 || command -v python3 >/dev/null 2>&1; }
+            # This leg proves sakshi runs under a Termux userland. It does not install an interpreter
+            # into one: the image already ships python, and an apt install here made the leg depend on
+            # a third-party mirror - three red commits, two wrong fixes, and a mirror measured for a
+            # branch that never had to run. If a future image ships without python, the leg fails with
+            # one line saying so, and the answer is a pinned image rather than an install.
             if ! have_python; then
-              # Measured 2026-12-31, straight HTTP status for each host and index variant:
-              #   packages.termux.dev  binary-x86_64/Packages 200, Packages.gz 200, Packages.xz 404
-              #   termux.librehat.com  all three 404
-              #   grimler.se           all three 404
-              # So the repository is fine and the host is not the fault: apt asks for Packages.xz first
-              # and this host does not serve that variant for x86_64, which apt reports as "Some index
-              # files failed to download" naming the host - which reads like a mirror fault and is not.
-              # The setting below turns xz off so apt takes the .gz that is served. grimler.se is
-              # dropped from the list rather than kept as a fallback: it serves nothing for x86_64, and
-              # a fallback that cannot succeed only sends the next reader down the same hole.
-              MIRRORS="https://packages.termux.dev/apt/termux-main https://termux.librehat.com/apt/termux-main"
-              mkdir -p "$PREFIX/etc/apt/apt.conf.d"
-              echo 'Acquire::CompressionTypes::xz "false";' > "$PREFIX/etc/apt/apt.conf.d/99-no-xz"
-              # The image ships its own sources in sources.list.d, pointing at the mirror it was built
-              # against, and apt reads those whether or not sources.list is rewritten. On 2026-12-31
-              # termux.librehat.com returned 404 for dists/stable/main/binary-x86_64/Packages (verified
-              # outside CI, while packages.termux.dev and grimler.se both served an index), so the
-              # step failed at `pkg update -y` before reaching the install it exists to run - red for a
-              # reason unrelated to sakshi. packages.termux.dev is the project's own host and is named
-              # first for that reason; the other two stay as fallbacks. Clearing the image's own source
-              # files is what makes the loop's choice the one apt actually uses, and the sources are
-              # printed before the update so a future red log names the mirror instead of leaving the
-              # reader to guess which one it reached.
-              rm -f "$PREFIX/etc/apt/sources.list.d/"*.list "$PREFIX/etc/apt/sources.list.d/"*.sources
-              installed=""
-              for m in $MIRRORS; do
-                step "mirror $m"
-                echo "deb $m stable main" > "$PREFIX/etc/apt/sources.list"
-                step "sources: $(cat "$PREFIX/etc/apt/sources.list" "$PREFIX"/etc/apt/sources.list.d/* 2>/dev/null | tr "\n" " ")"
-                if timeout 180 pkg update -y >"$HOME/pkg.log" 2>&1 && timeout 180 pkg install -y python >>"$HOME/pkg.log" 2>&1; then
-                  installed="$m"; break
-                fi
-                echo "mirror did not serve python: $m"
-                tail -8 "$HOME/pkg.log"
-              done
-              if [ -z "$installed" ]; then
-                echo "no termux mirror served python; tried: $MIRRORS"; exit 1
-              fi
-              echo "python came from $installed"
-            else
-              echo "python already in the image: $(command -v python || command -v python3)"
+              echo "FAIL the image termux/termux-docker:x86_64 shipped no python: pin an image that has one instead of installing one here"
+              exit 1
             fi
+            step "python in the image: $(command -v python || command -v python3)"
             step "copy the tree"
             mkdir -p "$HOME/build" && cp -r /src/. "$HOME/build"
             cd "$HOME/build"
