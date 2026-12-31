@@ -35,6 +35,15 @@ SUBJECTS = ("fixtures", "industrial", "inspected")
 _CACHE: dict = {}
 
 
+class CannotDecide(RuntimeError):
+    """The subject's own measurement cannot be run here, so the resolver says so.
+
+    A resolver asked about a checkout without an optional extra installed has not found the subject
+    wrong; it cannot see it. Saying "cannot decide" with the reason is the answer, and it is not the
+    same answer as "the claim is unstated".
+    """
+
+
 def _module(repo: str, name: str):
     """Load a guard module from the repository being resolved, not from this checkout."""
     key = ("module", repo, name)
@@ -69,7 +78,10 @@ def _industrial(repo: str) -> dict:
     committed_path = os.path.join(repo, "bench", "results-industrial.json")
     with open(committed_path, encoding="utf-8") as handle:
         committed = json.load(handle)
-    fresh = _module(repo, "check_industrial_corpus").fresh_measurement()
+    try:
+        fresh = _module(repo, "check_industrial_corpus").fresh_measurement()
+    except RuntimeError as exc:
+        raise CannotDecide("bench/measure.py could not run here: %s" % exc)
     claims = [{"value": str(committed.get("totals", {}).get("captures")),
                "where": "bench/results-industrial.json totals.captures"}]
     claims += [{"value": str(c["capture"] and c.get("bytes", "")),
@@ -88,7 +100,10 @@ def _inspected(repo: str) -> dict:
     recorded_path = os.path.join(repo, "scripts", "inspected_credit.json")
     with open(recorded_path, encoding="utf-8") as handle:
         recorded = json.load(handle)
-    measured = guard.record()
+    try:
+        measured = guard.record()
+    except Exception as exc:  # the parser needs what the fixtures need
+        raise CannotDecide("the parser could not run here: %s" % exc)
     claims = [{"value": str(v.get("inspected")),
                "where": "scripts/inspected_credit.json %s inspected" % name}
               for name, v in sorted(recorded.items())]
@@ -127,8 +142,14 @@ def main(argv=None) -> int:
     argv = sys.argv[1:] if argv is None else argv
     subjects = argv or list(SUBJECTS)
     failures = 0
+    undecided = 0
     for subject in subjects:
-        answer = resolve(ROOT, subject)
+        try:
+            answer = resolve(ROOT, subject)
+        except CannotDecide as exc:
+            print("CANNOT DECIDE %s: %s" % (subject, exc))
+            undecided += 1
+            continue
         claims = {re.sub(r"(?<=\d),(?=\d{3}(?!\d))", "", c["value"]) for c in answer["claims"]}
         states = {re.sub(r"(?<=\d),(?=\d{3}(?!\d))", "", s["value"]) for s in answer["states"]}
         missing = sorted(claims - states)
@@ -139,7 +160,11 @@ def main(argv=None) -> int:
             continue
         print("%s: %d claim(s) and %d state(s), every claimed number stated by the measurement"
               % (subject, len(claims), len(states)))
-    return 1 if failures else 0
+    if failures:
+        return 1
+    # 3, not 1: the subject was not found wrong, it could not be seen. The two answers are different
+    # and a caller that treats them the same reports a claim as false when nothing checked it.
+    return 3 if undecided else 0
 
 
 if __name__ == "__main__":

@@ -22,6 +22,10 @@ jobs:
           python-version: ${{ matrix.python }}
       - name: Install the package the way a user would
         run: python -m pip install .
+      - name: pytest and scapy, so the suite exercises the paths that read a capture
+        # bench/measure.py needs scapy. Without it here the resolver answers "cannot decide" and
+        # the tests that read a measurement are skipped - green, and never run.
+        run: python -m pip install scapy
       - name: the clone commits as him, so the identity guard has something to read
         run: |
           git config user.name "Venkata Satya Samrudh Dwivedula"
@@ -109,34 +113,33 @@ jobs:
           if have_python; then
             step "python already in the image: $(command -v python || command -v python3)"
           else
-            # Measured 2026-12-31, straight HTTP status per host and index variant:
-            #   packages.termux.dev  binary-x86_64/Packages 200, Packages.gz 200, Packages.xz 404
-            #   termux.librehat.com  all three 404
-            #   grimler.se           all three 404
-            # apt asks for Packages.xz first and this host does not serve that variant for x86_64, so
-            # it reported "Some index files failed to download" naming the host, which reads like a
-            # mirror fault and is not one. Turning xz off makes apt take the .gz that is served.
-            # grimler.se is not kept as a fallback: it serves nothing for x86_64, and a fallback that
-            # cannot succeed only sends the next reader down the same hole.
-            MIRRORS="https://packages.termux.dev/apt/termux-main https://termux.librehat.com/apt/termux-main"
+            # One mirror, asked more than once. Measured 2026-12-31: packages.termux.dev serves
+            # binary-x86_64/Packages 200 and Packages.gz 200 but Packages.xz 404 (hence 99-no-xz
+            # above), and it redirects to a CDN whose index can be mid-sync - the log said
+            # "File has unexpected size (603865 != 598116). Mirror sync in progress?", which is a race
+            # worth another ask, unlike a 404. termux.librehat.com and grimler.se serve nothing at all
+            # for x86_64 and are not kept as fallbacks: a fallback that cannot succeed only sends the
+            # next reader down the same hole.
+            MIRROR="https://packages.termux.dev/apt/termux-main"
             mkdir -p "$PREFIX/etc/apt/apt.conf.d"
             echo 'Acquire::CompressionTypes::xz "false";' > "$PREFIX/etc/apt/apt.conf.d/99-no-xz"
             # The image ships its own sources in sources.list.d, pointing at the mirror it was built
             # against, and apt reads those whether or not sources.list is rewritten. Clearing them is
-            # what makes the loop's choice the one apt actually uses.
+            # what makes this choice the one apt actually uses.
             rm -f "$PREFIX/etc/apt/sources.list.d/"*.list "$PREFIX/etc/apt/sources.list.d/"*.sources
+            echo "deb $MIRROR stable main" > "$PREFIX/etc/apt/sources.list"
             installed=""
-            for m in $MIRRORS; do
-              step "mirror $m"
-              echo "deb $m stable main" > "$PREFIX/etc/apt/sources.list"
-              if timeout 180 pkg update -y >"$HOME/pkg.log" 2>&1 && timeout 180 pkg install -y python >>"$HOME/pkg.log" 2>&1; then
-                installed="$m"; break
+            for attempt in 1 2 3; do
+              step "mirror $MIRROR attempt $attempt"
+              if timeout 120 pkg update -y >"$HOME/pkg.log" 2>&1 && timeout 120 pkg install -y python >>"$HOME/pkg.log" 2>&1; then
+                installed="$MIRROR"; break
               fi
-              echo "mirror did not serve python: $m"
+              echo "attempt $attempt did not install python; last lines:"
               tail -8 "$HOME/pkg.log"
+              sleep $(( attempt * 10 ))
             done
             if [ -z "$installed" ]; then
-              echo "no termux mirror served python; tried: $MIRRORS"; exit 1
+              echo "no termux mirror served python after three attempts: $MIRROR"; exit 1
             fi
             step "python came from $installed"
           fi
