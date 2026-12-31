@@ -668,6 +668,11 @@ def guard_args(name: str) -> list:
     for path, extra in check_all.guards():
         if os.path.splitext(os.path.basename(path))[0] == name:
             return list(extra)
+    # A renderer that is not a gate still verifies with --check and writes without it. Running one
+    # with no arguments writes the artefact and exits 0, which reads as "the guard accepted the
+    # planted fault" when in fact the writer never looked at it.
+    if name.startswith("render_"):
+        return ["--check"]
     return []
 
 
@@ -751,6 +756,15 @@ def self_test() -> int:
     return 0
 
 
+def recorded_cases():
+    """How many guards were recorded as having a case, from the same config the floor lives in."""
+    try:
+        with open(os.path.join(ROOT, "scripts", "check_all.json"), encoding="utf-8") as handle:
+            return int(json.load(handle).get("guards_with_cases", 0)) or None
+    except (OSError, ValueError):
+        return None
+
+
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--list", action="store_true", help="print which guards have a case")
@@ -794,7 +808,13 @@ def main(argv=None) -> int:
     clean: dict = {}
     repo = sandbox()
     if True:
-        for name in (known if not args.guard else [args.guard]):
+        # Every case in this file runs, whether or not check_all enumerates its guard as a gate.
+        # Three renderer cases (render_figures, render_measurements, render_protocol_table) named
+        # guards that are not in the gate list, so the loop skipped them: they sat in the file looking
+        # like coverage while nothing ever ran them, and the ratchet counted them as cases that exist
+        # but never prove. A case that cannot run is a case that is not there.
+        runnable = sorted(set(known) | {case["guard"] for case in CASES})
+        for name in (runnable if not args.guard else [args.guard]):
             if name not in grouped:
                 if args.guard and name in EXEMPT:
                     print("FAIL %s is exempt: %s" % (name, EXEMPT[name][0]), file=sys.stderr)
@@ -828,8 +848,21 @@ def main(argv=None) -> int:
               % (shard[0] + 1, shard[1]))
         return 1 if problems else 0
     if not args.guard and len(covered) < floor():
-        problems.append("RATCHET %d guards have a case, below the floor of %d: a case was removed"
-                        % (len(covered), floor()))
+        problems.append(
+            "RATCHET %d guard(s) proved they reject a fault this run, below the floor of %d. Two "
+            "different numbers live here: guards that have a case (%d, asserted below against the "
+            "recorded list) and guards proved by this run (%d, which is what this floor is). A "
+            "proved count below the floor means a case stopped proving - the guard no longer fails "
+            "on its planted fault - not that a case was deleted."
+            % (len(covered), floor(), len({case["guard"] for case in CASES}), len(covered)))
+    # The case list itself is a property of this file and needs no run: a deleted case shows up here
+    # even in a sharded run, which is where land.py runs and where the proved count is not available.
+    with_cases = len({case["guard"] for case in CASES})
+    expected = recorded_cases()
+    if expected is not None and with_cases != expected:
+        problems.append("CASES %d guard(s) have a case and %d were recorded: a case was removed or "
+                        "added without updating guards_with_cases in scripts/check_all.json"
+                        % (with_cases, expected))
     if problems:
         for problem in problems:
             print("FAIL " + problem, file=sys.stderr)
