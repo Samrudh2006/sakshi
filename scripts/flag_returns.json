@@ -1,0 +1,94 @@
+{
+  "bench/adopt_results.py :: --dry-run": {
+    "reason": "a write mode: adopts nothing and returns; this script defines no check flag whose work the return would leave unrun",
+    "skips": []
+  },
+  "bench/adopt_results.py :: --fresh": {
+    "reason": "refuses when the fresh file is already the committed one, which is the only check this script performs",
+    "skips": []
+  },
+  "bench/render_console_sample.py :: --check": {
+    "reason": "a query mode: verifies the committed sample and returns; without it the script writes the sample instead, so the two are alternatives by design",
+    "skips": []
+  },
+  "scripts/check_all.py :: --list": {
+    "reason": "prints the gate list and returns without running a gate, which is the only thing --list asks for",
+    "skips": []
+  },
+  "scripts/check_all.py :: --self-test": {
+    "reason": "runs the gate runner's own self-test instead of the gates; --shard now refuses to combine with it rather than being silently ignored",
+    "skips": []
+  },
+  "scripts/check_figures_record.py :: --self-test": {
+    "reason": "runs the guard's own planted-fault test instead of the check, which is what --self-test asks for",
+    "skips": []
+  },
+  "scripts/check_flag_returns.py :: --register": {
+    "reason": "a write mode: rewrites this register from the tree and returns, which is what --register asks for",
+    "skips": []
+  },
+  "scripts/check_guards_fail.py :: --count": {
+    "reason": "prints the two counts and returns; it is a query, and the shard is only meaningful when cases run",
+    "skips": []
+  },
+  "scripts/check_guards_fail.py :: --guard": {
+    "reason": "restricts the run to the named guards; it returns after them rather than running every case, which is the selection asked for",
+    "skips": []
+  },
+  "scripts/check_guards_fail.py :: --list": {
+    "reason": "lists every guard with its case state and returns without running one",
+    "skips": []
+  },
+  "scripts/check_guards_fail.py :: --self-test": {
+    "reason": "runs the harness's own self-test instead of the cases",
+    "skips": []
+  },
+  "scripts/check_inspected_credit.py :: --record": {
+    "reason": "a write mode: writes the measured credit to the record and returns; the check it replaces is the comparison against that record",
+    "skips": []
+  },
+  "scripts/check_inspected_credit.py :: --self-test": {
+    "reason": "runs the guard's planted-fault test on the measured and recorded ledgers instead of the comparison",
+    "skips": []
+  },
+  "scripts/check_limits_backed.py :: --self-test": {
+    "reason": "runs the guard's planted-fault test instead of the check",
+    "skips": []
+  },
+  "scripts/check_method_thresholds.py :: --self-test": {
+    "reason": "runs the guard's planted-fault test instead of the check",
+    "skips": []
+  },
+  "scripts/check_page_complete.py :: --self-test": {
+    "reason": "runs the guard's planted-fault test instead of the check; --page still selects the page it is run against",
+    "skips": []
+  },
+  "scripts/check_records_carry_content.py :: --self-test": {
+    "reason": "runs the guard's planted-fault test instead of the check",
+    "skips": []
+  },
+  "scripts/check_refusal_instructions.py :: --self-test": {
+    "reason": "runs the guard's planted-fault test instead of the check",
+    "skips": []
+  },
+  "scripts/check_silent_skips.py :: --register": {
+    "reason": "a write mode: rewrites the skip register from the tree and returns",
+    "skips": []
+  },
+  "scripts/check_staged.py :: --intends-all": {
+    "reason": "not a flag that returns: it is the negation guard that refuses an empty intent, and the return below it is the clean-tree answer",
+    "skips": []
+  },
+  "scripts/land.py :: --budget": {
+    "reason": "ends the gate batch when its time budget is spent and saves progress so the next run continues; that is what --budget asks for",
+    "skips": []
+  },
+  "scripts/land.py :: --dry-run": {
+    "reason": "a query mode: runs every gate and stops before staging, which is what --dry-run asks for",
+    "skips": []
+  },
+  "scripts/land.py :: --push": {
+    "reason": "not a flag that returns: it is the negation guard that refuses to report success when commits are waiting to be pushed",
+    "skips": []
+  }
+}

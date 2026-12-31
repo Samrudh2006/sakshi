@@ -465,6 +465,15 @@ def main(argv=None) -> int:
               % (len(enumerated), len(enumerated) - len(excluded), len(excluded)))
         return 0
     if args.self_test:
+        # Two flags that cannot both mean anything: --shard chooses which gates run and --self-test
+        # runs none of them. Refusing the combination is the honest answer; picking one silently is
+        # how a flag switches off another flag's work.
+        if args.shard:
+            # argparse's own exit for a usage error is 2, and this is one: the two flags cannot both
+            # mean anything. Asking the parser to refuse keeps the code argparse's rather than
+            # inventing a second meaning for it.
+            parser.error("--self-test and --shard cannot be combined: the self-test runs no gate, "
+                         "so there is nothing to shard")
         return self_test()
     shard = parse_shard(args.shard) if args.shard else None
     return run_all(verbose=not args.quiet, shard=shard,

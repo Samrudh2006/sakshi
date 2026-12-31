@@ -158,6 +158,11 @@ def readme_row_compared(repo: str) -> set:
 
 
 CASES = [
+    dict(guard="check_flag_returns",
+         why="a new flag-gated early return with no declaration: the shape that let --staged-identity "
+             "switch off --strict-trailers and report 'identity ok' on a history full of trailers",
+         mutation=("append", "scripts/check_page_complete.py",
+                   "\n\ndef _planted_flag(args):\n    if args.page:\n        return 0\n    return 1\n")),
     dict(guard="check_workflow_scripts",
          why="the termux step wrapped its body in single quotes for bash -lc and comments carrying "
              "apostrophes closed the quote early, so the container got a fragment and died at parse "
