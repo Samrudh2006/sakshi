@@ -1,0 +1,201 @@
+{
+ "floor": {
+  "1440": [
+   300,
+   120
+  ],
+  "390": [
+   280,
+   120
+  ]
+ },
+ "head": "f5a72febe3c46064ba0b782343cad8e994cd0a7e",
+ "measured_at": "2026-12-31T15:43:31Z",
+ "stylesheet": "8e216b824c0d9319",
+ "widths": {
+  "1440": [
+   {
+    "display": "block",
+    "h": 151,
+    "hidden": false,
+    "id": "",
+    "natural": -1,
+    "parent": "wide-only",
+    "tag": "svg",
+    "w": 828
+   },
+   {
+    "display": "block",
+    "h": 0,
+    "hidden": true,
+    "id": "",
+    "natural": -1,
+    "parent": "narrow-only",
+    "tag": "svg",
+    "w": 0
+   },
+   {
+    "display": "block",
+    "h": 298,
+    "hidden": false,
+    "id": "",
+    "natural": -1,
+    "parent": "wide-only",
+    "tag": "svg",
+    "w": 828
+   },
+   {
+    "display": "block",
+    "h": 0,
+    "hidden": true,
+    "id": "",
+    "natural": -1,
+    "parent": "narrow-only",
+    "tag": "svg",
+    "w": 0
+   },
+   {
+    "display": "block",
+    "h": 248,
+    "hidden": false,
+    "id": "",
+    "natural": -1,
+    "parent": "wide-only",
+    "tag": "svg",
+    "w": 828
+   },
+   {
+    "display": "block",
+    "h": 0,
+    "hidden": true,
+    "id": "",
+    "natural": -1,
+    "parent": "narrow-only",
+    "tag": "svg",
+    "w": 0
+   },
+   {
+    "display": "block",
+    "h": 245,
+    "hidden": false,
+    "id": "",
+    "natural": -1,
+    "parent": "wide-only",
+    "tag": "svg",
+    "w": 828
+   },
+   {
+    "display": "block",
+    "h": 0,
+    "hidden": true,
+    "id": "",
+    "natural": -1,
+    "parent": "narrow-only",
+    "tag": "svg",
+    "w": 0
+   },
+   {
+    "display": "block",
+    "h": 966,
+    "hidden": false,
+    "id": "",
+    "natural": 2400,
+    "parent": "",
+    "tag": "img",
+    "w": 828
+   }
+  ],
+  "390": [
+   {
+    "display": "block",
+    "h": 0,
+    "hidden": true,
+    "id": "",
+    "natural": -1,
+    "parent": "wide-only",
+    "tag": "svg",
+    "w": 0
+   },
+   {
+    "display": "block",
+    "h": 225,
+    "hidden": false,
+    "id": "",
+    "natural": -1,
+    "parent": "narrow-only",
+    "tag": "svg",
+    "w": 449
+   },
+   {
+    "display": "block",
+    "h": 0,
+    "hidden": true,
+    "id": "",
+    "natural": -1,
+    "parent": "wide-only",
+    "tag": "svg",
+    "w": 0
+   },
+   {
+    "display": "block",
+    "h": 612,
+    "hidden": false,
+    "id": "",
+    "natural": -1,
+    "parent": "narrow-only",
+    "tag": "svg",
+    "w": 449
+   },
+   {
+    "display": "block",
+    "h": 0,
+    "hidden": true,
+    "id": "",
+    "natural": -1,
+    "parent": "wide-only",
+    "tag": "svg",
+    "w": 0
+   },
+   {
+    "display": "block",
+    "h": 539,
+    "hidden": false,
+    "id": "",
+    "natural": -1,
+    "parent": "narrow-only",
+    "tag": "svg",
+    "w": 449
+   },
+   {
+    "display": "block",
+    "h": 0,
+    "hidden": true,
+    "id": "",
+    "natural": -1,
+    "parent": "wide-only",
+    "tag": "svg",
+    "w": 0
+   },
+   {
+    "display": "block",
+    "h": 385,
+    "hidden": false,
+    "id": "",
+    "natural": -1,
+    "parent": "narrow-only",
+    "tag": "svg",
+    "w": 449
+   },
+   {
+    "display": "block",
+    "h": 1320,
+    "hidden": false,
+    "id": "",
+    "natural": 390,
+    "parent": "",
+    "tag": "img",
+    "w": 449
+   }
+  ]
+ }
+}

@@ -31,8 +31,8 @@
     "reason": "a sibling repository that is absent or not a git checkout cannot be examined at all; the branch names the repository and the reason, so the sweep is not red for a directory this machine does not have",
     "route": "nightly"
   },
-  "check_rendered_sizes.py :: skipped :: SKIPPED rendered-size check: no Chrome or Chromium on this m": {
-    "reason": "there is no browser on this machine to measure a drawing's rendered size; CI installs one and runs the same guard, and the skip names the missing dependency rather than reporting a size nobody measured",
+  "check_rendered_sizes.py :: skipped :: SKIPPED rendered-size check: no browser here and no recorded": {
+    "reason": "no browser and no recorded measurement means the drawings were never measured; the branch refuses rather than reporting a size nobody took",
     "route": "ci"
   },
   "check_test_count_moves.py :: cannot :: CANNOT CHECK: could not read the test files at HEAD and at %": {

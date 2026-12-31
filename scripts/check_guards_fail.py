@@ -98,6 +98,14 @@ def detect_py_numbers(repo: str) -> set:
         return set(re.findall(r"\d[\d,]*(?:\.\d+)?", handle.read()))
 
 
+def rendered_record_numbers(repo: str) -> set:
+    """Every number the recorded browser measurement states - what check_rendered_sizes compares to
+    when it has no browser, and what its CSS mutation has to be absent from."""
+    with open(os.path.join(repo, "bench", "rendered-sizes.json"), encoding="utf-8") as handle:
+        document = json.load(handle)
+    return set(re.findall(r"\d[\d,]*(?:\.\d+)?", json.dumps(document)))
+
+
 def malformed_claim_compared(repo: str) -> set:
     """The number check_malformed_claim compares the page against: the cases its tests assert.
 
@@ -317,7 +325,8 @@ CASES = [
          why="a chart is pinned to 240px, the size at which three charts once rendered illegibly "
              "while every static guard passed",
          mutation=("replace", "docs/index.html", ".chart{display:block;width:100%;",
-                   ".chart{display:block;width:240px;")),
+                   ".chart{display:block;width:240px;"),
+         absent=rendered_record_numbers),
     dict(guard="check_inspected_credit",
          why="the recorded inspected credit for a fixture is one byte lower than the ledger the "
              "parser produces, so a change to the inspected column went in without the record "
