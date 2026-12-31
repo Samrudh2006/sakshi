@@ -71,7 +71,7 @@ def main():
     if not CHROME:
         print("SKIPPED rendered-size check: no Chrome or Chromium on this machine, so the "
               "drawings on the page were not measured here")
-        return 0
+        return 3
     failures = 0
     for width in WIDTHS:
         sizes = render(width)

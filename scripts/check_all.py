@@ -165,6 +165,20 @@ def shard_range(total: int, index: int, count: int) -> tuple:
     return start, end
 
 
+def aggregate_exit(failures: int, undecided: int) -> int:
+    """An aggregate inherits the codes it aggregates.
+
+    1 when something failed - a known fault outranks an unknown; 3 when nothing failed but
+    something could not be decided; 0 only when every check decided and agreed. A wrapper can
+    then retry on 3, which it cannot do if this flattens both into 1.
+    """
+    if failures:
+        return 1
+    if undecided:
+        return 3
+    return 0
+
+
 def shards(items: list, count: int) -> list:
     """The shards, after asserting they cover every guard exactly once, in order."""
     pieces = []
@@ -194,6 +208,7 @@ def parse_shard(text: str) -> tuple:
 def run_all(verbose: bool = True, shard=None, profile=None) -> int:
     failures = 0
     guards_run = 0
+    undecided = []
     before = _tree_state()
     enumerated = guards()
     excluded = {}
@@ -228,7 +243,19 @@ def run_all(verbose: bool = True, shard=None, profile=None) -> int:
         if result.returncode != 0 and "the following arguments are required" in result.stderr:
             # a guard that needs a fixture or a run directory cannot be called
             # blind; say so instead of pretending it passed or failed
+            # Cannot be called blind: undecided, not passed. It is named in the total so the
+            # reader sees which guard was not decided rather than a number that quietly shrank.
             print("skip %s  needs arguments of its own" % name)
+            undecided.append(name)
+            continue
+        if result.returncode == 3:
+            # Three answers, not two. A guard that could not decide is not a guard that failed:
+            # calling an outage a disagreement is a false accusation, and flattening it into 1
+            # makes a full local gate red for a minute after every push.
+            print("undecided %s" % name)
+            for line in (result.stdout + result.stderr).strip().splitlines()[-3:]:
+                print("     " + line)
+            undecided.append(name)
             continue
         if result.returncode != 0:
             failures += 1
@@ -281,17 +308,22 @@ def run_all(verbose: bool = True, shard=None, profile=None) -> int:
                          {line[3:] for line in before.splitlines()})
         print("\nnote: running the guards rewrote %d file(s): %s"
               % (len(changed), ", ".join(changed[:5])), file=sys.stderr)
+    where = "shard %d of %d: " % (shard[0], shard[1]) if shard else ""
+    code = aggregate_exit(failures, len(undecided))
     if failures:
-        print("\n%s%d guard(s) failed" % (
-            "shard %d of %d: " % (shard[0], shard[1]) if shard else "", failures), file=sys.stderr)
-        return 1
-    if shard is not None:
+        print("\n%s%d guard(s) failed, %d passed, %d could not be decided"
+              % (where, failures, guards_run, len(undecided)), file=sys.stderr)
+    elif undecided:
+        print("\n%snothing failed and %d guard(s) could not be decided: %s"
+              % (where, len(undecided), ", ".join(undecided[:8])), file=sys.stderr)
+    if shard is not None and code == 0:
         index, count = shard
         print("\nshard %d of %d passes (%d of %d guard(s) in this shard, floor %d over the "
               "repository)" % (index, count, guards_run, len(enumerated), GUARD_FLOOR))
         return 0
-    print("\nall guards pass")
-    return 0
+    if code == 0:
+        print("\nall guards pass")
+    return code
 
 
 def _visible_numbers(page: str, limit: int = 8) -> list:

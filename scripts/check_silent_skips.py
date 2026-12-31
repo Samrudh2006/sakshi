@@ -103,6 +103,7 @@ def printed_before(node: ast.AST, body: list) -> str:
 
 def branches(directory: str = "") -> list:
     """(script, first word, message head) for every skip-shaped print-then-return-0 branch."""
+    """(script, first word, message head, path, return value) per skip-shaped branch."""
     found = []
     for name in sorted(os.listdir(directory or SCRIPTS)):
         if not name.endswith(".py") or name == "check_silent_skips.py":
@@ -111,13 +112,13 @@ def branches(directory: str = "") -> list:
         try:
             tree = ast.parse(open(path, encoding="utf-8").read(), filename=path)
         except SyntaxError as exc:
-            found.append((name, "syntax-error", str(exc)[:60], path))
+            found.append((name, "syntax-error", str(exc)[:60], path, 1))
             continue
         for func in [n for n in ast.walk(tree) if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))]:
             for node in ast.walk(func):
                 if not isinstance(node, ast.Return) or not isinstance(node.value, ast.Constant):
                     continue
-                if node.value.value != 0:
+                if node.value.value not in (0, 3):
                     continue
                 # Every block a return can sit in, including an except handler's body: the
                 # first version walked Try.body and missed "unverified: could not fetch", which
@@ -136,7 +137,7 @@ def branches(directory: str = "") -> list:
                         continue
                     word = first_word(message)
                     if word in SKIP_WORDS:
-                        found.append((name, word, message.strip()[:60], path))
+                        found.append((name, word, message.strip()[:60], path, node.value.value))
                     break
     return found
 
@@ -159,7 +160,9 @@ def main(argv=None) -> int:
     args = parser.parse_args(argv)
 
     found = branches(args.scripts)
-    keys = {key_of(s, w, h) for s, w, h, _ in found}
+    keys = {key_of(s, w, h) for s, w, h, _, _ in found}
+    passing = sorted(key_of(s, w, h) for s, w, h, _, value in found if value == 0)
+    deciding = sorted(key_of(s, w, h) for s, w, h, _, value in found if value == 3)
     if args.register:
         old = load()
         new = {k: old.get(k, "") for k in sorted(keys)}
@@ -191,9 +194,10 @@ def main(argv=None) -> int:
             continue
         if route not in ROUTE_WORDS and not os.path.exists(os.path.join(ROOT, route)):
             bad_route.append((key, route))
+    values = {key_of(s, w, h): v for s, w, h, _, v in found}
     for key in unregistered:
-        print("SILENT SKIP: %s prints a skip and returns 0, and is not registered with a reason"
-              % key, file=sys.stderr)
+        print("SILENT SKIP: %s prints a skip and returns %d, and is not registered with a reason"
+              % (key, values.get(key, 0)), file=sys.stderr)
     for key in stale:
         print("SILENT SKIP: %s is registered and no longer exists - a stale waiver hides the gap "
               "it was written for" % key, file=sys.stderr)
@@ -207,8 +211,13 @@ def main(argv=None) -> int:
               "that does not exist"
               % (len(unregistered), len(stale), len(unreasoned), len(bad_route)), file=sys.stderr)
         return 1
-    print("%d skip-shaped branch(es), each registered with a reason and a route it runs on instead"
-          % len(keys))
+    print("%d skip-shaped branch(es): %d return 3 (cannot decide) and %d still return 0; each is "
+          "registered with a reason and a route it runs on instead"
+          % (len(keys), len(deciding), len(passing)))
+    if passing:
+        print("SILENT SKIP: %d branch(es) print a skip and still exit 0: %s"
+              % (len(passing), ", ".join(passing[:4])), file=sys.stderr)
+        return 1
     return 0
 
 

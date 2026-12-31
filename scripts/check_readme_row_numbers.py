@@ -372,8 +372,10 @@ def main(argv: list[str] | None = None) -> int:
     try:
         problems, rows, checked = check(repo, args.ref)
     except SystemExit as exc:
+        # Cannot decide about a repository that is not here. 3, not 0: a skip that exits 0 is
+        # counted as a pass by every aggregate above it.
         print("skip  %s: %s" % (name, exc))
-        return 0
+        return 3
     # A unit note is not a defect: the row states the right number in the unit a reader wants,
     # and the file stores it in another. It is worth printing and not worth failing.
     notes = [p for p in problems if p.startswith("NOTE")]

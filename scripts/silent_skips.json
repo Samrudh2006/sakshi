@@ -1,4 +1,12 @@
 {
+  "check_build_stamp.py :: cannot :: CANNOT CHECK: this clone is shallow and does not contain the": {
+    "reason": "a shallow clone does not contain the stamped commit, so the stamp cannot be checked here; the branch says so and names the fix rather than calling the page wrong",
+    "route": "manual"
+  },
+  "check_commit_identity.py :: cannot :: CANNOT CHECK: this clone is shallow, so its history is trunc": {
+    "reason": "a shallow clone cannot answer for the whole history; the branch refuses with 3 rather than reporting a truncated history as clean",
+    "route": "manual"
+  },
   "check_live.py :: unverified :: unverified: Pages is serving docs/index.html from %s, and no": {
     "reason": "the served bytes are an older commit but every figure on the page is identical, so there is no figure to disagree about; the branch names the commit it read rather than passing silently",
     "route": "post-deploy"

@@ -103,8 +103,10 @@ def main(argv=None) -> int:
     try:
         served = fetch(args.url)
     except (urllib.error.URLError, OSError, ValueError) as exc:
+        # Cannot decide, and says so with the code that means it: 1 would accuse the deploy of
+        # being wrong when the probe never looked, and 0 would call an outage a verified match.
         print("unverified: could not fetch %s (%s)" % (args.url, exc))
-        return 0
+        return 3
 
     committed = open(PAGE, encoding="utf-8").read()
     deadline = time.time() + max(0, args.wait)
@@ -130,7 +132,7 @@ def main(argv=None) -> int:
         if served_figures == wanted:
             print("unverified: Pages is serving docs/index.html from %s, and no figure "
                   "changed between it and this checkout (%s)" % (rev, head))
-            return 0
+            return 3
         # Before calling this a stale deploy, ask once more past the cache: a
         # query string is a different cache key, and Pages serves the same page for it.
         try:
@@ -155,7 +157,7 @@ def main(argv=None) -> int:
 
     print("unverified: the served page matches no committed revision of docs/index.html in "
           "the last %d (Pages is probably still deploying)" % HISTORY)
-    return 0
+    return 3
 
 
 if __name__ == "__main__":
