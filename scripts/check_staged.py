@@ -29,6 +29,13 @@ Fixes in this copy, each one found in a real repository after the previous copy 
    call here reads with core.quotePath=false.
 4. Bare mode called `git hash-object` on a path deleted from the working tree but not staged,
    which raises. That state is now named.
+5. `--intends-all` built its list from `git diff HEAD --name-only`, which by definition cannot
+   name a file HEAD does not have. A brand-new file left untracked was therefore invisible: with
+   one staged edit beside it the check printed "1 file(s) intended, each staged" and exited 0
+   while `git status --porcelain` reported `?? new_module.py`. Measured 2026-12-31 in a scratch
+   repository with exactly that state. The list now also asks git for the untracked set
+   (`git ls-files --others --exclude-standard`), because a check that derives everything from a
+   diff against HEAD shares the writer's assumption that the file set is the set HEAD knows.
 
 The pass line counts what it examined and names any deletion, so a deletion is visible rather
 than silent.
@@ -122,7 +129,11 @@ def main(argv: list[str] | None = None) -> int:
         # base: once the work is staged it is empty, so a pre-commit hook built on it compares
         # nothing and passes. That bug was in the shipped version of this file.
         changed = git("diff", "HEAD", "--name-only").splitlines()
-        intended.extend(p for p in changed if p not in intended)
+        # `git diff HEAD` names files HEAD has. A new file is in neither side of that diff, so it
+        # is asked for separately; deriving the set from the diff alone is how a new module ships
+        # without ever being looked at. --exclude-standard keeps ignored scratch out of the list.
+        untracked = git("ls-files", "--others", "--exclude-standard").splitlines()
+        intended.extend(p for p in changed + untracked if p not in intended)
     if not intended and not args.intends_all:
         # Bare invocation happens in the repo-wide check sweep, where there is no commit to
         # check. Rather than reporting nothing to do (the "0 checks, ok" failure mode), compare
@@ -173,8 +184,8 @@ def main(argv: list[str] | None = None) -> int:
     if not intended:
         # --intends-all with an empty list: the tree is identical to HEAD, so there is nothing to
         # commit. Say so and fail, because a hook that passes here is a hook that never ran.
-        print("STAGING: --intends-all named no files: the tree matches HEAD, so there is nothing "
-              "to check and nothing to commit", file=sys.stderr)
+        print("STAGING: --intends-all named no files: the tree matches HEAD and holds no untracked "
+              "file, so there is nothing to check and nothing to commit", file=sys.stderr)
         return 1
 
     # core.checkStat=false is the setting that makes this environment dangerous: git stops
