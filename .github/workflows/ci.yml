@@ -83,6 +83,26 @@ jobs:
             set -e
             START=$(date +%s)
             step() { echo "== termux: $* after $(( $(date +%s) - START ))s"; }
+            # A step that cannot say why it failed costs a run per guess. Twice now this leg went red
+            # and the only reader who could see the reason held a token with admin rights; the job's
+            # own output named a host and left the phase to the imagination. This prints the phase
+            # marker, the package log, the sources apt actually had, and apt's own acquire debug on
+            # any failure, so the next red run explains itself to whoever reads it - and the debug
+            # re-run is bounded by its own timeout like every other network call here.
+            on_error() {
+              rc=$?
+              echo "== termux: FAILED rc=$rc after $(( $(date +%s) - START ))s"
+              echo "--- last 40 lines of the package log ---"
+              tail -40 "$HOME/pkg.log" 2>/dev/null || echo "(no package log)"
+              echo "--- sources apt has ---"
+              cat "$PREFIX/etc/apt/sources.list" 2>/dev/null
+              cat "$PREFIX"/etc/apt/sources.list.d/* 2>/dev/null || true
+              cat "$PREFIX"/etc/apt/apt.conf.d/99-no-xz 2>/dev/null || true
+              echo "--- apt acquire debug, bounded ---"
+              timeout 60 apt-get -o Debug::Acquire::http=true update 2>&1 | tail -40 || true
+              exit "$rc"
+            }
+            trap on_error ERR
             have_python() { command -v python >/dev/null 2>&1 || command -v python3 >/dev/null 2>&1; }
             if ! have_python; then
               # Measured 2026-12-31, straight HTTP status for each host and index variant:
