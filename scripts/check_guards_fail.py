@@ -420,8 +420,12 @@ EXEMPT = {  # name: (reason, token the reason names, which must exist in the gua
                              "history is one synthetic commit", "committer"),
     "check_sections": ("compares each commit message against the change that commit carried, which "
                       "needs the real history", "commit"),
-    "check_live": ("compares the deployed site against this tree; a copy does not change what is "
-                  "served, so no planted fault can move it", "http"),
+    "check_live": ("compares the deployed site against this tree, and a copy of the tree does not "
+                  "change what is served - so the harness cannot plant a fault in it. Its stale and "
+                  "unverified branches are proved instead against a local HTTP server serving an "
+                  "older committed page and a page that matches no revision: "
+                  "tests/test_check_live.py, three cases, and both fail when the comparison is "
+                  "blinded", "http"),
     "check_staged": ("reads the real index: which paths are staged, and against which HEAD", "--cached"),
     "check_worktree_matches_index": ("reads the real repository's stat cache and index, which a "
                                     "copy does not have", "stat"),
