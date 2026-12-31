@@ -1,0 +1,6 @@
+# The checkout is byte-exact on every platform. Every comparison in this repository - a file
+# against its index blob, docs/engine against the package it is copied from, a served page against
+# this checkout - is a comparison of content, and that is only true everywhere if git never rewrites
+# line endings on the way in. `* -text` is that decision, in one place, instead of a normalising
+# function in every guard. scripts/check_checkout_bytes.py keeps it true.
+* -text

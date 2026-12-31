@@ -127,6 +127,19 @@ def clear_progress():
 LOCK_NOTE = ""
 
 
+def display_path(path: str) -> str:
+    """The path relative to ROOT when it can be expressed that way, and absolute when it cannot.
+
+    os.path.relpath raises ValueError when the two are on different mounts: a Windows runner keeps
+    the checkout on D: and tempfile.gettempdir() on C:, so a message about a lock in temp crashed
+    the run with "path is on mount 'C:', start on mount 'D:'". A message is not worth a crash.
+    """
+    try:
+        return os.path.relpath(path, ROOT)
+    except ValueError:
+        return path
+
+
 def take_lock():
     """One land at a time. A lock left by a killed run is not a reason to stop forever.
 
@@ -178,22 +191,22 @@ def take_lock():
                 os.remove(LOCK)
             except OSError:
                 LOCK_NOTE = ("the lock at %s could not be removed, so nothing was measured"
-                             % os.path.relpath(LOCK, ROOT))
+                             % display_path(LOCK))
                 return False
             print("reclaimed the lock: %s held %s, and %s"
-                  % (os.path.relpath(LOCK, ROOT),
+                  % (display_path(LOCK),
                      ("process %d" % holder) if holder else "no readable process id",
                      "that process is gone" if not alive else "it is older than %d seconds"
                      % LOCK_STALE_SECONDS))
             return take_lock()
         if holder:
             LOCK_NOTE = ("process %d holds it (%d seconds old). If that is not a land you started, "
-                         "remove %s" % (holder, int(age), os.path.relpath(LOCK, ROOT)))
+                         "remove %s" % (holder, int(age), display_path(LOCK)))
         else:
             LOCK_NOTE = ("it holds %r, which is not a process id, and it is %d seconds old. If no "
                          "land is running, remove %s"
                          % ((open(LOCK, encoding="utf-8").read().strip() if os.path.exists(LOCK) else ""),
-                            int(age), os.path.relpath(LOCK, ROOT)))
+                            int(age), display_path(LOCK)))
         return False
 
 
@@ -395,7 +408,7 @@ def main():
         return 1
 
     if not take_lock():
-        print("locked: %s exists and %s. Nothing measured." % (os.path.relpath(LOCK, ROOT), LOCK_NOTE))
+        print("locked: %s exists and %s. Nothing measured." % (display_path(LOCK), LOCK_NOTE))
         return EXIT_LOCKED
     if args.push and not args.dry_run:
         ok, why = write_access()

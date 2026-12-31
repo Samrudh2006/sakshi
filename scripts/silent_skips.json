@@ -3,6 +3,10 @@
     "reason": "a shallow clone does not contain the stamped commit, so the stamp cannot be checked here; the branch says so and names the fix rather than calling the page wrong",
     "route": "manual"
   },
+  "check_checkout_bytes.py :: cannot :: CANNOT CHECK: examined no files at all - this is not a pass": {
+    "reason": "a tree with no files to examine cannot be answered about; the branch refuses rather than reporting a pass over nothing",
+    "route": "ci"
+  },
   "check_commit_identity.py :: cannot :: CANNOT CHECK: this clone is shallow, so its history is trunc": {
     "reason": "a shallow clone cannot answer for the whole history; the branch refuses with 3 rather than reporting a truncated history as clean",
     "route": "manual"

@@ -87,6 +87,10 @@ CASES = [
              "every one-character number before comparing, so exactly this drift was invisible "
              "and a two-digit change was the only one it could see",
          mutation=("replace", "README.md", "**8 of 8 captures**", "**7 of 8 captures**")),
+    dict(guard="check_checkout_bytes",
+         why="a CRLF appended to the README: the checkout is then not byte-exact on every platform, "
+             "and every content comparison in the repository becomes a platform-dependent one",
+         mutation=("append", "README.md", "\r\n")),
     dict(guard="check_malformed_claim",
          why="the limits section states 8 malformed inputs where the test exercises 7, so the "
              "page claims a case nobody ran",

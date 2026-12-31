@@ -24,6 +24,12 @@ class TheLockSaysWhatItFound(unittest.TestCase):
         land.LOCK = self.path
 
     def tearDown(self):
+        # Remove the lock even when an assertion failed, so a red test does not leave a lock in the
+        # system temp directory that the next run trips over.
+        try:
+            os.remove(self.path)
+        except OSError:
+            pass
         land.LOCK = self.saved
         land.LOCK_NOTE = ""
         self.tmp.cleanup()
@@ -36,6 +42,13 @@ class TheLockSaysWhatItFound(unittest.TestCase):
             stamp = time.time() - age
             os.utime(self.path, (stamp, stamp))
         return land.take_lock()
+
+    def test_a_path_on_another_mount_does_not_crash_the_message(self):
+        # Windows keeps the checkout on D: and the system temp on C:, and relpath across two mounts
+        # raises ValueError. On Linux the same call returns a relative path with ".." in it; both
+        # answers are fine, and raising is not.
+        outside = os.path.join(os.sep, "somewhere", "else", "x")
+        self.assertTrue(land.display_path(outside))
 
     def test_a_live_pid_is_named(self):
         self.assertFalse(self.take(str(os.getpid())))
