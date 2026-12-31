@@ -31,7 +31,11 @@ EMAIL = "samrudhdwivedula12@gmail.com"
 # Gates that can only be true after the commit exists: they compare the working tree with
 # the index, or the commit's author with the one this repository requires. They run after
 # the commit instead, and a failure there is reported before anything is pushed.
-POST_COMMIT = {"check_staged.py", "check_worktree_matches_index.py", "check_commit_identity.py"}
+POST_COMMIT = {"check_staged.py", "check_worktree_matches_index.py", "check_commit_identity.py",
+               # The test count compares HEAD with HEAD~1, so it can only see this commit once it
+               # exists. A fall in the count that nobody named is how thirteen tests disappeared in
+               # another repository today.
+               "check_test_count_moves.py"}
 
 # A gate run has to fit in one shell call, and the whole gate no longer does: check_palette.py
 # takes 25 seconds and check_worktree_matches_index.py 34, so land.py was killed mid-run twice
