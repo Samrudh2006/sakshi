@@ -25,6 +25,7 @@ import base64
 import json
 import os
 import re
+import re
 import subprocess
 import sys
 import tempfile
@@ -33,6 +34,17 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CONSOLE = os.path.join(ROOT, "docs", "console.html")
 # A capture the page does not carry, so the comparison has an input from outside it.
 THIRD = os.path.join(ROOT, "tests", "fixtures", "mixed-http-tls-dns.pcap")
+
+
+def live_markup(html: str) -> str:
+    """The page without its HTML comments.
+
+    A comment is not a property. Every check below is a substring test on the page, so the string in
+    an HTML comment satisfied it: moving a link or a script assignment into a comment left the guard
+    green while the page no longer did the thing. Comments are removed here, at equal length, so an
+    offset in the result is an offset in the page.
+    """
+    return re.sub(r"<!--.*?-->", lambda m: " " * len(m.group(0)), html, flags=re.S)
 
 
 def samples() -> dict:
@@ -96,7 +108,7 @@ def main() -> int:
     if "URLSearchParams(location.search)" not in html or 'get("run")' not in html:
         failures.append("docs/console.html does not read a ?run= parameter, so the landing "
                         "page's Use now lands on a console that has not started")
-    page = open(os.path.join(ROOT, "docs", "index.html"), encoding="utf-8").read()
+    page = live_markup(open(os.path.join(ROOT, "docs", "index.html"), encoding="utf-8").read())
     if 'href="./console.html?run=1"' not in page:
         failures.append("docs/index.html's Use now link does not ask the console to run")
     if "console.html?run=1" in page and 'href="./console.html"' in page.replace('href="./console.html?run=1"', ""):

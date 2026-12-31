@@ -158,6 +158,17 @@ def readme_row_compared(repo: str) -> set:
 
 
 CASES = [
+    dict(guard="check_input_dependence",
+         why="the Use-now link is moved into an HTML comment: the string is still on the page, so a "
+             "substring check passes, while the page no longer links a run - a comment is not a "
+             "property",
+         mutation=("replace", "docs/index.html", 'href="./console.html?run=1"',
+                   '<!-- href="./console.html?run=1" -->')),
+    dict(guard="check_engine_sync",
+         why="the engine base assignment is moved into an HTML comment: the text a substring check "
+             "looks for is still there, and the page no longer loads ./engine/",
+         mutation=("replace", "docs/console.html", 'var ENGINE_BASE = "./engine/";',
+                   '<!-- var ENGINE_BASE = "./engine/"; -->')),
     dict(guard="check_workflow_timeouts",
          why="a step's outer cap is cut to one minute while its inner caps still sum past it, so the "
              "outer cap would fire before anything inside could report - the shape that cost a "
