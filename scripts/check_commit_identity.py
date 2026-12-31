@@ -297,7 +297,12 @@ def main(argv=None) -> int:
                         help="fail on any co-author trailer in the history, not only on HEAD")
     args = parser.parse_args(argv)
 
-    if not args.staged_identity and shallow():
+    # Two flags here add checks and one of them used to switch the other off: --staged-identity took
+    # the branch that skips the history, so --staged-identity --strict-trailers reported "identity ok"
+    # on a history full of trailers. Flags accumulate: each requested check runs, every finding is
+    # collected, and there is one exit path at the end.
+    needs_history = (not args.staged_identity) or args.strict_trailers
+    if needs_history and shallow():
         # Exit 3, not 1: 1 means the history is wrong, and this means the question could not be
         # asked. No count in the message - a number here can be one, or zero, and either reads as
         # a measurement of a history this clone cannot see.
@@ -305,14 +310,19 @@ def main(argv=None) -> int:
               "it can see is not every commit. Run `git fetch --unshallow` and check again.",
               file=sys.stderr)
         return 3
+    problems = []
+    # The success line says what ran, not what was asked for: when the body above skipped the trailer
+    # scan, an args-based message claimed it had found no trailer in a history full of them.
+    trailers_checked = False
     if args.staged_identity:
-        problems = staged_identity()
+        problems += staged_identity()
     else:
-        problems = check_history(args.limit) + head_message_problems() + range_trailers()
-        if args.strict_trailers:
-            legacy = legacy_trailers()
-            if legacy:
-                problems.append("%d commit(s) in this history carry a co-author trailer" % legacy)
+        problems += check_history(args.limit) + head_message_problems() + range_trailers()
+    if args.strict_trailers:
+        trailers_checked = True
+        legacy = legacy_trailers()
+        if legacy:
+            problems.append("%d commit(s) in this history carry a co-author trailer" % legacy)
     if problems:
         note = inheritance_note() if args.staged_identity else ""
         if note:
@@ -323,8 +333,11 @@ def main(argv=None) -> int:
             print("\nSet it before committing:\n  git config user.name \"%s\"\n  git config user.email %s"
                   % (NAME, EMAIL), file=sys.stderr)
         return 1
-    if args.staged_identity:
+    if args.staged_identity and not trailers_checked:
         print("identity ok: %s <%s>" % (NAME, EMAIL))
+    elif args.staged_identity and trailers_checked:
+        print("identity ok: %s <%s>, and no commit in this history carries a co-author trailer"
+              % (NAME, EMAIL))
     else:
         total = len(history(args.limit))
         print("every one of the %d commits%s is %s <%s> as author and committer, and HEAD carries "
