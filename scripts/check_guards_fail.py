@@ -158,6 +158,13 @@ def readme_row_compared(repo: str) -> set:
 
 
 CASES = [
+    dict(guard="check_workflow_timeouts",
+         why="a step's outer cap is cut to one minute while its inner caps still sum past it, so the "
+             "outer cap would fire before anything inside could report - the shape that cost a "
+             "twenty-five minute silent kill",
+         mutation=("replace", ".github/workflows/ci.yml",
+                   "      - name: Run inside a Termux userland\n        timeout-minutes: 25",
+                   "      - name: Run inside a Termux userland\n        timeout-minutes: 1")),
     dict(guard="check_records_carry_content",
          why="the RDP parser emits a record whose only fields are framing - packet and stream - "
              "which is the shape the guard exists for: a frame walked past and dressed as a record",
@@ -392,6 +399,9 @@ CASES = [
 # Guards whose fault cannot be planted in a copy of this tree. Named rather than quietly absent:
 # an exemption that is not written down is how a gap becomes permanent.
 EXEMPT = {  # name: (reason, token the reason names, which must exist in the guard)
+    "check_test_count_moves": ("reads the test functions at HEAD and at a base revision through git, "
+                               "so a mutation of the working tree is invisible to it and only a "
+                               "commit that removes a test can move its input", "files_at"),
     "check_build_stamp": ("the stamp names a commit that must be an ancestor of HEAD; the copy has "
                          "one commit, so its clean run fails for a reason no case can separate "
                          "from the fault", "ancestor"),
