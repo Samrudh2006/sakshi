@@ -39,7 +39,11 @@ import glob
 import json
 import os
 import re
+import os
 import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import page_text  # noqa: E402
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
@@ -152,8 +156,7 @@ def runner_profile_in_build() -> list:
     """
     found = []
     for path in sorted(glob.glob(os.path.join(ROOT, ".github", "workflows", "*.y*ml"))):
-        with open(path, encoding="utf-8") as fh:
-            text = fh.read()
+        text = page_text.yaml_live(open(path, encoding="utf-8").read())
         if "check_all.py" in text and "--profile ci" in text:
             found.append(os.path.basename(path))
     return found

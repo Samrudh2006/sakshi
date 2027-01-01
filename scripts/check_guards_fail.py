@@ -158,6 +158,18 @@ def readme_row_compared(repo: str) -> set:
 
 
 CASES = [
+    dict(guard="check_speed_claims",
+         why="the page's speed claim is moved into an HTML comment: the token is still in the file, so "
+             "a substring check passes while the page states no speed",
+         mutation=("replace", "docs/index.html", "0.15 s", "<!-- 0.15 s -->")),
+    dict(guard="check_ci_parity",
+         why="the build's gate is commented out and replaced with an echo: the commented line still "
+             "contains the command the parity guard searches for, so CI would run no gates and the "
+             "guard would say it does",
+         mutation=("replace", ".github/workflows/ci.yml",
+                   "        run: python scripts/check_all.py --profile ci",
+                   "        # run: python scripts/check_all.py --profile ci\n"
+                   "        run: echo \"gates skipped\"")),
     dict(guard="check_malformed_claim",
          why="the page's malformed-input claim is moved into an HTML comment: the string is still in "
              "the file, so a substring check passes while the page states nothing",

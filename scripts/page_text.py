@@ -21,6 +21,25 @@ def live_markup(html: str) -> str:
     return COMMENT.sub(lambda match: " " * len(match.group(0)), html)
 
 
+def yaml_live(text: str) -> str:
+    """The workflow as the runner reads it: comment lines and trailing comments removed.
+
+    Same defect as an HTML comment: a commented-out `run:` line still contains the command it used to
+    run, so a guard searching the workflow's text for that command stayed green while the step did
+    nothing. Only comments at a line start or after whitespace are stripped, so a `#` inside a value
+    (a URL fragment, a shell parameter) is left alone.
+    """
+    out = []
+    for line in text.splitlines():
+        stripped = line.lstrip()
+        if stripped.startswith("#"):
+            out.append("")
+            continue
+        cut = re.search(r"\s#", line)
+        out.append(line[:cut.start()] if cut else line)
+    return "\n".join(out)
+
+
 def read(path: str) -> str:
     """Read a page from disk and return its live markup."""
     with open(path, encoding="utf-8") as handle:

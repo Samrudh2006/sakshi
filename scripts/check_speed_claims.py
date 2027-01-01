@@ -9,7 +9,11 @@ this guard requires the page and the README to print those figures.
 """
 import json
 import pathlib
+import os
 import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import page_text  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SPEED = ROOT / "bench" / "speed.json"
@@ -29,7 +33,7 @@ def main():
         tokens.append(f"{f['seconds_median']:.2f} s")
     failures = []
     for path in TARGETS:
-        text = path.read_text(encoding="utf-8")
+        text = page_text.read(str(path)) if path.suffix == ".html" else path.read_text(encoding="utf-8")
         for tok in tokens:
             if tok not in text:
                 failures.append(f"{path.name}: no {tok!r} from bench/speed.json")
