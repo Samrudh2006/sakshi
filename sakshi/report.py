@@ -34,7 +34,18 @@ h2 .count{color:var(--dim);font-weight:400;font-size:13px}
 table{width:100%;border-collapse:collapse;font-size:13px}
 .tw table{width:max-content;min-width:100%}
 .tw th,.tw td{white-space:nowrap}
-.tw td.wrap{white-space:normal;overflow-wrap:anywhere;max-width:340px}
+/* The file table is the one table that must fit a laptop without a horizontal scroller: nine
+   columns could not, so the two hashes moved to a second line and the four scannable columns share
+   the first. Fixed layout plus an ellipsis is what makes the url clip honestly instead of
+   squeezing into a five-character column. */
+.tw table.files{width:100%;min-width:0;table-layout:fixed}
+.tw table.files th,.tw table.files td{overflow:hidden;text-overflow:ellipsis}
+.tw table.files th.t,.tw table.files td.t{width:24%}
+.tw table.files th.n,.tw table.files td.n{width:11%}
+.tw table.files th.d,.tw table.files td.d{width:12%}
+.tw table.files th.u,.tw table.files td.u{width:53%}
+.tw table.files tr.f td{border-bottom:0;padding-bottom:2px}
+.tw table.files tr.h td{border-bottom:1px solid var(--line);padding-top:0;color:var(--dim);font-size:11px}
 th,td{text-align:left;padding:7px 9px;border-bottom:1px solid var(--line);vertical-align:top}
 th{color:var(--dim);font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.06em}
 tr:hover td{background:var(--panel2)}
@@ -70,7 +81,7 @@ def _e(value):
     return html.escape("" if value is None else str(value))
 
 
-def _table(columns, rows, limit=200, redact=False, wrap=()):
+def _table(columns, rows, limit=200, redact=False):
     """The evidence table. With redact, a column of passwords is masked, not dropped.
 
     Dropping the column would hide that a credential was recovered at all, which is the
@@ -91,8 +102,7 @@ def _table(columns, rows, limit=200, redact=False, wrap=()):
         for index, cell in enumerate(row):
             if redact and index in secret:
                 cell = _mask(cell)
-            out.append("<td class='mono%s'>%s</td>"
-                       % (" wrap" if index in wrap else "", _e(cell)))
+            out.append("<td class='mono'>%s</td>" % _e(cell))
         out.append("</tr>")
     out.append("</tbody></table></div>")
     if len(rows) > limit:
@@ -101,6 +111,31 @@ def _table(columns, rows, limit=200, redact=False, wrap=()):
 
 
 UNIDENTIFIED_LABEL = "unidentified bytes"
+
+
+def file_table(files):
+    """One row per file, in two lines: what a reader scans on top, the hashes underneath.
+
+    Nine columns cannot fit a 1440 viewport when two of them are a 64-character and a 32-character
+    hash, and nobody reads a hash down a table - they copy one. So the hashes move to a second line
+    at full width, and type, bytes, direction and url share the first. The url takes what is left
+    and clips with a real ellipsis, so a clipped value reads as clipped rather than as the value;
+    the whole of it stays in the title attribute and in the JSON.
+    """
+    out = ["<div class='tw'><table class='files'><thead><tr>"
+           "<th class='t'>type</th><th class='n'>bytes</th><th class='d'>direction</th>"
+           "<th class='u'>url (declared, ~ from the request)</th></tr></thead><tbody>"]
+    for f in files:
+        mark = "~ " if f.get("url_source") == "inferred" else ""
+        url = f.get("url") or ""
+        out.append("<tr class='f'><td class='t mono'>%s</td><td class='n mono'>%s</td>"
+                   "<td class='d mono'>%s</td><td class='u mono' title='%s'>%s%s</td></tr>"
+                   % (_e(f.get("kind") or UNIDENTIFIED_LABEL), f["size"], _e(f["direction"]),
+                      _e(mark + url), _e(mark), _e(url)))
+        out.append("<tr class='h'><td colspan='4' class='mono'>sha256 %s &nbsp; md5 %s</td></tr>"
+                   % (_e(f["sha256"]), _e(f["md5"])))
+    out.append("</tbody></table></div>")
+    return "".join(out)
 
 
 def files_summary(files):
@@ -502,13 +537,7 @@ def render_html(analysis, findings, redact=False):
         # every file, and the table shows the largest ones with the remainder stated as a number.
         shown = sorted(analysis.files, key=lambda f: f["size"], reverse=True)[:40]
         inferred = sum(1 for f in shown if f.get("url_source") == "inferred")
-        out.append(_table(["type", "bytes", "sha256", "md5", "direction",
-                           "url (declared, ~ from the request)"],
-                          [[f.get("kind") or UNIDENTIFIED_LABEL, f["size"], f["sha256"], f["md5"],
-                            f["direction"],
-                            ("~ " if f.get("url_source") == "inferred" else "")
-                            + (f.get("url") or "")[:120]] for f in shown],
-                          limit=len(shown), wrap=(5,)))
+        out.append(file_table(shown))
         if inferred:
             out.append("<p class='why'>%d of the %d rows above carry ~ : the response named no URL "
                        "of its own, so the value is the host and path the client asked for. The two "

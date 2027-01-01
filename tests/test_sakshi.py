@@ -202,6 +202,66 @@ class TestFileUrl(unittest.TestCase):
             self.assertEqual(f.get("url_source"), "request", f)
 
 
+class TestFileTableShape(unittest.TestCase):
+    """Nine columns could not fit a laptop, so a file is two lines rather than nine columns.
+
+    The hashes moved to their own line at full width - nobody reads a hash down a table, they copy
+    one - and type, bytes, direction and url share the first line. The table is fixed-layout at
+    100% width, so the url clips with a real ellipsis inside a column that fits, instead of the
+    whole table scrolling sideways and cutting every value off mid-host.
+    """
+
+    def test_the_file_table_is_four_columns_and_two_lines_per_file(self):
+        a = Analysis(os.path.join(FIXTURES, "http-injection.pcap")).run()
+        self.assertTrue(a.files)
+        html = report.render_html(a, detect.build_findings(a))
+        self.assertIn("<table class='files'>", html)
+        self.assertIn("url (declared, ~ from the request)", html)
+        self.assertEqual(html.count("<tr class='f'>"), html.count("<tr class='h'>"),
+                         "every file row carries exactly one hash line")
+
+    def test_the_table_fits_its_container_instead_of_scrolling(self):
+        a = Analysis(os.path.join(FIXTURES, "http-injection.pcap")).run()
+        html = report.render_html(a, detect.build_findings(a))
+        self.assertIn(".tw table.files{width:100%;min-width:0;table-layout:fixed}", html)
+        self.assertIn("text-overflow:ellipsis", html)
+
+    def test_a_plain_table_has_no_wrapping_cells(self):
+        html = report._table(["a", "b"], [["1", "2"]])
+        self.assertNotIn("mono wrap", html)
+
+
+class TestFileUrl(unittest.TestCase):
+    """A carved download says what was asked for, and says whether the response named it.
+
+    On 2026-12-10 the largest row - a 35 MB Mach-O - had an empty URL column, because the download
+    record only carried content-location or x-url and that server sent neither. 68 of that capture's
+    175 files were in that state. The host and path the client asked for are known from the request,
+    so they are used, and marked, because an inferred URL is not the same claim as a declared one.
+    """
+
+    def test_a_response_without_a_url_takes_the_requests_and_says_so(self):
+        a = Analysis(os.path.join(FIXTURES, "http-injection.pcap")).run()
+        downloads = [f for f in a.files if f.get("direction") != "upload"]
+        self.assertTrue(downloads)
+        for f in downloads:
+            self.assertEqual(f.get("url_source"), "inferred", f)
+            self.assertTrue(f.get("url"), "a download with no URL at all is the defect this fixed")
+
+    def test_the_report_marks_an_inferred_url_and_counts_it(self):
+        a = Analysis(os.path.join(FIXTURES, "http-injection.pcap")).run()
+        html = report.render_html(a, detect.build_findings(a))
+        self.assertIn("url (declared, ~ from the request)", html)
+        self.assertIn("carry ~ : the response named no URL", html)
+        self.assertIn("~ ", html)
+
+    def test_an_upload_url_is_the_requests_own_and_is_not_marked(self):
+        a = Analysis(os.path.join(FIXTURES, "http-injection.pcap")).run()
+        uploads = [f for f in a.files if f.get("direction") == "upload"]
+        for f in uploads:
+            self.assertEqual(f.get("url_source"), "request", f)
+
+
 class TestWideColumns(unittest.TestCase):
     """A column that identifies a row must not be clipped by the scroller.
 
