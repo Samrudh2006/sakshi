@@ -143,7 +143,7 @@ unread for the truncated-capture reason above.
 | **Flows** | conversations, top talkers by bytes, protocol mix, durations |
 | **DNS** | questions, answers, rcodes, DGA-like scoring with the features that fired, tunnelling shape, NXDOMAIN bursts |
 | **TLS** | SNI, ALPN, negotiated versions, JA3, certificate subject/issuer/SAN/validity, encrypted byte counts |
-| **HTTP** | requests, hosts, user agents, status codes, Basic auth, form posts, bodies carved with SHA-256 + MD5 |
+| **HTTP** | requests, hosts, user agents, status codes, Basic auth, form posts, and every response body carved and hashed with SHA-256 + MD5 - including a body whose first bytes match no known type, which is reported as unidentified bytes rather than dropped |
 | **Modbus/TCP** | unit id, function code, register address and value, writes separated from reads, exception responses. On the 118-packet Modbus capture in `tests/fixtures/modbus-write.pcap` this moved 6.36% of captured bytes from unread to inspected, found 6 writes to unit 10 and 14 exception responses, and the accounting still reconciles to the byte |
 | **S7comm** | TPKT, COTP and the S7 PDU: PDU type, service, Read Var and Write Var items with area, data block and address, userdata function groups, PLC control PI services. On a real 93-packet Siemens capture (a TIA Portal session that downloads a block and issues a PLC control command) it moved 36.41% of captured bytes from unread to inspected, surfaced 2 high findings, and the accounting still reconciled to the byte. A port-102 capture whose payload is another ISO-TSAP protocol keeps those bytes unread as `s7_payload_not_decoded` |
 | **IEC 60870-5-104** | APCI and ASDU, the type ids, the U-format frames, and the interrogation command with the station and point it addresses. Fixture: `tests/fixtures/iec104-interrogation.pcap` |
@@ -155,7 +155,7 @@ unread for the truncated-capture reason above.
 | **SMB** | negotiation and dialects, the share and the file names, the account that authenticated, SMB1 named where the session used it, and the bodies behind SMB2 reads and writes carved with SHA-256 + MD5. Fixtures: `tests/fixtures/smb2-session.pcap`, `tests/fixtures/smb2-file-copy.pcap` |
 | **Cleartext logins** | FTP, SMTP (AUTH LOGIN/PLAIN), POP3, IMAP, Telnet, SNMP community strings |
 | **Behaviour** | beaconing with interval mean/stdev/CV, port scans, host sweeps |
-| **Files** | executables and archives identified by magic bytes, hashed, tied to the stream they came from |
+| **Files** | every carved body hashed with SHA-256 + MD5, with its size, its stream, and the download it came from: the URL the response declared, or failing that the host and path the client asked for, marked `~` so a reader can tell a URL the capture states from one derived from the request. A body is paired with a URL only where the capture states the pairing; nothing is paired by ordering or proximity, and a download the capture never shows is counted as not carved rather than matched to the nearest hash. Response bodies and request bodies are counted apart, because a body sent is not a body delivered |
 | **Evidence** | every finding carries packet numbers, stream keys, hashes or byte offsets |
 
 Formats: pcap (microsecond and nanosecond, both endiannesses) and pcapng (EPB, SPB, multiple
