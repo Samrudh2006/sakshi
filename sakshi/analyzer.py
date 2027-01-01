@@ -573,7 +573,7 @@ class Analysis(object):
                         h = proto.hashes(body)
                         self.files.append({
                             "sha256": h["sha256"], "md5": h["md5"], "size": len(body),
-                            "kind": proto.identify(body),
+                            "kind": proto.identify(body) or UNIDENTIFIED,
                             "ts": client.first_ts, "src": src, "dst": dst,
                             "method": "SMB2 %s" % msg["command_name"],
                             "url": named.get(msg.get("file_id")) or (msg.get("file_id") or ""),

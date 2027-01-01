@@ -171,6 +171,36 @@ class TestReport(unittest.TestCase):
         self.assertTrue(payload["coverage"]["reconciled"])
 
 
+class TestFileSummary(unittest.TestCase):
+    """The file count is two counts, and the report must never merge them.
+
+    A capture carrying an infostealer produces one body per beacon, so the table cannot list them
+    all. The summary accounts for every file, and these cases pin the arithmetic that makes it
+    true: the two directions counted apart, and nothing named None when its kind is unknown.
+    """
+
+    FILES = [
+        {"kind": "Mach-O 64-bit", "size": 35236672, "direction": "download"},
+        {"kind": None, "size": 4697, "direction": "download"},
+        {"kind": None, "size": 254, "direction": "upload"},
+        {"kind": None, "size": 254, "direction": "upload"},
+    ]
+
+    def test_the_two_directions_are_counted_apart(self):
+        text = report.files_summary(self.FILES)
+        self.assertIn("2 carved from responses (1 Mach-O 64-bit, 1 unidentified bytes)", text)
+        self.assertIn("2 request bodies captured (2 unidentified bytes)", text)
+
+    def test_an_unknown_kind_is_named_and_not_None(self):
+        text = report.files_summary(self.FILES)
+        self.assertNotIn("None", text)
+        self.assertIn("unidentified bytes", text)
+
+    def test_one_request_body_reads_as_a_body(self):
+        text = report.files_summary([self.FILES[2]])
+        self.assertIn("1 request body captured", text)
+
+
 class TestCli(unittest.TestCase):
     def test_scan_writes_both_files(self):
         with tempfile.TemporaryDirectory() as tmp:

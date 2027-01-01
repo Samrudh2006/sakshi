@@ -98,6 +98,36 @@ def _table(columns, rows, limit=200, redact=False):
     return "".join(out)
 
 
+UNIDENTIFIED_LABEL = "unidentified bytes"
+
+
+def files_summary(files):
+    """The two directions, counted apart, with the kinds inside each.
+
+    A body the server sent is a file carved from a response; a body the client sent is a request
+    body captured. Merging them lets a capture full of exfiltration POSTs read as a tool that
+    carved files it never saw a response for, so they are never added into one number here.
+    """
+    responses = [f for f in files if f.get("direction") != "upload"]
+    bodies = [f for f in files if f.get("direction") == "upload"]
+
+    def by_kind(items):
+        counts = {}
+        for item in items:
+            key = item.get("kind") or UNIDENTIFIED_LABEL
+            counts[key] = counts.get(key, 0) + 1
+        return ", ".join("%d %s" % (count, kind)
+                         for kind, count in sorted(counts.items(), key=lambda kv: (-kv[1], kv[0])))
+
+    parts = ["%d carved from responses" % len(responses)]
+    if responses:
+        parts[-1] += " (%s)" % by_kind(responses)
+    parts.append("%d request %s captured" % (len(bodies), "body" if len(bodies) == 1 else "bodies"))
+    if bodies:
+        parts[-1] += " (%s)" % by_kind(bodies)
+    return "; ".join(parts) + "."
+
+
 def render_finding(f, redact=False):
     parts = ["<div class='finding %s'>" % SEVERITY_CLASS.get(f.severity, "sev-info")]
     parts.append("<h3><span class='badge'>%s</span>%s <span class='why'>%s</span></h3>"
@@ -464,9 +494,25 @@ def render_html(analysis, findings, redact=False):
 
     if analysis.files:
         out.append("<h2>Files carved <span class='count'>%d</span></h2>" % len(analysis.files))
+        out.append("<p class='why'>%s</p>" % _e(files_summary(analysis.files)))
+        # A capture carrying an infostealer produces one body per beacon: 175 rows in a report
+        # is a list nobody reads, and the count is the finding. So the summary above accounts for
+        # every file, and the table shows the largest ones with the remainder stated as a number.
+        shown = sorted(analysis.files, key=lambda f: f["size"], reverse=True)[:40]
         out.append(_table(["type", "bytes", "sha256", "md5", "direction", "url"],
-                          [[f["kind"], f["size"], f["sha256"], f["md5"], f["direction"],
-                            (f.get("url") or "")[:120]] for f in analysis.files[:200]]))
+                          [[f.get("kind") or UNIDENTIFIED_LABEL, f["size"], f["sha256"], f["md5"],
+                            f["direction"], (f.get("url") or "")[:120]] for f in shown],
+                          limit=len(shown)))
+        if len(analysis.files) > len(shown):
+            rest = analysis.files
+            rest = [f for f in rest if f not in shown]
+            rest_resp = sum(1 for f in rest if f.get("direction") != "upload")
+            rest_body = len(rest) - rest_resp
+            out.append("<p class='why'>%d more not listed: %d carved from responses, %d request "
+                       "bodies, the smallest %d bytes. Every one of them is counted above and in the "
+                       "JSON.</p>"
+                       % (len(rest), rest_resp, rest_body,
+                          min((f["size"] for f in rest), default=0)))
 
     out.append("<footer>Sakshi %s &middot; %d packets &middot; parsed in %.2fs &middot; "
                "method: docs/METHOD.md &middot; a finding is a claim with packets behind it; "
