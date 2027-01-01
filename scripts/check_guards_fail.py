@@ -177,6 +177,12 @@ CASES = [
              "real capture, and the number is no longer the measurement",
          mutation=("replace", "docs/index.html", '<td class="num">10,172</td>',
                    '<td class="num">10,173</td>')),
+    dict(guard="check_compare_table_rendered",
+         why="a packets count in the comparison table is typed one digit off: the row still names a "
+             "real capture and the table still looks right, and the page is no longer what the "
+             "measurement files produce",
+         mutation=("replace", "docs/index.html", '<td class="num">10,172</td>',
+                   '<td class="num">10,173</td>')),
     dict(guard="check_ground_truth_labels",
          why="the refused list is renamed in the ground-truth file, which is how a hash that was "
              "never labelled in the notes gets counted as published again: the JSON still parses, "

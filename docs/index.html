@@ -944,6 +944,7 @@ nav .src{position:static;top:auto;right:auto;width:auto;border-top:0;margin:0;
     <div class="tscroll wrap">
       <table class="compare">
         <tr><th>Capture</th><th class="num">Bytes</th><th class="num">Packets</th><th class="num">sakshi scan</th><th class="num">Findings</th><th class="num">Unread</th><th class="num">scapy dissect<br>to IP (Ether)</th><th class="num">scapy read<br>(rdpcap)</th></tr>
+        <!--comparetable:start-->
         <tr><td class="cap" title="2026-08-10-traffic.pcap">2026-08-10-traffic.pcap</td><td class="num">8.6 MB</td><td class="num">10,172</td><td class="num">195 ms</td><td class="num">3</td><td class="num">0.02%</td><td class="num">100.0%</td><td class="num">27.2 ms</td></tr>
         <tr><td class="cap" title="2026-09-08-XWorm-post-infection-traffic.pcap">2026-09-08-XWorm-post-infection-traffic.pcap</td><td class="num">13 KB</td><td class="num">146</td><td class="num">32 ms</td><td class="num">1</td><td class="num">27.65%</td><td class="num">100.0%</td><td class="num">0.3 ms</td></tr>
         <tr><td class="cap" title="2026-11-13-CleaFake-pushes-ACR-Amatera-Stealer-on-Windows.pcap">2026-11-13-CleaFake-pushes-ACR-Amatera-Stealer-on-Windows.pcap</td><td class="num">41.8 MB</td><td class="num">51,294</td><td class="num">522 ms</td><td class="num">2</td><td class="num">0.01%</td><td class="num">100.0%</td><td class="num">111.8 ms</td></tr>
@@ -973,6 +974,7 @@ nav .src{position:static;top:auto;right:auto;width:auto;border-top:0;margin:0;
         <tr><td class="cap" title="kerberos-tgs.pcap">kerberos-tgs.pcap</td><td class="num">1 KB</td><td class="num">2</td><td class="num">31 ms</td><td class="num">3</td><td class="num">0.00%</td><td class="num">100.0%</td><td class="num">0.2 ms</td></tr>
         <tr><td class="cap" title="kerberos-preauth-error.pcap">kerberos-preauth-error.pcap</td><td class="num">104 B</td><td class="num">1</td><td class="num">26 ms</td><td class="num">1</td><td class="num">0.00%</td><td class="num">100.0%</td><td class="num">0.2 ms</td></tr>
         <tr><td class="cap">28 captures</td><td class="num">181.3 MB</td><td class="num">184,282</td><td class="num">-</td><td class="num">71</td><td class="num">-</td><td class="num">-</td><td class="num">-</td></tr>
+      <!--comparetable:end-->
       </table>
     </div>
     <div class="grid2">
@@ -988,6 +990,7 @@ nav .src{position:static;top:auto;right:auto;width:auto;border-top:0;margin:0;
     <div class="tscroll wrap">
       <table class="compare">
         <tr><th>Capture</th><th class="num">published indicators</th><th class="num">in the capture</th><th class="num">surfaced by sakshi</th><th class="num">published hashes carved</th></tr>
+        <!--answertable:start-->
         <tr><td class="cap" title="2026-08-10-traffic.pcap">2026-08-10-traffic.pcap</td><td class="num">8</td><td class="num">7</td><td class="num">7</td><td class="num">0 of 4</td></tr>
         <tr><td class="cap" title="2026-09-08-XWorm-post-infection-traffic.pcap">2026-09-08-XWorm-post-infection-traffic.pcap</td><td class="num">the notes name none</td><td class="num">—</td><td class="num">—</td><td class="num">—</td></tr>
         <tr><td class="cap" title="2026-11-13-CleaFake-pushes-ACR-Amatera-Stealer-on-Windows.pcap">2026-11-13-CleaFake-pushes-ACR-Amatera-Stealer-on-Windows.pcap</td><td class="num">16</td><td class="num">16</td><td class="num">16</td><td class="num">none published</td></tr>
@@ -996,6 +999,7 @@ nav .src{position:static;top:auto;right:auto;width:auto;border-top:0;margin:0;
         <tr><td class="cap" title="2026-12-10-Macfinger-ClickFix-sends-DowntheDRAIN-infostealer.pcap">2026-12-10-Macfinger-ClickFix-sends-DowntheDRAIN-infostealer.pcap</td><td class="num">5</td><td class="num">5</td><td class="num">5</td><td class="num">2 of 6</td></tr>
         <tr><td class="cap" title="hao123-com_packet-injection.pcap">hao123-com_packet-injection.pcap</td><td class="num">not an exercise</td><td class="num">—</td><td class="num">—</td><td class="num">—</td></tr>
         <tr><td class="cap" title="id1-cn_packet-injection.pcap">id1-cn_packet-injection.pcap</td><td class="num">not an exercise</td><td class="num">—</td><td class="num">—</td><td class="num">—</td></tr>
+      <!--answertable:end-->
       </table>
     </div>
     <p class="note">The one row that does not read 8 of 8 is the honest one: <span class="mono">2026-08-10-traffic.pcap</span>'s notes name eight indicators and the capture contains seven - the eighth is not in the file, so it is excluded from the denominator rather than counted as a miss, and the row shows both numbers instead of the flattering one. The hash column is the harder test, and it took three corrections to state. It now reads <b>2 of 2</b>: of the <b>10</b> published file hashes, only <b>two</b> are files whose bytes the capture carries at all - both downloads from <span class="mono">2.56.127.220</span> in <span class="mono">2026-12-10</span>, a 4,697-byte shell script and a 35,236,672-byte Mach-O - and sakshi carves <b>both</b>. The other eight are files the traffic does not carry: three nested or extracted archives and one download whose host never appears in <span class="mono">2026-08-10</span> (whose HTTP is 13 POSTs to <span class="mono">futupath.cyou</span> and one certificate-status GET, so it holds the exfiltration and not the download), one download absent from <span class="mono">2026-12-10</span>, and three files the notes place on disk rather than on the wire. Why the number was 1 of 15 an hour before this: the extractor counted any 64 hex characters as a published hash, and five of the fifteen were not hashes at all - <span class="mono">e97c56df</span> a URL query parameter in a download link, <span class="mono">1e6bea63</span> and <span class="mono">97297c73</span> visitor ids in beacon JSON, and <span class="mono">2a8a5d1d</span> the GoPayload-CDN identifier inside the ClickFix command line. Those five are now refused and named rather than silently dropped from the denominator, the remaining ten keep the section, name, size, type and location the notes state beside them, and the one miss the old number hid - the shell script, complete in the capture with its own <span class="mono">Content-Length</span> and simply not hashed because its first bytes match no known magic - is the bug that fix closed.</p>

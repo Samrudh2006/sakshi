@@ -80,6 +80,26 @@ What is not acceptable: passing `--no-verify`, editing the guard's `WORKTREE` co
 the index, or letting the bypass go unmentioned. A guard bypassed silently is a guard that will be
 believed when it is not being run.
 
+## A record cannot name the commit that carries it
+
+`docs/build.json` says which build a reader with one unauthenticated request is looking at, and it
+cannot name the commit that contains it: a file cannot hold its own commit's hash. So it names an
+ancestor, and `scripts/build_build_json.py --check` requires that ancestor to be an ancestor of HEAD
+and to carry every path the record lists. Its bytes are compared with the files on disk, not with
+that commit's blobs - which is why the record's note says what it establishes and what it does not,
+and why the check refuses a note that names a different commit than the field beside it.
+
+The consequence is a rule about landing order, the same constraint as a stamp written last:
+
+* generate the record as the last step before the commit that carries it, so the ancestor it names
+  is the commit the change was built on;
+* **never `--amend` a commit to fold a regenerated record into it** - the amend rewrites the sha the
+  record names and orphans it, and the next run reads "commit X is not an ancestor of HEAD";
+* after a rebase or a patch series applied elsewhere, every sha changes, so the record is stale by
+  construction: regenerate it and commit it as a **new** commit on top. A landing recipe that takes
+  a patch series therefore ends with `python3 scripts/build_build_json.py` and one more commit, and
+  the gate going red between those two steps is the rule working rather than a surprise.
+
 ## A guard that has only ever passed has not been tested
 
 `scripts/check_guards_fail.py` plants a fault in a copy of this repository and requires the guard to
