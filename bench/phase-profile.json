@@ -1,6 +1,7 @@
 {
   "cpu": "AMD EPYC 9655P 96-Core Processor",
   "python": "3.10.12",
+  "measured_at": "2027-01-01T12:51:05Z",
   "runs": 3,
   "captures": [
     {

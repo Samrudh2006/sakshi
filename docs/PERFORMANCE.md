@@ -1,6 +1,6 @@
 # Where a scan spends its time
 
-Measured by `bench/profile_phases.py` on AMD EPYC 9655P 96-Core Processor, Python 3.10.12, warm page cache, median of 3 runs per phase. Regenerate with that script; this file is written from its output, not by hand.
+Measured by `bench/profile_phases.py` on AMD EPYC 9655P 96-Core Processor, Python 3.10.12, on 2027-01-01T12:51:05Z, warm page cache, median of 3 runs per phase. Regenerate with that script; this file is written from its output, not by hand.
 
 | capture | packets | read | decode | handle | run | findings | html | json |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |

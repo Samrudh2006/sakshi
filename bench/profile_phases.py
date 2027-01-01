@@ -23,6 +23,7 @@ script, so the document cannot drift from the measurement.
 from __future__ import annotations
 
 import argparse
+import datetime
 import json
 import os
 import platform
@@ -130,9 +131,15 @@ def cpu_model():
 def render(profile):
     rows = profile["captures"]
     lines = ["# Where a scan spends its time", "",
-             "Measured by `bench/profile_phases.py` on %s, Python %s, warm page cache, median of %d "
-             "runs per phase. Regenerate with that script; this file is written from its output, not "
-             "by hand." % (profile["cpu"], profile["python"], profile["runs"]), "",
+             # The date is part of the measurement, not decoration: the numbers below are a fact
+             # about one machine at one time, and a reader comparing their own run needs both. A
+             # figure from a different CPU is not a faster or slower version of this one, it is a
+             # different figure, which is why this line exists rather than a refreshed table.
+             "Measured by `bench/profile_phases.py` on %s, Python %s, %s, warm page cache, median of "
+             "%d runs per phase. Regenerate with that script; this file is written from its output, "
+             "not by hand." % (profile["cpu"], profile["python"],
+                               ("on " + profile["measured_at"]) if profile.get("measured_at")
+                               else "at a time this record does not carry", profile["runs"]), "",
              "| capture | packets | read | decode | handle | run | findings | html | json |",
              "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |"]
     for row in rows:
@@ -188,7 +195,20 @@ def main(argv=None):
     parser.add_argument("--captures", default=os.environ.get("SAKSHI_CAPTURES", "/workspace/corpus"))
     parser.add_argument("--out", default=os.path.join(ROOT, "bench", "phase-profile.json"))
     parser.add_argument("--doc", default=os.path.join(ROOT, "docs", "PERFORMANCE.md"))
+    # Render the committed profile without measuring again. A re-run on a different machine would
+    # write different numbers into a page whose value is that they are comparable; this path exists
+    # so a wording or date fix can land without pretending to have re-measured.
+    parser.add_argument("--from-json", default=None,
+                        help="render the page from this profile instead of measuring")
     args = parser.parse_args(argv)
+    if args.from_json:
+        with open(args.from_json, encoding="utf-8") as handle:
+            profile = json.load(handle)
+        atomic_io.write_text(args.doc, render(profile))
+        print("rendered %s from %s (%s, %d capture(s))"
+              % (os.path.basename(args.doc), os.path.basename(args.from_json),
+                 profile.get("measured_at") or "no measured_at", len(profile["captures"])))
+        return 0
     paths = [os.path.join(args.captures, name) for name in DEFAULT]
     missing = [p for p in paths if not os.path.exists(p)]
     if missing:
@@ -196,6 +216,10 @@ def main(argv=None):
                          % ", ".join(os.path.basename(p) for p in missing))
     profile = {"cpu": cpu_model(),
                "python": platform.python_version(),
+               # when, in UTC: a date derived from a commit depends on the runner's timezone, and a
+               # measurement is not a commit
+               "measured_at": datetime.datetime.now(datetime.timezone.utc).strftime(
+                   "%Y-%m-%dT%H:%M:%SZ"),
                "runs": RUNS,
                "captures": [measure(path) for path in paths]}
     atomic_io.write_json(args.out, profile, indent=2)
