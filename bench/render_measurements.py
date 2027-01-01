@@ -12,6 +12,13 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 data = json.load(open(os.path.join(HERE, "results.json"), encoding="utf-8"))
 
+# The URL recall file is measured on its own (bench/measure.py --urls-out) and carries its own
+# environment block, because the figures in results.json belong to the host they were measured
+# on and re-measuring them here would relabel every timing on the page. Absent is allowed: the
+# section then says the file is missing rather than printing a figure from nowhere.
+URL_RECALL = os.path.join(HERE, "url-recall.json")
+urls = json.load(open(URL_RECALL, encoding="utf-8")) if os.path.exists(URL_RECALL) else None
+
 ADJUDICATION = {
     "2026-08-10-traffic.pcap": [
         ("Data submitted in cleartext to futupath.cyou", "true positive",
@@ -139,6 +146,49 @@ for c in data["captures"]:
                  % (c["capture"], ind["indicator"], ind["kind"],
                     "yes" if ind["surfaced"] else "**no**"))
 L.append("")
+L.append("### URLs\n")
+if urls is None:
+    L.append("`bench/url-recall.json` is not present, so no URL figure is printed here. It is "
+             "measured with `python3 bench/measure.py --urls-out bench/url-recall.json`.\n")
+else:
+    ut = urls["totals"]
+    env = urls.get("environment", {})
+    L.append("The notes publish full URLs as well as domains, and a URL is two observables: a host, "
+             "which travels in the clear even when the path does not, and a path, which is inside "
+             "TLS unless the request was cleartext or the whole URL was written into a body. So a "
+             "URL is counted observable when its host appears in the capture bytes, and named when "
+             "the report names that host. The three kinds of naming are kept apart, because they "
+             "are different claims.\n")
+    L.append("| measure | result |")
+    L.append("| --- | --- |")
+    L.append("| published URLs | %d |" % ut["urls"])
+    L.append("| whose host is in the capture | %d |" % ut["host_in_capture"])
+    L.append("| whose whole URL is in the capture in cleartext | %d |" % ut["full_url_in_capture"])
+    L.append("| named by a parsed section | **%d** |" % ut["surfaced_in_parsed_section"])
+    L.append("| listed only as a conversation endpoint | %d |" % ut["surfaced_as_flow_endpoint_only"])
+    L.append("| named nowhere | %d |" % ut["not_named"])
+    L.append("| whose host is not in the capture at all | %d |" % ut["not_in_capture"])
+    L.append("")
+    L.append("\"Named by a parsed section\" means a DNS question, a TLS server name or certificate, an "
+             "HTTP host or target, a carved file URL, or a finding row - the same rule as the domain "
+             "count above. \"Listed only as a conversation endpoint\" is the weaker claim: the report "
+             "shows the address as the far end of a conversation and has parsed nothing on it, which "
+             "is all a capture can support when the URL's path never appears in it.\n")
+    L.append("| capture | published URLs | host in the capture | whole URL | named by a parsed "
+             "section | listed as an endpoint |")
+    L.append("| --- | ---: | ---: | ---: | ---: | ---: |")
+    for c in urls["captures"]:
+        k = c["counts"]
+        L.append("| `%s` | %d | %d | %d | %d | %d |"
+                 % (c["capture"], k["urls"], k["host_in_capture"], k["full_url_in_capture"],
+                    k["surfaced_in_parsed_section"], k["surfaced_as_flow_endpoint_only"]))
+    L.append("")
+    L.append("Measured on %s, %s core(s), Python %s, with `scripts/check_url_recall.py` refusing a "
+             "file where a URL whose host is in the capture is recorded as named nowhere, or where "
+             "a total is not the sum of its own records.\n"
+             % (env.get("cpu_model", "an unrecorded host"), env.get("cpu_count", "?"),
+                env.get("python", "?")))
+
 L.append("### Carved file hashes\n")
 L.append("| capture | published hashes | matched to a carved object |")
 L.append("| --- | ---: | ---: |")

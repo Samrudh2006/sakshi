@@ -266,6 +266,18 @@ CASES = [
              "every number still adds up, and the denominator quietly contains a visitor id",
          mutation=("replace", "bench/ground-truth/mta-2026.json",
                    '"unlabelled": [', '"refused_hashes": [')),
+    dict(guard="check_url_recall",
+         why="a published URL whose host is in the capture is recorded as named nowhere: the file "
+             "still parses, every total still adds up to its own records, and the one direction "
+             "that reads as a clean result - an indicator the report never named - is now in the "
+             "published figure",
+         mutation=("replace", "bench/url-recall.json",
+                   '          "surfaced_in_parsed_section": true,\n'
+                   '          "surfaced_as_flow_endpoint_only": false,\n'
+                   '          "where": "parsed section"',
+                   '          "surfaced_in_parsed_section": false,\n'
+                   '          "surfaced_as_flow_endpoint_only": false,\n'
+                   '          "where": "not named"')),
     dict(guard="check_sections",
          why="the report figure's phone-width source is moved one pixel off the breakpoint the guard "
              "requires: the picture element still has a media rule and the page still looks right on "

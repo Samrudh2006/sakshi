@@ -119,6 +119,8 @@ their own answers, plus two real non-malware captures. No capture was generated 
 | volume | 177,737 packets / 175,978,815 bytes | `bench/results.json -> totals.packets`, `bench/results.json -> totals.bytes` |
 | published indicators observable in the captures | 38 (33 domains, 5 IPs) | `bench/results.json -> totals.indicators_observable`, `bench/results.json -> totals.domains_observable`, `bench/results.json -> totals.ips_observable` |
 | of those, surfaced by the report | **38 of 38** | `bench/results.json -> totals.indicators_surfaced` |
+| published URLs whose host is in the capture | 49 of 49 | `bench/url-recall.json -> totals.urls`, `bench/url-recall.json -> totals.host_in_capture` |
+| of those, named by a parsed section | **46**, and 3 more listed only as a conversation endpoint, 0 named nowhere | `bench/url-recall.json -> totals.surfaced_in_parsed_section`, `bench/url-recall.json -> totals.surfaced_as_flow_endpoint_only`, `bench/url-recall.json -> totals.not_named` |
 | findings adjudicated against published answers | **10 true positive, 0 false positive, 3 undetermined** | hand-checked, verdict and basis listed per finding |
 | detection findings on the two non-malware captures | 0 | only the informational coverage line fires |
 | speed | 8.6 MB / 10,172 packets in 0.14 s, 47.6 MB / 39,565 packets in 0.45 s | 73,180 packets/s and 87,148 packets/s, median of three cold runs, AMD EPYC 9655P single core, Python 3.10.12, standard library only (bench/speed.json). The cost is per packet, so a MB/s figure moves with packet size for identical code |
@@ -129,6 +131,15 @@ indicator with its evidence, not that it flagged anything as malicious. The corp
 captures, not a benchmark suite. The two non-malware captures are not a false-positive rate. An
 indicator that exists only inside encrypted payload is excluded from the denominator, because no
 passive tool can see it.
+
+The URL figure keeps three kinds of naming apart rather than adding them up. A URL is a host and a
+path, and the path of an HTTPS download is inside TLS, so a capture can usually show only the host:
+all 49 published URLs have their host in the capture, 5 appear in it whole, and the remaining 44 are
+counted as named when the report names the host, which is the most the capture supports. Of the 49,
+46 are named by a parsed section - a DNS question, a server name, an HTTP host or target, a carved
+file, a finding - and 3 appear only as the far end of a conversation: they are the same address,
+`83.141.88.113:8133`, whose paths never appear in the capture, so there is nothing for a parser to
+read and the report says only that the conversation happened.
 
 Two captures carry a large blind spot, and both are explained in the measurement file rather than
 averaged away: `2026-09-08-XWorm-post-infection-traffic.pcap` is 27.65% unread because it is a

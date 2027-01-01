@@ -101,6 +101,32 @@ For each published indicator we first check, independently of the parser, whethe
 | `2026-12-10-Macfinger-ClickFix-sends-DowntheDRAIN-infostealer.pcap` | `2.56.127.220` | ip | yes | yes |
 | `2026-12-10-Macfinger-ClickFix-sends-DowntheDRAIN-infostealer.pcap` | `83.141.88.113` | ip | yes | yes |
 
+### URLs
+
+The notes publish full URLs as well as domains, and a URL is two observables: a host, which travels in the clear even when the path does not, and a path, which is inside TLS unless the request was cleartext or the whole URL was written into a body. So a URL is counted observable when its host appears in the capture bytes, and named when the report names that host. The three kinds of naming are kept apart, because they are different claims.
+
+| measure | result |
+| --- | --- |
+| published URLs | 49 |
+| whose host is in the capture | 49 |
+| whose whole URL is in the capture in cleartext | 5 |
+| named by a parsed section | **46** |
+| listed only as a conversation endpoint | 3 |
+| named nowhere | 0 |
+| whose host is not in the capture at all | 0 |
+
+"Named by a parsed section" means a DNS question, a TLS server name or certificate, an HTTP host or target, a carved file URL, or a finding row - the same rule as the domain count above. "Listed only as a conversation endpoint" is the weaker claim: the report shows the address as the far end of a conversation and has parsed nothing on it, which is all a capture can support when the URL's path never appears in it.
+
+| capture | published URLs | host in the capture | whole URL | named by a parsed section | listed as an endpoint |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `2026-08-10-traffic.pcap` | 6 | 6 | 0 | 6 | 0 |
+| `2026-11-13-CleaFake-pushes-ACR-Amatera-Stealer-on-Windows.pcap` | 13 | 13 | 1 | 13 | 0 |
+| `2026-11-16-Unidentified-ClickFix-pushes-NetSupport-RAT.pcap` | 13 | 13 | 0 | 13 | 0 |
+| `2026-12-01-DowntheDRAIN-infostealer-from-Macfinger-ClickFix-campaign.pcap` | 3 | 3 | 1 | 3 | 0 |
+| `2026-12-10-Macfinger-ClickFix-sends-DowntheDRAIN-infostealer.pcap` | 14 | 14 | 3 | 11 | 3 |
+
+Measured on AMD EPYC 9655P 96-Core Processor, 1 core(s), Python 3.10.12, with `scripts/check_url_recall.py` refusing a file where a URL whose host is in the capture is recorded as named nowhere, or where a total is not the sum of its own records.
+
 ### Carved file hashes
 
 | capture | published hashes | matched to a carved object |

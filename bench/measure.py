@@ -7,7 +7,12 @@
    list of domains and IPs. We check, independently of the parser, whether
    each indicator is present in the capture file at all (string or packed-IP
    search over the raw bytes), then whether the report surfaced it.
-3. Baseline: a plain scapy flow extractor over the same files.
+3. URL surfacing: the notes also publish full URLs, which the domain count
+   does not cover, because a URL is a host plus a path and an HTTPS path is
+   inside TLS. Measured on its own (--urls-out) with the rule stated in
+   docs/MEASUREMENTS.md: a URL is observable when its host appears in the
+   capture bytes, and surfaced when the report names that host.
+4. Baseline: a plain scapy flow extractor over the same files.
 
 Every capture is real and from a published source; nothing here is a mock.
 """
@@ -206,11 +211,135 @@ def observable(raw, indicator, kind):
     return indicator.encode("ascii", "ignore") in raw
 
 
+def url_host(url):
+    """The host of a published URL, lowercased, without scheme, port or path."""
+    rest = url.split("://", 1)[1] if "://" in url else url
+    return rest.split("/", 1)[0].split("?")[0].split(":")[0].lower().rstrip(".")
+
+
+def flow_endpoints(a):
+    """Every address the report lists as a conversation endpoint."""
+    seen = set()
+    for f in a.flows.flows.values():
+        seen.add(str(f.src))
+        seen.add(str(f.dst))
+    return seen
+
+
+def url_recall(raw, names, urls, endpoints=None):
+    """Score published URLs the way the domains are scored, and say what was seen.
+
+    A URL is two different observables. The host travels in the clear even when the
+    path does not (a TLS server name, a DNS question, an HTTP Host header), so the
+    host is what a capture can show for an HTTPS download; the path is only there
+    when the request itself is cleartext or when the whole URL is written inside a
+    body. Scoring the URL as one string would count every HTTPS URL as missing, and
+    scoring the host alone without saying so would hide that the path was never
+    seen. So each record carries both: whether the host is in the capture bytes,
+    whether the whole URL is, and whether the report named the host.
+
+    `where` keeps two kinds of naming apart. A host named by a parsed section - a DNS
+    question, a TLS server name, an HTTP host or target, a carved file, a finding row -
+    is an address the report has said something about. A host that appears only as a
+    conversation endpoint is an address the report lists without parsing anything on
+    it, which is a weaker claim and a different one, so the two are counted separately
+    rather than merged into one "surfaced" figure that hides which happened.
+    """
+    endpoints = endpoints or set()
+    records = []
+    for url in urls:
+        host = url_host(url)
+        full = url.encode("ascii", "ignore") in raw
+        host_seen = full or host.encode("ascii", "ignore") in raw
+        parsed = any(n == host or n.endswith("." + host) for n in names)
+        flow_only = bool(not parsed and host in endpoints)
+        if full:
+            seen = "whole url in the capture"
+        elif host_seen:
+            seen = "host only: the path is not in the capture"
+        else:
+            seen = "not in the capture"
+        records.append({"url": url, "host": host, "seen": seen,
+                        "host_in_capture": bool(host_seen),
+                        "full_url_in_capture": bool(full),
+                        "surfaced_in_parsed_section": bool(parsed),
+                        "surfaced_as_flow_endpoint_only": flow_only,
+                        "where": ("parsed section" if parsed else
+                                  ("flow endpoint only" if flow_only else "not named"))})
+    return records
+
+
+def write_url_recall(directory, truth, out, labels=None):
+    """The published URLs, per capture, with what the capture shows and what the report says."""
+    wanted = set(labels) if labels else None
+    captures, missing = [], []
+    totals = {"urls": 0, "host_in_capture": 0, "full_url_in_capture": 0,
+              "surfaced_in_parsed_section": 0, "surfaced_as_flow_endpoint_only": 0,
+              "not_named": 0, "not_in_capture": 0}
+    for name, notes, label in CAPTURES:
+        if wanted is None and label in SEPARATE_CORPORA:
+            continue
+        if wanted is not None and label not in wanted:
+            continue
+        if not notes or notes not in truth:
+            continue
+        path = capture_path(name, directory)
+        if not os.path.exists(path):
+            missing.append(name)
+            continue
+        a = Analysis(path).run()
+        names, _ips, _findings = surface(a)
+        raw = open(path, "rb").read()
+        records = url_recall(raw, names, truth[notes]["urls"], flow_endpoints(a))
+        counts = {"urls": len(records),
+                  "host_in_capture": sum(1 for r in records if r["host_in_capture"]),
+                  "full_url_in_capture": sum(1 for r in records if r["full_url_in_capture"]),
+                  "surfaced_in_parsed_section": sum(
+                      1 for r in records if r["surfaced_in_parsed_section"]),
+                  "surfaced_as_flow_endpoint_only": sum(
+                      1 for r in records if r["surfaced_as_flow_endpoint_only"]),
+                  "not_named": sum(1 for r in records if r["where"] == "not named"),
+                  "not_in_capture": sum(1 for r in records if not r["host_in_capture"])}
+        captures.append({"capture": os.path.basename(path), "notes": notes,
+                         "counts": counts, "urls": records})
+        for key in totals:
+            totals[key] += counts[key]
+        print("%-52s urls %2d  host in capture %2d  whole url %2d  parsed %2d  flow-only %2d"
+              % (os.path.basename(path)[:52], counts["urls"], counts["host_in_capture"],
+                 counts["full_url_in_capture"], counts["surfaced_in_parsed_section"],
+                 counts["surfaced_as_flow_endpoint_only"]))
+    if missing:
+        print("%d capture(s) not on disk: %s" % (len(missing), ", ".join(missing)))
+    payload = {
+        "environment": environment(),
+        "rule": ("A URL is observable when its host appears in the capture bytes (or the "
+                 "whole URL does); a URL whose host never appears cannot be found by any "
+                 "tool and is counted as not_in_capture rather than as a miss. Of the "
+                 "observable ones, surfaced_in_parsed_section counts the hosts a parsed "
+                 "section named (DNS, TLS, HTTP, carved file, finding row, by the same "
+                 "suffix rule as the domain count), surfaced_as_flow_endpoint_only counts "
+                 "the hosts the report lists only as a conversation endpoint, and not_named "
+                 "counts the rest. The three are kept apart because they are different "
+                 "claims: parsed, listed, and absent."),
+        "captures": captures,
+        "missing": missing,
+        "totals": totals,
+    }
+    atomic_io.write_json(out, payload, indent=2)
+    print(json.dumps(totals, indent=2))
+    print("wrote", out)
+
+
 def main():
     ap = argparse.ArgumentParser(description="Measure sakshi on the published corpus")
     ap.add_argument("--captures", default=None,
                     help="directory holding the captures (default: $SAKSHI_CAPTURES, then ./captures)")
     ap.add_argument("--out", default=os.path.join(HERE, "results.json"))
+    ap.add_argument("--urls-out", default=None,
+                    help="measure only the published URLs and write them here "
+                         "(bench/url-recall.json). Kept in its own file so the figures "
+                         "in results.json keep describing the host they were measured "
+                         "on; this file carries its own environment block.")
     ap.add_argument("--label", action="append", default=None,
                     help="measure only captures carrying this label (repeatable). The default is "
                          "every published capture; the industrial corpus is measured on its own "
@@ -229,6 +358,9 @@ def main():
     print("captures: %s" % directory)
     truth_path = os.path.join(HERE, "ground-truth", "mta-2026.json")
     truth = json.load(open(truth_path, encoding="utf-8")) if os.path.exists(truth_path) else {}
+    if args.urls_out:
+        write_url_recall(directory, truth, args.urls_out, args.label)
+        return
     results = {"captures": [], "totals": {}, "environment": environment()}
     counters = {"obs": 0, "surf": 0, "dom_obs": 0, "dom_surf": 0, "ip_obs": 0, "ip_surf": 0}
     missing = []

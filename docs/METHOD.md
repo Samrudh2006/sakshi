@@ -115,6 +115,12 @@ checks each indicator twice:
 2. **Surfaced by the report?** The indicator appears in a DNS question or answer, a TLS server name
    or certificate SAN, an HTTP host or target, a carved file URL, or a finding row.
 
+Full URLs get the same treatment and their own file, `bench/url-recall.json`, because a URL is two
+observables and scoring it as one string would count every HTTPS URL as missing: the host is checked
+in the capture bytes and the path is not, since a path inside TLS is not in the capture at all. A URL
+whose host is in the capture and which the report never names is the one failure this measurement
+exists to catch, and `scripts/check_url_recall.py` refuses that file if it records one.
+
 Findings are adjudicated by hand against the same published answers, and every verdict with its
 basis is in `docs/MEASUREMENTS.md`. Where the published answer neither confirms nor denies a
 finding, it is recorded as `undetermined` rather than counted as a win.
