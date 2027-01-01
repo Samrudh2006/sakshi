@@ -114,5 +114,13 @@
  "bench/profile_phases.py :: --from-json": {
   "reason": "a render mode: writes the page from a profile that is already on disk and returns, so nothing is measured and no measurement is claimed; the alternative without it measures first and writes both files",
   "skips": []
+ },
+ "bench/measure.py :: --urls-out": {
+  "reason": "a write mode: it writes the measured URL list beside the run file and returns, so nothing is measured and no measurement is claimed; the run without it measures and writes the run file only",
+  "skips": []
+ },
+ "scripts/check_url_recall.py :: --self-test": {
+  "reason": "a query mode: it runs the check's own failure cases and returns; the alternative without it compares the published URLs against the capture",
+  "skips": []
  }
 }
