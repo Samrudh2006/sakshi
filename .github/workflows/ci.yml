@@ -17,6 +17,13 @@ jobs:
         python: ["3.8", "3.12"]
     steps:
       - uses: actions/checkout@v4
+        with:
+          # The suite reads history now: tests/test_build_record_note.py hands the record check the
+          # committed record as its control, and the check says "commit <sha> is not in this clone,
+          # so the record's provenance cannot be checked" when it cannot see the commit the record
+          # names. A depth-1 checkout therefore failed the control on every runner. The guards job
+          # below already fetches the whole history for the identity guard; this job needed the same.
+          fetch-depth: 0
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python }}
