@@ -278,6 +278,28 @@ CASES = [
                    '          "surfaced_in_parsed_section": false,\n'
                    '          "surfaced_as_flow_endpoint_only": false,\n'
                    '          "where": "not named"')),
+    dict(guard="check_test_count_moves",
+         why="a test method is turned into a private helper in the working tree and committed, so "
+             "the suite loses a test without failing: the file still imports, the class still has "
+             "its methods, and the count is the only thing that moved",
+         mutation=("replace", "tests/test_sakshi.py",
+                   "    def test_a_plain_table_has_no_wrapping_cells(self):",
+                   "    def _removed_a_plain_table_has_no_wrapping_cells(self):"),
+         head=True),
+    dict(guard="check_build_stamp",
+         why="the stamp's content hash is edited one digit while the page it describes stays the "
+             "same, which is the state a page is in after someone edits index.html and does not "
+             "re-run the stamp: the page still loads, the commit it names is still real, and the "
+             "stamp no longer describes the bytes being served",
+         mutation=("replace", "docs/index.html",
+                   'content <span class="mono">', 'content <span class="mono">0')),
+    dict(guard="check_build_json",
+         why="the record's commit field is corrupted in place, which is the state a stale or "
+             "half-written record leaves: every hash below it still matches the served bytes, the "
+             "file still parses, and the one field that says which build a reader is looking at no "
+             "longer names a commit at all. Sha-independent on purpose, so the case does not go "
+             "stale the moment a commit lands",
+         mutation=("replace", "docs/build.json", '"commit": "', '"commit": "not-a-sha-')),
     dict(guard="check_report_layout",
          why="the report shows the whole 64-character digest at phone width, which is the wrap that "
              "left four characters alone on a line: the stylesheet still parses, the table still "

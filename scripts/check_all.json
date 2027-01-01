@@ -18,24 +18,9 @@
  "ci_profile_note": "--profile ci runs every enumerated guard except the ones named here. Each entry must give a reason and a route, and an entry naming a guard that does not exist fails the profile, because a waiver that outlives its guard is how a gap becomes permanent.",
  "guards_fail_floor": 46,
  "guards_fail_note": "how many guards have a planted-fault case in scripts/check_guards_fail.py; raising it is welcome, lowering it is a red build",
- "guards_with_cases": 51,
+ "guards_with_cases": 54,
  "guards_fail_exemptions_note": "Guards whose fault cannot be planted in a copy of this tree, declared here rather than in the harness so the next person reads the repository and not one agent's message. Each entry gives the reason, a token the reason names that must appear in the guard's code, and what covers the branch instead - a test file that exists, its own self-test, or none. check_guards_fail.py refuses an exemption whose token is not in the guard and whose covered_by names a file that does not exist, because a false exemption reads as honest and protects nothing.",
  "guards_fail_exemptions": {
-  "check_test_count_moves": {
-   "reason": "reads the test functions at HEAD and at a base revision through git, so a mutation of the working tree is invisible to it and only a commit that removes a test can move its input",
-   "token": "files_at",
-   "covered_by": "none"
-  },
-  "check_build_stamp": {
-   "reason": "the stamp names a commit that must be an ancestor of HEAD; the copy has one commit, so its clean run fails for a reason no case can separate from the fault",
-   "token": "ancestor",
-   "covered_by": "none"
-  },
-  "check_build_json": {
-   "reason": "the guard runs scripts/build_build_json.py --check, which requires the commit the record names to be an ancestor of HEAD and to carry every path it lists; the harness copies this tree into a clone with a single synthetic commit, so the named commit is not in the copy, the guard fails on a clean tree there, and no planted fault can be told apart from that",
-   "token": "build_build_json",
-   "covered_by": "tests/test_build_record_note.py"
-  },
   "check_commit_identity": {
    "reason": "reads the authors and committers in the real history; a copy's history is one synthetic commit",
    "token": "committer",

@@ -180,15 +180,23 @@ and a note nobody opens is a gap that became permanent. Both halves are checked:
 only in a docstring, and a coverage claim naming a test that does not exist, are each a false
 exemption and each fails the run.
 
-Nine guards are declared, and they are one pattern rather than nine accidents: the copy the harness
-builds has a single synthetic commit, so every guard whose subject is a commit sha - `check_build_json`,
-`check_build_stamp`, `check_commit_identity`, `check_test_count_moves`, `check_staged`,
-`check_worktree_matches_index` - reads history the copy does not have. The same limit excuses
-`check_live` (the served site does not change when a copy does) and `check_guards_fail` itself. Where
-a branch could be covered another way it is: `check_live` by three cases in `tests/test_check_live.py`,
-`check_build_json`'s note refusal by `tests/test_build_record_note.py`. Closing the rest properly
-means giving the harness real history, which is a 94-second clone per commit against a gate that runs
-in seconds - the trade the harness already made, now written down where the trade is made.
+Six guards are declared. They were nine until the harness changed: its copy used to be a tar of the
+working tree with `git init` and one synthetic commit, so every guard whose subject is a commit sha
+read history the copy did not have. The copy is now laid over a `git clone --depth 200` (0.4 s,
+measured, against 94 s for a full clone), so the history is there and three of those declarations
+became real cases instead: `check_build_json`'s commit field is corrupted in place, `check_build_stamp`'s
+content hash is moved one digit, and a test method is renamed out of collection. A declaration is
+what is left when no case can be written, not what is written first.
+
+The six that remain are not one cause. `check_commit_identity` reads authors and committers of the
+real history, and a planted file cannot change one. `check_staged` and `check_worktree_matches_index`
+read the index, which a file mutation does not move - and `check_worktree_matches_index` deliberately
+skips an edit that `git status` shows, because the fault it exists for is the same-size rewrite that
+`git status` does not show, so a planted visible edit is a case the guard is right to accept.
+`check_live` compares the served site, which a copy does not change; `check_results` needs a corpus
+measured on the machine; and `check_guards_fail` cannot plant a fault in itself. Where a branch could
+be covered another way it is: `check_live` by three cases in `tests/test_check_live.py`, and the
+record's note refusal by `tests/test_build_record_note.py`.
 
 ### A harness must not write into the repository it checks
 
