@@ -33,10 +33,43 @@
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="stylesheet" href="fonts/fonts.css">
 <style>
+  /* The comparison table is the widest thing on the page: eight columns, and the capture names
+     alone took 492px while nowrap held them on one line. The page overflowed its own width at
+     1440 because of it - documentElement.scrollWidth 1482 against innerWidth 1440, measured - and
+     nothing clipped it, because the scroll container that holds it had overflow-x:auto only
+     inside the mobile media query. The wrapper now scrolls whenever its content cannot fit, at
+     every width.
+
+     The desktop rules below then make the table fit at all rather than scroll: fixed layout with
+     the capture name given a real share of the width, so names wrap at their hyphens instead of
+     forcing the column wide, and the density that gets eight columns into 772px. They are scoped
+     to the desktop width on purpose. Applied at 390 they squeezed the header words into 40px
+     columns where "Findings" cannot fit at all, and broke the capture names mid-token
+     ("traffic.p / cap"): a phone is better served by the table scrolling inside its wrapper,
+     which is what it did before and what it does again below 901px. */
+  .tscroll{overflow-x:auto}
+  /* An eight-column measurement table cannot fit a phone without destroying the values in it, so
+     below the desktop width it scrolls inside its wrapper - and says so, because a name that ends
+     at the container edge is a value cut without a mark. The page itself does not scroll sideways
+     at any width; this is the table scrolling, and the line above it is how a reader knows. */
+  .scrollhint{display:none;font-size:var(--fs-1);color:var(--muted);margin:0 0 10px}
   .compare td.cap{white-space:nowrap}
   .compare th,.compare td{padding:7px 9px;font-size:12px}
   .compare th{font-size:10.5px;letter-spacing:.04em}
   .compare th{white-space:nowrap}
+  /* A path in prose has no spaces to break at, so at a width between the desktop layout and the
+     mobile one it escaped its column and took the page with it: measured at 1100, two spans,
+     bench/make_format_fixtures.py and bench/render_protocol_table.py, ended 20px past the edge.
+     The mobile stylesheet already broke them this way; this applies the same rule at every width. */
+  .mono{overflow-wrap:anywhere}
+  @media (min-width:901px){
+    .compare{table-layout:fixed;width:100%}
+    .compare th:nth-child(1),.compare td:nth-child(1){width:30%}
+    .compare td.cap{white-space:normal;overflow-wrap:break-word}
+    .compare th,.compare th.num{white-space:normal}
+    .compare th,.compare td{padding:7px 6px;font-size:11.5px}
+    .compare th{font-size:10.5px}
+  }
 :root{
   /* sakshi: cyan and charcoal. Cool paper ground, charcoal ink, cyan where a
      result or a verdict appears, one warm state colour for what needs attention. */
@@ -149,6 +182,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
   th,td{padding:8px 6px 8px 0}
   th:first-child,td:first-child{white-space:nowrap}
   .tscroll{overflow-x:auto}
+  .scrollhint{display:block}
   .tscroll table{min-width:0}
   .tscroll.wrap table{min-width:0}
   .tscroll.wrap td{overflow-wrap:anywhere}
@@ -942,6 +976,7 @@ nav .src{position:static;top:auto;right:auto;width:auto;border-top:0;margin:0;
         <p>scapy is not the category leader and is not presented as one. It is what a stranger with Python and no Docker already has, and it is the peer that can actually be run here. Every number is from <span class="mono">bench/compare.py</span> on the captures <span class="mono">bench/captures.json</span> pins by sha256, and each side is timed twice with the first pass discarded, so the timings measure the tools rather than the page cache or a cold interpreter. This table was measured on <b>AMD EPYC 9655P</b>, one core, Python 3.10.12; the table before it was measured on <b>Intel(R) Xeon(R) 6975P-C</b>, one core, the same Python. The timing column moves with the machine: the 8.6 MB capture took 146 ms there and 176 ms here for identical bytes and identical code, which is a hardware fact and neither a regression nor an improvement. The earlier measurement is kept at <span class="mono">bench/compare-results.xeon-6975p.json</span> so the change can be audited rather than taken on trust, and the timings are the secondary reading here - throughput is not the property this tool is making a claim about.</p>
       </div>
     </div>
+    <p class="scrollhint">This table is wider than a phone. It scrolls sideways: swipe it, and the two scapy columns are the last two.</p>
     <div class="tscroll wrap">
       <table class="compare">
         <tr><th>Capture</th><th class="num">Bytes</th><th class="num">Packets</th><th class="num">sakshi scan</th><th class="num">Findings</th><th class="num">Unread</th><th class="num">scapy dissect<br>to IP (Ether)</th><th class="num">scapy read<br>(rdpcap)</th></tr>
