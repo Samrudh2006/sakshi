@@ -73,14 +73,20 @@ def runs_somewhere(route: str) -> tuple:
     """
     if route in ROUTE_WORDS:
         return True, ""
+    # A register key is a string, so it is compared as one: os.path.relpath answers with backslashes
+    # on Windows, and the register holds forward slashes. Comparing them unnormalised passed on Linux
+    # and macOS and called a real gate "a route that does not run" on both Windows legs of CI at
+    # 50d9bae. check_all already normalises this way for the same reason.
+    route = route.replace(os.sep, "/").replace("\\", "/")
     full = os.path.join(ROOT, route)
     if not os.path.exists(full):
         return False, ("which is not a file in this repository and not one of %s"
                        % ", ".join(sorted(ROUTE_WORDS)))
-    gates = {os.path.relpath(path, ROOT) for path, _ in check_all.guards()}
+    gates = {os.path.relpath(path, ROOT).replace(os.sep, "/").replace("\\", "/")
+             for path, _ in check_all.guards()}
     if route in gates:
         return True, ""
-    if os.path.basename(route).startswith("test_") and route.replace(os.sep, "/").startswith("tests/"):
+    if os.path.basename(route).startswith("test_") and route.startswith("tests/"):
         return True, ""
     return False, ("which exists but nothing runs: it is neither a gate check_all enumerates nor a "
                    "tests/test_*.py the suite collects, so the check it names runs nowhere")

@@ -55,6 +55,47 @@ class SkipShapedBranchesDecide(unittest.TestCase):
         self.assertIn("0 still return 0", result.stdout)
 
 
+class RegisterKeysDoNotDependOnTheSeparator(unittest.TestCase):
+    """A path compared as a string fails only where os.sep differs, so assert the string itself.
+
+    CI found this the hard way at 50d9bae: on both Windows legs, runs_somewhere() called
+    scripts/build_build_json.py - a real gate - "a route that does not run", because the gate set was
+    built with os.path.relpath and the register holds forward slashes. The guard passed on Linux and
+    macOS, which is where it was measured. A case on the function fails on every platform, and these
+    do: with the unnormalised comparison the backslash form is rejected everywhere, not only on
+    Windows.
+    """
+
+    def test_a_gate_route_is_found_written_either_way(self):
+        import check_silent_skips
+        self.assertTrue(check_silent_skips.runs_somewhere("scripts/build_build_json.py")[0])
+        self.assertTrue(check_silent_skips.runs_somewhere("scripts\\build_build_json.py")[0])
+
+    def test_a_test_route_is_found_written_either_way(self):
+        import check_silent_skips
+        self.assertTrue(check_silent_skips.runs_somewhere("tests/test_check_live.py")[0])
+        self.assertTrue(check_silent_skips.runs_somewhere("tests\\test_check_live.py")[0])
+
+    def test_a_file_nothing_runs_is_still_refused(self):
+        import check_silent_skips
+        ok, why = check_silent_skips.runs_somewhere("scripts/atomic_io.py")
+        self.assertFalse(ok)
+        self.assertIn("nothing runs", why)
+
+    def test_flag_return_keys_use_forward_slashes(self):
+        import check_flag_returns
+        key = check_flag_returns.key_of(os.path.join(ROOT, "scripts", "check_all.py"), "list")
+        self.assertEqual(key, "scripts/check_all.py :: --list")
+
+    def test_a_windows_shaped_path_is_normalised_before_it_is_a_key(self):
+        # os.sep is not the separator of the path handed in, so this fails on every platform when the
+        # builder forgets to normalise - not only on the platform where os.sep happens to be a
+        # backslash, which is the reason the Windows legs found the route bug and Linux did not.
+        import check_flag_returns
+        shaped = os.path.join(ROOT, "scripts", "check_all.py").replace(os.sep, "\\")
+        self.assertNotIn("\\", check_flag_returns.key_path(shaped))
+
+
 if __name__ == "__main__":
     unittest.main()
 

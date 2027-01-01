@@ -103,8 +103,20 @@ def sites(path: str) -> list:
     return found
 
 
+def key_path(path: str) -> str:
+    """A path as the register writes it: relative to the root, forward slashes."""
+    return os.path.relpath(path, ROOT).replace(os.sep, "/").replace("\\", "/")
+
+
 def key_of(path: str, flag: str) -> str:
-    return "%s :: --%s" % (os.path.relpath(path, ROOT), flag.replace("_", "-"))
+    """A register key, always with forward slashes.
+
+    The register is JSON, so its keys are strings: os.path.relpath answers with backslashes on
+    Windows, which made every key in a Windows run miss the register and report 24 undeclared sites
+    and 24 stale ones. Same defect as the one CI found in check_silent_skips at 50d9bae; fixed here
+    before it is found the same way.
+    """
+    return "%s :: --%s" % (key_path(path), flag.replace("_", "-"))
 
 
 def load() -> dict:
@@ -126,7 +138,7 @@ def survey() -> dict:
                 tree = ast.parse(open(path, encoding="utf-8").read())
             except SyntaxError:
                 continue
-            defined[os.path.relpath(path, ROOT)] = flags_defined(tree)
+            defined[key_path(path)] = flags_defined(tree)
             for flag, line in sites(path):
                 found[key_of(path, flag)] = (path, flag, line)
     return {"sites": found, "defined": defined}
@@ -166,7 +178,7 @@ def main(argv=None) -> int:
         entry = register[key]
         reason = (entry.get("reason") or "").strip()
         skips = entry.get("skips") or []
-        path = os.path.relpath(found[key][0], ROOT)
+        path = key_path(found[key][0])
         if not reason:
             problems.append("UNEXPLAINED %s has no reason" % key)
         if skips:
