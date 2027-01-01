@@ -56,8 +56,34 @@ def flags_defined(tree: ast.AST) -> set:
     return defined
 
 
+def ends_run(statements: list) -> bool:
+    """Does this block return or exit anywhere inside it, not only as its first statement?
+
+    The first version looked at a statement list and asked whether a statement *is* a Return. That
+    reads the shape its author had in mind, not the shape that ends a run: a return inside a `with`,
+    inside a `for`, or in the `else` of the same `if` was invisible to it, and an invisible site is
+    an undeclared one - the register said 24 sites while the tree held 25. Measured 2027-01-01 on a
+    probe whose flag's return sits in the else branch: the sweep reported 24 and exited 0, which is
+    the silent pass this guard exists to catch.
+    """
+    for statement in statements:
+        for node in ast.walk(statement):
+            if isinstance(node, ast.Return):
+                return True
+            if isinstance(node, ast.Raise) and node.exc is not None:
+                called = getattr(node.exc, "func", None) or node.exc
+                name = getattr(called, "attr", "") or getattr(called, "id", "")
+                if name == "SystemExit":
+                    return True
+            if isinstance(node, ast.Expr) and isinstance(node.value, ast.Call):
+                name = getattr(node.value.func, "attr", "") or getattr(node.value.func, "id", "")
+                if name in ("exit", "quit"):
+                    return True
+    return False
+
+
 def sites(path: str) -> list:
-    """(flag, line) for every `if args.<flag>:` whose body returns or exits immediately."""
+    """(flag, line) for every `if args.<flag>:` that can end the run, either branch included."""
     try:
         tree = ast.parse(open(path, encoding="utf-8").read())
     except SyntaxError:
@@ -71,15 +97,7 @@ def sites(path: str) -> list:
                  and n.value.id == "args"]
         if not named:
             continue
-        ends = False
-        for statement in node.body:
-            if isinstance(statement, ast.Return):
-                ends = True
-            elif isinstance(statement, ast.Expr) and isinstance(statement.value, ast.Call):
-                name = getattr(statement.value.func, "attr", "") or getattr(statement.value.func, "id", "")
-                if name == "exit":
-                    ends = True
-        if ends:
+        if ends_run(list(node.body) + list(node.orelse)):
             for flag in sorted(set(named)):
                 found.append((flag, node.lineno))
     return found
