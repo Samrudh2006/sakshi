@@ -84,10 +84,18 @@ def build() -> dict:
         "tree": git("rev-parse", "HEAD^{tree}"),
         "generated": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "files": served(),
-        "note": ("Every file listed here matches commit %s byte for byte, by hash and by blob. This "
-                 "record cannot name the commit that carries it - a file cannot contain its own "
-                 "commit's hash - and build.json itself is the one served file it does not hash."
-                 % commit),
+        # What the check actually establishes, in the record's own words. The named commit is an
+        # ancestor of HEAD and carries every path listed; its bytes are not required to match,
+        # because a record committed with the change it describes hashes bytes that commit does not
+        # contain yet. Saying "matches commit X byte for byte" would claim more than is checked,
+        # and on the very commit that carries the record it would be false.
+        "note": ("Each hash below is the byte-for-byte hash of the file this site serves, taken from "
+                 "the working tree that was committed with this record. Commit %s is an ancestor of "
+                 "the commit that carries this record and its tree holds every path listed here, "
+                 "which is what makes the provenance checkable; it does not hold the same bytes for "
+                 "the files that change touched. This record cannot name the commit that carries it "
+                 "- a file cannot contain its own commit's hash - and build.json itself is the one "
+                 "served file it does not hash." % commit),
     }
     atomic_io.write_text(OUT, json.dumps(document, indent=2, sort_keys=True) + "\n")
     return document
@@ -146,6 +154,16 @@ def check() -> int:
     else:
         known = True
     listed = document.get("files", {})
+    # The note is what a reader with one unauthenticated request reads. If it can name a different
+    # commit than the field beside it, the prose and the data are free to disagree while every hash
+    # still matches - so the note has to carry the same sha the record does.
+    note = document.get("note") or ""
+    if not note.strip():
+        problems.append("the record carries no note, so a reader with one request learns nothing "
+                        "about what its hashes mean")
+    elif commit and commit not in note:
+        problems.append("the note does not name commit %s, so the prose and the commit field can "
+                        "disagree" % commit[:7])
     if known:
         # Provenance: the named commit is an ancestor of HEAD and carries every path the record
         # lists. Its bytes are not required to match - a record committed with the change it
