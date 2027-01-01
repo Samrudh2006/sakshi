@@ -105,9 +105,8 @@ For each published indicator we first check, independently of the parser, whethe
 
 | capture | published hashes | matched to a carved object |
 | --- | ---: | ---: |
-| `2026-08-10-traffic.pcap` | 5 | 0 |
-| `2026-12-01-DowntheDRAIN-infostealer-from-Macfinger-ClickFix-campaign.pcap` | 2 | 0 |
-| `2026-12-10-Macfinger-ClickFix-sends-DowntheDRAIN-infostealer.pcap` | 8 | 1 |
+| `2026-08-10-traffic.pcap` | 4 | 0 |
+| `2026-12-10-Macfinger-ClickFix-sends-DowntheDRAIN-infostealer.pcap` | 6 | 2 |
 
 Only files carried over cleartext HTTP can be carved. Payloads delivered inside TLS are counted as encrypted bytes and are not hashed, which is why most published hashes do not appear here.
 
@@ -174,12 +173,12 @@ Totals: **10 true positive, 0 false positive, 3 undetermined** across six malwar
 
 | capture | captured bytes | parse time | throughput | peak memory |
 | --- | ---: | ---: | ---: | ---: |
-| `2026-08-10-traffic.pcap` | 8,433,411 | 0.15s | 57.0 MB/s | 26.9 MB |
-| `2026-09-08-XWorm-post-infection-traffic.pcap` | 10,919 | 0.00s | 5.5 MB/s | 14.4 MB |
-| `2026-11-13-CleaFake-pushes-ACR-Amatera-Stealer-on-Windows.pcap` | 41,012,899 | 0.53s | 76.9 MB/s | 71.1 MB |
-| `2026-11-16-Unidentified-ClickFix-pushes-NetSupport-RAT.pcap` | 29,532,696 | 0.35s | 84.9 MB/s | 56.7 MB |
-| `2026-12-01-DowntheDRAIN-infostealer-from-Macfinger-ClickFix-campaign.pcap` | 46,983,294 | 0.51s | 91.9 MB/s | 119.7 MB |
-| `2026-12-10-Macfinger-ClickFix-sends-DowntheDRAIN-infostealer.pcap` | 49,760,570 | 0.57s | 87.1 MB/s | 122.4 MB |
+| `2026-08-10-traffic.pcap` | 8,433,411 | 0.13s | 62.9 MB/s | 27.5 MB |
+| `2026-09-08-XWorm-post-infection-traffic.pcap` | 10,919 | 0.00s | 3.6 MB/s | 16.6 MB |
+| `2026-11-13-CleaFake-pushes-ACR-Amatera-Stealer-on-Windows.pcap` | 41,012,899 | 0.52s | 78.6 MB/s | 71.5 MB |
+| `2026-11-16-Unidentified-ClickFix-pushes-NetSupport-RAT.pcap` | 29,532,696 | 0.32s | 91.7 MB/s | 57.2 MB |
+| `2026-12-01-DowntheDRAIN-infostealer-from-Macfinger-ClickFix-campaign.pcap` | 46,983,294 | 0.46s | 102.4 MB/s | 119.8 MB |
+| `2026-12-10-Macfinger-ClickFix-sends-DowntheDRAIN-infostealer.pcap` | 49,760,570 | 0.52s | 95.3 MB/s | 122.3 MB |
 | `hao123-com_packet-injection.pcap` | 173,358 | 0.00s | 57.8 MB/s | 15.2 MB |
 | `id1-cn_packet-injection.pcap` | 71,668 | 0.00s | 35.8 MB/s | 14.5 MB |
 

@@ -7,7 +7,7 @@
       "bytes": 8433411,
       "file_bytes": 8596187,
       "format": "pcap (microsecond)",
-      "parse_seconds": 0.148,
+      "parse_seconds": 0.134,
       "reconciled_delta": 0,
       "classes": {
         "header": 548452,
@@ -32,7 +32,7 @@
           "encrypted": 0
         }
       },
-      "peak_rss_kb": 27540,
+      "peak_rss_kb": 28172,
       "encrypted_percent": 82.186,
       "stream_gap_bytes": 0,
       "findings": [
@@ -102,13 +102,15 @@
           "surfaced": false
         }
       ],
-      "published_hashes": 5,
+      "published_hashes": 4,
       "carved_hashes_matched": 0,
       "baseline": {
         "conversations": 367,
         "packets": 10172,
         "unparsed_packets": 0
       },
+      "files_carved_from_responses": 3,
+      "request_bodies_captured": 12,
       "flows": 367
     },
     {
@@ -118,7 +120,7 @@
       "bytes": 10919,
       "file_bytes": 13279,
       "format": "pcap (microsecond)",
-      "parse_seconds": 0.002,
+      "parse_seconds": 0.003,
       "reconciled_delta": 0,
       "classes": {
         "header": 7900,
@@ -135,7 +137,7 @@
           "encrypted": 0
         }
       },
-      "peak_rss_kb": 14776,
+      "peak_rss_kb": 17012,
       "encrypted_percent": 0.0,
       "stream_gap_bytes": 0,
       "findings": [
@@ -151,6 +153,8 @@
         "packets": 146,
         "unparsed_packets": 0
       },
+      "files_carved_from_responses": 0,
+      "request_bodies_captured": 0,
       "flows": 2
     },
     {
@@ -160,7 +164,7 @@
       "bytes": 41012899,
       "file_bytes": 41833627,
       "format": "pcap (microsecond)",
-      "parse_seconds": 0.533,
+      "parse_seconds": 0.522,
       "reconciled_delta": 0,
       "classes": {
         "header": 2768688,
@@ -181,7 +185,7 @@
           "encrypted": 0
         }
       },
-      "peak_rss_kb": 72764,
+      "peak_rss_kb": 73232,
       "encrypted_percent": 92.772,
       "stream_gap_bytes": 0,
       "findings": [
@@ -301,6 +305,8 @@
         "packets": 51294,
         "unparsed_packets": 22
       },
+      "files_carved_from_responses": 1,
+      "request_bodies_captured": 0,
       "flows": 190
     },
     {
@@ -310,7 +316,7 @@
       "bytes": 29532696,
       "file_bytes": 30017024,
       "format": "pcap (microsecond)",
-      "parse_seconds": 0.348,
+      "parse_seconds": 0.322,
       "reconciled_delta": 0,
       "classes": {
         "header": 1631534,
@@ -326,7 +332,7 @@
           "unread": 0,
           "encrypted": 21354060
         },
-        "unknown": {
+        "http": {
           "unread": 75054,
           "encrypted": 0
         },
@@ -335,7 +341,7 @@
           "encrypted": 0
         }
       },
-      "peak_rss_kb": 58024,
+      "peak_rss_kb": 58548,
       "encrypted_percent": 72.307,
       "stream_gap_bytes": 0,
       "findings": [
@@ -401,6 +407,8 @@
         "packets": 30269,
         "unparsed_packets": 106
       },
+      "files_carved_from_responses": 2,
+      "request_bodies_captured": 0,
       "flows": 543
     },
     {
@@ -410,7 +418,7 @@
       "bytes": 46983294,
       "file_bytes": 47616358,
       "format": "pcap (microsecond)",
-      "parse_seconds": 0.511,
+      "parse_seconds": 0.459,
       "reconciled_delta": 0,
       "classes": {
         "header": 2613098,
@@ -435,7 +443,7 @@
           "encrypted": 0
         }
       },
-      "peak_rss_kb": 122616,
+      "peak_rss_kb": 122716,
       "encrypted_percent": 6.057,
       "stream_gap_bytes": 27468,
       "findings": [
@@ -485,13 +493,15 @@
           "surfaced": true
         }
       ],
-      "published_hashes": 2,
+      "published_hashes": 0,
       "carved_hashes_matched": 0,
       "baseline": {
         "conversations": 240,
         "packets": 39565,
         "unparsed_packets": 20
       },
+      "files_carved_from_responses": 43,
+      "request_bodies_captured": 82,
       "flows": 242
     },
     {
@@ -501,7 +511,7 @@
       "bytes": 49760570,
       "file_bytes": 50495538,
       "format": "pcap (microsecond)",
-      "parse_seconds": 0.571,
+      "parse_seconds": 0.522,
       "reconciled_delta": 0,
       "classes": {
         "header": 3076540,
@@ -526,7 +536,7 @@
           "encrypted": 0
         }
       },
-      "peak_rss_kb": 125344,
+      "peak_rss_kb": 125248,
       "encrypted_percent": 10.16,
       "stream_gap_bytes": 0,
       "findings": [
@@ -593,13 +603,15 @@
           "surfaced": true
         }
       ],
-      "published_hashes": 8,
-      "carved_hashes_matched": 1,
+      "published_hashes": 6,
+      "carved_hashes_matched": 2,
       "baseline": {
         "conversations": 488,
         "packets": 45934,
         "unparsed_packets": 132
       },
+      "files_carved_from_responses": 68,
+      "request_bodies_captured": 107,
       "flows": 492
     },
     {
@@ -630,7 +642,7 @@
           "encrypted": 0
         }
       },
-      "peak_rss_kb": 15516,
+      "peak_rss_kb": 15592,
       "encrypted_percent": 0.0,
       "stream_gap_bytes": 0,
       "findings": [
@@ -646,6 +658,8 @@
         "packets": 202,
         "unparsed_packets": 0
       },
+      "files_carved_from_responses": 4,
+      "request_bodies_captured": 0,
       "flows": 4
     },
     {
@@ -676,7 +690,7 @@
           "encrypted": 0
         }
       },
-      "peak_rss_kb": 14820,
+      "peak_rss_kb": 14892,
       "encrypted_percent": 0.0,
       "stream_gap_bytes": 6400,
       "findings": [
@@ -692,6 +706,8 @@
         "packets": 155,
         "unparsed_packets": 0
       },
+      "files_carved_from_responses": 7,
+      "request_bodies_captured": 0,
       "flows": 18
     }
   ],
@@ -710,9 +726,9 @@
   "environment": {
     "python": "3.10.12",
     "platform": "Linux-7.3.4-x86_64-with-glibc2.35",
-    "cpu_model": "Intel(R) Xeon(R) 6975P-C",
+    "cpu_model": "AMD EPYC 9655P 96-Core Processor",
     "cpu_count": 1
   },
-  "captures_dir": "/tmp/captures",
+  "captures_dir": "/workspace/corpus",
   "missing": []
 }

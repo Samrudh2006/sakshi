@@ -1,0 +1,1712 @@
+{
+ "rows": [
+  {
+   "file": "2026-08-10-traffic.pcap",
+   "file_bytes": 8596187,
+   "file_framing_bytes": 162776,
+   "file_framing_expected": 162776,
+   "label": "malware",
+   "peer": {
+    "dissect_ms": 1014.0,
+    "ether_ms": 670.6,
+    "ether_packets": 10172,
+    "ether_to_ip": 10172,
+    "layers": {
+     "Ether": 10172,
+     "IP": 10172,
+     "Raw": 6506,
+     "TCP": 9979,
+     "UDP": 193
+    },
+    "linktype": 1,
+    "packet_bytes": 8433411,
+    "packets": 10172,
+    "rdpcap_ms": 1014.0,
+    "read_ms": 9.4,
+    "semantic_accounting": "none: it reports what it parsed, not what it could not interpret",
+    "version": "2.8.0"
+   },
+   "sakshi": {
+    "classes": {
+     "encrypted": {
+      "bytes": 6931067,
+      "percent": 82.19
+     },
+     "header": {
+      "bytes": 548452,
+      "percent": 6.5
+     },
+     "inspected": {
+      "bytes": 952587,
+      "percent": 11.3
+     },
+     "pending": {
+      "bytes": 0,
+      "percent": 0.0
+     },
+     "unread": {
+      "bytes": 1305,
+      "percent": 0.02
+     }
+    },
+    "findings": 3,
+    "packets": 10172,
+    "reconciled": true,
+    "scan_ms": 146.6,
+    "severity": {
+     "info": 1,
+     "low": 1,
+     "medium": 1
+    },
+    "unread_named": 5,
+    "unread_reasons": 5
+   }
+  },
+  {
+   "file": "2026-09-08-XWorm-post-infection-traffic.pcap",
+   "file_bytes": 13279,
+   "file_framing_bytes": 2360,
+   "file_framing_expected": 2360,
+   "label": "malware",
+   "peer": {
+    "dissect_ms": 9.0,
+    "ether_ms": 9.3,
+    "ether_packets": 146,
+    "ether_to_ip": 146,
+    "layers": {
+     "Ether": 146,
+     "IP": 146,
+     "Raw": 83,
+     "TCP": 146
+    },
+    "linktype": 1,
+    "packet_bytes": 10919,
+    "packets": 146,
+    "rdpcap_ms": 9.0,
+    "read_ms": 0.1,
+    "semantic_accounting": "none: it reports what it parsed, not what it could not interpret",
+    "version": "2.8.0"
+   },
+   "sakshi": {
+    "classes": {
+     "encrypted": {
+      "bytes": 0,
+      "percent": 0.0
+     },
+     "header": {
+      "bytes": 7900,
+      "percent": 72.35
+     },
+     "inspected": {
+      "bytes": 0,
+      "percent": 0.0
+     },
+     "pending": {
+      "bytes": 0,
+      "percent": 0.0
+     },
+     "unread": {
+      "bytes": 3019,
+      "percent": 27.65
+     }
+    },
+    "findings": 1,
+    "packets": 146,
+    "reconciled": true,
+    "scan_ms": 27.5,
+    "severity": {
+     "medium": 1
+    },
+    "unread_named": 1,
+    "unread_reasons": 1
+   }
+  },
+  {
+   "file": "2026-11-13-CleaFake-pushes-ACR-Amatera-Stealer-on-Windows.pcap",
+   "file_bytes": 41833627,
+   "file_framing_bytes": 820728,
+   "file_framing_expected": 820728,
+   "label": "malware",
+   "peer": {
+    "dissect_ms": 5704.0,
+    "ether_ms": 3388.6,
+    "ether_packets": 51294,
+    "ether_to_ip": 51284,
+    "layers": {
+     "Ether": 51294,
+     "ICMP": 12,
+     "IP": 51284,
+     "IPerror": 12,
+     "Raw": 28605,
+     "TCP": 51115,
+     "UDP": 157,
+     "UDPerror": 12
+    },
+    "linktype": 1,
+    "packet_bytes": 41012899,
+    "packets": 51294,
+    "rdpcap_ms": 5704.0,
+    "read_ms": 44.2,
+    "semantic_accounting": "none: it reports what it parsed, not what it could not interpret",
+    "version": "2.8.0"
+   },
+   "sakshi": {
+    "classes": {
+     "encrypted": {
+      "bytes": 38048346,
+      "percent": 92.77
+     },
+     "header": {
+      "bytes": 2768688,
+      "percent": 6.75
+     },
+     "inspected": {
+      "bytes": 191424,
+      "percent": 0.47
+     },
+     "pending": {
+      "bytes": 0,
+      "percent": 0.0
+     },
+     "unread": {
+      "bytes": 4441,
+      "percent": 0.01
+     }
+    },
+    "findings": 2,
+    "packets": 51294,
+    "reconciled": true,
+    "scan_ms": 415.7,
+    "severity": {
+     "info": 1,
+     "low": 1
+    },
+    "unread_named": 4,
+    "unread_reasons": 4
+   }
+  },
+  {
+   "file": "2026-11-16-Unidentified-ClickFix-pushes-NetSupport-RAT.pcap",
+   "file_bytes": 30017024,
+   "file_framing_bytes": 484328,
+   "file_framing_expected": 484328,
+   "label": "malware",
+   "peer": {
+    "dissect_ms": 3460.5,
+    "ether_ms": 2034.3,
+    "ether_packets": 30269,
+    "ether_to_ip": 30269,
+    "layers": {
+     "Ether": 30269,
+     "IP": 30269,
+     "Raw": 23250,
+     "TCP": 29793,
+     "UDP": 370
+    },
+    "linktype": 1,
+    "packet_bytes": 29532696,
+    "packets": 30269,
+    "rdpcap_ms": 3460.5,
+    "read_ms": 26.4,
+    "semantic_accounting": "none: it reports what it parsed, not what it could not interpret",
+    "version": "2.8.0"
+   },
+   "sakshi": {
+    "classes": {
+     "encrypted": {
+      "bytes": 21354060,
+      "percent": 72.31
+     },
+     "header": {
+      "bytes": 1631534,
+      "percent": 5.52
+     },
+     "inspected": {
+      "bytes": 6470279,
+      "percent": 21.91
+     },
+     "pending": {
+      "bytes": 0,
+      "percent": 0.0
+     },
+     "unread": {
+      "bytes": 76823,
+      "percent": 0.26
+     }
+    },
+    "findings": 2,
+    "packets": 30269,
+    "reconciled": true,
+    "scan_ms": 308.3,
+    "severity": {
+     "info": 1,
+     "low": 1
+    },
+    "unread_named": 4,
+    "unread_reasons": 4
+   }
+  },
+  {
+   "file": "2026-12-01-DowntheDRAIN-infostealer-from-Macfinger-ClickFix-campaign.pcap",
+   "file_bytes": 47616358,
+   "file_framing_bytes": 633064,
+   "file_framing_expected": 633064,
+   "label": "malware",
+   "peer": {
+    "dissect_ms": 4777.7,
+    "ether_ms": 2808.3,
+    "ether_packets": 39565,
+    "ether_to_ip": 39551,
+    "layers": {
+     "ARP": 14,
+     "Ether": 39565,
+     "ICMP": 6,
+     "IP": 39551,
+     "Padding": 348,
+     "Raw": 34439,
+     "TCP": 39273,
+     "UDP": 272
+    },
+    "linktype": 1,
+    "packet_bytes": 46983294,
+    "packets": 39565,
+    "rdpcap_ms": 4777.7,
+    "read_ms": 37.6,
+    "semantic_accounting": "none: it reports what it parsed, not what it could not interpret",
+    "version": "2.8.0"
+   },
+   "sakshi": {
+    "classes": {
+     "encrypted": {
+      "bytes": 2845790,
+      "percent": 6.06
+     },
+     "header": {
+      "bytes": 2613098,
+      "percent": 5.56
+     },
+     "inspected": {
+      "bytes": 41517004,
+      "percent": 88.37
+     },
+     "pending": {
+      "bytes": 0,
+      "percent": 0.0
+     },
+     "unread": {
+      "bytes": 7402,
+      "percent": 0.02
+     }
+    },
+    "findings": 5,
+    "packets": 39565,
+    "reconciled": true,
+    "scan_ms": 391.4,
+    "severity": {
+     "high": 1,
+     "info": 1,
+     "low": 2,
+     "medium": 1
+    },
+    "unread_named": 6,
+    "unread_reasons": 6
+   }
+  },
+  {
+   "file": "2026-12-10-Macfinger-ClickFix-sends-DowntheDRAIN-infostealer.pcap",
+   "file_bytes": 50495538,
+   "file_framing_bytes": 734968,
+   "file_framing_expected": 734968,
+   "label": "malware",
+   "peer": {
+    "dissect_ms": 5342.8,
+    "ether_ms": 3271.0,
+    "ether_packets": 45934,
+    "ether_to_ip": 45818,
+    "layers": {
+     "ARP": 116,
+     "Ether": 45934,
+     "ICMP": 16,
+     "IP": 45818,
+     "Padding": 195,
+     "Raw": 38173,
+     "TCP": 45391,
+     "UDP": 411
+    },
+    "linktype": 1,
+    "packet_bytes": 49760570,
+    "packets": 45934,
+    "rdpcap_ms": 5342.8,
+    "read_ms": 41.3,
+    "semantic_accounting": "none: it reports what it parsed, not what it could not interpret",
+    "version": "2.8.0"
+   },
+   "sakshi": {
+    "classes": {
+     "encrypted": {
+      "bytes": 5055765,
+      "percent": 10.16
+     },
+     "header": {
+      "bytes": 3076540,
+      "percent": 6.18
+     },
+     "inspected": {
+      "bytes": 41549628,
+      "percent": 83.5
+     },
+     "pending": {
+      "bytes": 0,
+      "percent": 0.0
+     },
+     "unread": {
+      "bytes": 78637,
+      "percent": 0.16
+     }
+    },
+    "findings": 6,
+    "packets": 45934,
+    "reconciled": true,
+    "scan_ms": 446.9,
+    "severity": {
+     "high": 1,
+     "info": 1,
+     "low": 3,
+     "medium": 1
+    },
+    "unread_named": 7,
+    "unread_reasons": 7
+   }
+  },
+  {
+   "file": "hao123-com_packet-injection.pcap",
+   "file_bytes": 176614,
+   "file_framing_bytes": 3256,
+   "file_framing_expected": 3256,
+   "label": "benign",
+   "peer": {
+    "dissect_ms": 11.2,
+    "ether_ms": 10.5,
+    "ether_packets": 202,
+    "ether_to_ip": 202,
+    "layers": {
+     "IP": 202,
+     "Padding": 82,
+     "Raw": 114,
+     "TCP": 202
+    },
+    "linktype": 12,
+    "packet_bytes": 173358,
+    "packets": 202,
+    "rdpcap_ms": 11.2,
+    "read_ms": 0.2,
+    "semantic_accounting": "none: it reports what it parsed, not what it could not interpret",
+    "version": "2.8.0"
+   },
+   "sakshi": {
+    "classes": {
+     "encrypted": {
+      "bytes": 0,
+      "percent": 0.0
+     },
+     "header": {
+      "bytes": 8152,
+      "percent": 4.7
+     },
+     "inspected": {
+      "bytes": 164353,
+      "percent": 94.81
+     },
+     "pending": {
+      "bytes": 0,
+      "percent": 0.0
+     },
+     "unread": {
+      "bytes": 853,
+      "percent": 0.49
+     }
+    },
+    "findings": 1,
+    "packets": 202,
+    "reconciled": true,
+    "scan_ms": 28.3,
+    "severity": {
+     "info": 1
+    },
+    "unread_named": 2,
+    "unread_reasons": 2
+   }
+  },
+  {
+   "file": "id1-cn_packet-injection.pcap",
+   "file_bytes": 74172,
+   "file_framing_bytes": 2504,
+   "file_framing_expected": 2504,
+   "label": "benign",
+   "peer": {
+    "dissect_ms": 8.0,
+    "ether_ms": 7.8,
+    "ether_packets": 155,
+    "ether_to_ip": 155,
+    "layers": {
+     "IP": 155,
+     "Padding": 42,
+     "Raw": 59,
+     "TCP": 155
+    },
+    "linktype": 12,
+    "packet_bytes": 71668,
+    "packets": 155,
+    "rdpcap_ms": 8.0,
+    "read_ms": 0.1,
+    "semantic_accounting": "none: it reports what it parsed, not what it could not interpret",
+    "version": "2.8.0"
+   },
+   "sakshi": {
+    "classes": {
+     "encrypted": {
+      "bytes": 0,
+      "percent": 0.0
+     },
+     "header": {
+      "bytes": 6960,
+      "percent": 9.71
+     },
+     "inspected": {
+      "bytes": 33294,
+      "percent": 46.46
+     },
+     "pending": {
+      "bytes": 0,
+      "percent": 0.0
+     },
+     "unread": {
+      "bytes": 31414,
+      "percent": 43.83
+     }
+    },
+    "findings": 1,
+    "packets": 155,
+    "reconciled": true,
+    "scan_ms": 28.1,
+    "severity": {
+     "medium": 1
+    },
+    "unread_named": 3,
+    "unread_reasons": 3
+   }
+  },
+  {
+   "file": "modbus-write.pcap",
+   "file_bytes": 10181,
+   "file_framing_bytes": 1912,
+   "file_framing_expected": 1912,
+   "label": "industrial",
+   "peer": {
+    "dissect_ms": 8.2,
+    "ether_ms": 7.7,
+    "ether_packets": 118,
+    "ether_to_ip": 118,
+    "layers": {
+     "Ether": 118,
+     "IP": 118,
+     "Padding": 58,
+     "Raw": 50,
+     "TCP": 118
+    },
+    "linktype": 1,
+    "packet_bytes": 8269,
+    "packets": 118,
+    "rdpcap_ms": 8.2,
+    "read_ms": 0.1,
+    "semantic_accounting": "none: it reports what it parsed, not what it could not interpret",
+    "version": "2.8.0"
+   },
+   "sakshi": {
+    "classes": {
+     "encrypted": {
+      "bytes": 0,
+      "percent": 0.0
+     },
+     "header": {
+      "bytes": 6452,
+      "percent": 78.03
+     },
+     "inspected": {
+      "bytes": 526,
+      "percent": 6.36
+     },
+     "pending": {
+      "bytes": 0,
+      "percent": 0.0
+     },
+     "unread": {
+      "bytes": 1291,
+      "percent": 15.61
+     }
+    },
+    "findings": 3,
+    "packets": 118,
+    "reconciled": true,
+    "scan_ms": 27.6,
+    "severity": {
+     "high": 1,
+     "low": 1,
+     "medium": 1
+    },
+    "unread_named": 2,
+    "unread_reasons": 2
+   }
+  },
+  {
+   "file": "s7comm-download-db1.pcap",
+   "file_bytes": 9523,
+   "file_framing_bytes": 1512,
+   "file_framing_expected": 1512,
+   "label": "industrial",
+   "peer": {
+    "dissect_ms": 6.1,
+    "ether_ms": 6.1,
+    "ether_packets": 93,
+    "ether_to_ip": 93,
+    "layers": {
+     "Ether": 93,
+     "IP": 93,
+     "Padding": 6,
+     "Raw": 78,
+     "TCP": 93
+    },
+    "linktype": 1,
+    "packet_bytes": 8011,
+    "packets": 93,
+    "rdpcap_ms": 6.1,
+    "read_ms": 0.1,
+    "semantic_accounting": "none: it reports what it parsed, not what it could not interpret",
+    "version": "2.8.0"
+   },
+   "sakshi": {
+    "classes": {
+     "encrypted": {
+      "bytes": 0,
+      "percent": 0.0
+     },
+     "header": {
+      "bytes": 5078,
+      "percent": 63.39
+     },
+     "inspected": {
+      "bytes": 2917,
+      "percent": 36.41
+     },
+     "pending": {
+      "bytes": 0,
+      "percent": 0.0
+     },
+     "unread": {
+      "bytes": 16,
+      "percent": 0.2
+     }
+    },
+    "findings": 3,
+    "packets": 93,
+    "reconciled": true,
+    "scan_ms": 28.0,
+    "severity": {
+     "high": 2,
+     "info": 1
+    },
+    "unread_named": 1,
+    "unread_reasons": 1
+   }
+  },
+  {
+   "file": "iec104-interrogation.pcap",
+   "file_bytes": 10135,
+   "file_framing_bytes": 1704,
+   "file_framing_expected": 1704,
+   "label": "industrial",
+   "peer": {
+    "dissect_ms": 6.8,
+    "ether_ms": 6.6,
+    "ether_packets": 105,
+    "ether_to_ip": 105,
+    "layers": {
+     "Ether": 105,
+     "IP": 105,
+     "Padding": 12,
+     "Raw": 64,
+     "TCP": 105
+    },
+    "linktype": 1,
+    "packet_bytes": 8431,
+    "packets": 105,
+    "rdpcap_ms": 6.8,
+    "read_ms": 0.1,
+    "semantic_accounting": "none: it reports what it parsed, not what it could not interpret",
+    "version": "2.8.0"
+   },
+   "sakshi": {
+    "classes": {
+     "encrypted": {
+      "bytes": 0,
+      "percent": 0.0
+     },
+     "header": {
+      "bytes": 5686,
+      "percent": 67.44
+     },
+     "inspected": {
+      "bytes": 2677,
+      "percent": 31.75
+     },
+     "pending": {
+      "bytes": 0,
+      "percent": 0.0
+     },
+     "unread": {
+      "bytes": 68,
+      "percent": 0.81
+     }
+    },
+    "findings": 3,
+    "packets": 105,
+    "reconciled": true,
+    "scan_ms": 28.4,
+    "severity": {
+     "high": 1,
+     "info": 1,
+     "medium": 1
+    },
+    "unread_named": 1,
+    "unread_reasons": 1
+   }
+  },
+  {
+   "file": "dnp3-read.pcap",
+   "file_bytes": 603,
+   "file_framing_bytes": 152,
+   "file_framing_expected": 152,
+   "label": "industrial",
+   "peer": {
+    "dissect_ms": 1.4,
+    "ether_ms": 0.5,
+    "ether_packets": 8,
+    "ether_to_ip": 8,
+    "layers": {
+     "Ether": 8,
+     "IP": 8,
+     "Raw": 2,
+     "TCP": 8
+    },
+    "linktype": 1,
+    "packet_bytes": 451,
+    "packets": 8,
+    "rdpcap_ms": 1.4,
+    "read_ms": 0.0,
+    "semantic_accounting": "none: it reports what it parsed, not what it could not interpret",
+    "version": "2.8.0"
+   },
+   "sakshi": {
+    "classes": {
+     "encrypted": {
+      "bytes": 0,
+      "percent": 0.0
+     },
+     "header": {
+      "bytes": 432,
+      "percent": 95.79
+     },
+     "inspected": {
+      "bytes": 18,
+      "percent": 3.99
+     },
+     "pending": {
+      "bytes": 0,
+      "percent": 0.0
+     },
+     "unread": {
+      "bytes": 1,
+      "percent": 0.22
+     }
+    },
+    "findings": 1,
+    "packets": 8,
+    "reconciled": true,
+    "scan_ms": 26.6,
+    "severity": {
+     "info": 1
+    },
+    "unread_named": 1,
+    "unread_reasons": 1
+   }
+  },
+  {
+   "file": "dnp3-select-operate.pcap",
+   "file_bytes": 936,
+   "file_framing_bytes": 216,
+   "file_framing_expected": 216,
+   "label": "industrial",
+   "peer": {
+    "dissect_ms": 0.9,
+    "ether_ms": 0.8,
+    "ether_packets": 12,
+    "ether_to_ip": 12,
+    "layers": {
+     "Ether": 12,
+     "IP": 12,
+     "Raw": 4,
+     "TCP": 12
+    },
+    "linktype": 1,
+    "packet_bytes": 720,
+    "packets": 12,
+    "rdpcap_ms": 0.9,
+    "read_ms": 0.0,
+    "semantic_accounting": "none: it reports what it parsed, not what it could not interpret",
+    "version": "2.8.0"
+   },
+   "sakshi": {
+    "classes": {
+     "encrypted": {
+      "bytes": 0,
+      "percent": 0.0
+     },
+     "header": {
+      "bytes": 648,
+      "percent": 90.0
+     },
+     "inspected": {
+      "bytes": 70,
+      "percent": 9.72
+     },
+     "pending": {
+      "bytes": 0,
+      "percent": 0.0
+     },
+     "unread": {
+      "bytes": 2,
+      "percent": 0.28
+     }
+    },
+    "findings": 2,
+    "packets": 12,
+    "reconciled": true,
+    "scan_ms": 25.7,
+    "severity": {
+     "high": 1,
+     "info": 1
+    },
+    "unread_named": 1,
+    "unread_reasons": 1
+   }
+  },
+  {
+   "file": "dnp3-write.pcap",
+   "file_bytes": 610,
+   "file_framing_bytes": 152,
+   "file_framing_expected": 152,
+   "label": "industrial",
+   "peer": {
+    "dissect_ms": 0.5,
+    "ether_ms": 0.5,
+    "ether_packets": 8,
+    "ether_to_ip": 8,
+    "layers": {
+     "Ether": 8,
+     "IP": 8,
+     "Raw": 2,
+     "TCP": 8
+    },
+    "linktype": 1,
+    "packet_bytes": 458,
+    "packets": 8,
+    "rdpcap_ms": 0.5,
+    "read_ms": 0.0,
+    "semantic_accounting": "none: it reports what it parsed, not what it could not interpret",
+    "version": "2.8.0"
+   },
+   "sakshi": {
+    "classes": {
+     "encrypted": {
+      "bytes": 0,
+      "percent": 0.0
+     },
+     "header": {
+      "bytes": 432,
+      "percent": 94.32
+     },
+     "inspected": {
+      "bytes": 25,
+      "percent": 5.46
+     },
+     "pending": {
+      "bytes": 0,
+      "percent": 0.0
+     },
+     "unread": {
+      "bytes": 1,
+      "percent": 0.22
+     }
+    },
+    "findings": 2,
+    "packets": 8,
+    "reconciled": true,
+    "scan_ms": 26.8,
+    "severity": {
+     "info": 1,
+     "medium": 1
+    },
+    "unread_named": 1,
+    "unread_reasons": 1
+   }
+  },
+  {
+   "file": "bacnet-array-elements.pcap",
+   "file_bytes": 3339,
+   "file_framing_bytes": 664,
+   "file_framing_expected": 664,
+   "label": "industrial",
+   "peer": {
+    "dissect_ms": 2.5,
+    "ether_ms": 2.4,
+    "ether_packets": 40,
+    "ether_to_ip": 40,
+    "layers": {
+     "Ether": 40,
+     "IP": 40,
+     "Raw": 40,
+     "UDP": 40
+    },
+    "linktype": 1,
+    "packet_bytes": 2675,
+    "packets": 40,
+    "rdpcap_ms": 2.5,
+    "read_ms": 0.0,
+    "semantic_accounting": "none: it reports what it parsed, not what it could not interpret",
+    "version": "2.8.0"
+   },
+   "sakshi": {
+    "classes": {
+     "encrypted": {
+      "bytes": 0,
+      "percent": 0.0
+     },
+     "header": {
+      "bytes": 1680,
+      "percent": 62.8
+     },
+     "inspected": {
+      "bytes": 995,
+      "percent": 37.2
+     },
+     "pending": {
+      "bytes": 0,
+      "percent": 0.0
+     },
+     "unread": {
+      "bytes": 0,
+      "percent": 0.0
+     }
+    },
+    "findings": 1,
+    "packets": 40,
+    "reconciled": true,
+    "scan_ms": 26.7,
+    "severity": {
+     "info": 1
+    },
+    "unread_named": 0,
+    "unread_reasons": 0
+   }
+  },
+  {
+   "file": "bacnet-ip-mstp-mix.pcap",
+   "file_bytes": 118053,
+   "file_framing_bytes": 38600,
+   "file_framing_expected": 38600,
+   "label": "industrial",
+   "peer": {
+    "dissect_ms": 2472.6,
+    "ether_ms": 103.9,
+    "ether_packets": 2411,
+    "ether_to_ip": 72,
+    "layers": {
+     "ARP": 3,
+     "Dot3": 2336,
+     "Ether": 145,
+     "IP": 72,
+     "LLC": 2336,
+     "Raw": 2408,
+     "SNAP": 2336,
+     "UDP": 72
+    },
+    "linktype": 1,
+    "packet_bytes": 79453,
+    "packets": 2411,
+    "rdpcap_ms": 2472.6,
+    "read_ms": 1.8,
+    "semantic_accounting": "none: it reports what it parsed, not what it could not interpret",
+    "version": "2.8.0"
+   },
+   "sakshi": {
+    "classes": {
+     "encrypted": {
+      "bytes": 0,
+      "percent": 0.0
+     },
+     "header": {
+      "bytes": 35770,
+      "percent": 45.02
+     },
+     "inspected": {
+      "bytes": 1896,
+      "percent": 2.39
+     },
+     "pending": {
+      "bytes": 0,
+      "percent": 0.0
+     },
+     "unread": {
+      "bytes": 41787,
+      "percent": 52.59
+     }
+    },
+    "findings": 1,
+    "packets": 2411,
+    "reconciled": true,
+    "scan_ms": 36.3,
+    "severity": {
+     "medium": 1
+    },
+    "unread_named": 2,
+    "unread_reasons": 2
+   }
+  },
+  {
+   "file": "opcua-securitypolicy-none.pcap",
+   "file_bytes": 46516,
+   "file_framing_bytes": 1464,
+   "file_framing_expected": 1464,
+   "label": "industrial",
+   "peer": {
+    "dissect_ms": 6.1,
+    "ether_ms": 5.9,
+    "ether_packets": 90,
+    "ether_to_ip": 90,
+    "layers": {
+     "Ether": 90,
+     "IP": 90,
+     "Raw": 45,
+     "TCP": 90
+    },
+    "linktype": 1,
+    "packet_bytes": 45052,
+    "packets": 90,
+    "rdpcap_ms": 6.1,
+    "read_ms": 0.1,
+    "semantic_accounting": "none: it reports what it parsed, not what it could not interpret",
+    "version": "2.8.0"
+   },
+   "sakshi": {
+    "classes": {
+     "encrypted": {
+      "bytes": 0,
+      "percent": 0.0
+     },
+     "header": {
+      "bytes": 5980,
+      "percent": 13.27
+     },
+     "inspected": {
+      "bytes": 39072,
+      "percent": 86.73
+     },
+     "pending": {
+      "bytes": 0,
+      "percent": 0.0
+     },
+     "unread": {
+      "bytes": 0,
+      "percent": 0.0
+     }
+    },
+    "findings": 3,
+    "packets": 90,
+    "reconciled": true,
+    "scan_ms": 28.2,
+    "severity": {
+     "high": 1,
+     "info": 1,
+     "low": 1
+    },
+    "unread_named": 0,
+    "unread_reasons": 0
+   }
+  },
+  {
+   "file": "smb2-session.pcap",
+   "file_bytes": 1604687,
+   "file_framing_bytes": 18872,
+   "file_framing_expected": 18872,
+   "label": "smb",
+   "peer": {
+    "dissect_ms": 81.3,
+    "ether_ms": 110.9,
+    "ether_packets": 1178,
+    "ether_to_ip": 1178,
+    "layers": {
+     "Ether": 1178,
+     "IP": 1178,
+     "Padding": 8,
+     "Raw": 1111,
+     "TCP": 1178
+    },
+    "linktype": 1,
+    "packet_bytes": 1585815,
+    "packets": 1178,
+    "rdpcap_ms": 81.3,
+    "read_ms": 1.2,
+    "semantic_accounting": "none: it reports what it parsed, not what it could not interpret",
+    "version": "2.8.0"
+   },
+   "sakshi": {
+    "classes": {
+     "encrypted": {
+      "bytes": 0,
+      "percent": 0.0
+     },
+     "header": {
+      "bytes": 63636,
+      "percent": 4.01
+     },
+     "inspected": {
+      "bytes": 1522131,
+      "percent": 95.98
+     },
+     "pending": {
+      "bytes": 0,
+      "percent": 0.0
+     },
+     "unread": {
+      "bytes": 48,
+      "percent": 0.0
+     }
+    },
+    "findings": 4,
+    "packets": 1178,
+    "reconciled": true,
+    "scan_ms": 61.8,
+    "severity": {
+     "high": 1,
+     "info": 2,
+     "low": 1
+    },
+    "unread_named": 1,
+    "unread_reasons": 1
+   }
+  },
+  {
+   "file": "smb2-file-copy.pcap",
+   "file_bytes": 238734,
+   "file_framing_bytes": 15688,
+   "file_framing_expected": 15688,
+   "label": "smb",
+   "peer": {
+    "dissect_ms": 66.8,
+    "ether_ms": 93.4,
+    "ether_packets": 979,
+    "ether_to_ip": 979,
+    "layers": {
+     "Ether": 979,
+     "IP": 979,
+     "Raw": 813,
+     "TCP": 979
+    },
+    "linktype": 1,
+    "packet_bytes": 223046,
+    "packets": 979,
+    "rdpcap_ms": 66.8,
+    "read_ms": 0.8,
+    "semantic_accounting": "none: it reports what it parsed, not what it could not interpret",
+    "version": "2.8.0"
+   },
+   "sakshi": {
+    "classes": {
+     "encrypted": {
+      "bytes": 0,
+      "percent": 0.0
+     },
+     "header": {
+      "bytes": 64630,
+      "percent": 28.98
+     },
+     "inspected": {
+      "bytes": 158416,
+      "percent": 71.02
+     },
+     "pending": {
+      "bytes": 0,
+      "percent": 0.0
+     },
+     "unread": {
+      "bytes": 0,
+      "percent": 0.0
+     }
+    },
+    "findings": 3,
+    "packets": 979,
+    "reconciled": true,
+    "scan_ms": 46.5,
+    "severity": {
+     "info": 2,
+     "low": 1
+    },
+    "unread_named": 0,
+    "unread_reasons": 0
+   }
+  },
+  {
+   "file": "smb2-ntlm-auth.pcap",
+   "file_bytes": 5183,
+   "file_framing_bytes": 456,
+   "file_framing_expected": 456,
+   "label": "smb",
+   "peer": {
+    "dissect_ms": 1.8,
+    "ether_ms": 1.8,
+    "ether_packets": 27,
+    "ether_to_ip": 27,
+    "layers": {
+     "Ether": 27,
+     "IP": 27,
+     "Raw": 19,
+     "TCP": 27
+    },
+    "linktype": 1,
+    "packet_bytes": 4727,
+    "packets": 27,
+    "rdpcap_ms": 1.8,
+    "read_ms": 0.0,
+    "semantic_accounting": "none: it reports what it parsed, not what it could not interpret",
+    "version": "2.8.0"
+   },
+   "sakshi": {
+    "classes": {
+     "encrypted": {
+      "bytes": 0,
+      "percent": 0.0
+     },
+     "header": {
+      "bytes": 1786,
+      "percent": 37.78
+     },
+     "inspected": {
+      "bytes": 2941,
+      "percent": 62.22
+     },
+     "pending": {
+      "bytes": 0,
+      "percent": 0.0
+     },
+     "unread": {
+      "bytes": 0,
+      "percent": 0.0
+     }
+    },
+    "findings": 3,
+    "packets": 27,
+    "reconciled": true,
+    "scan_ms": 26.7,
+    "severity": {
+     "info": 2,
+     "low": 1
+    },
+    "unread_named": 0,
+    "unread_reasons": 0
+   }
+  },
+  {
+   "file": "smb2-smbghost-probe.pcap",
+   "file_bytes": 1400,
+   "file_framing_bytes": 168,
+   "file_framing_expected": 168,
+   "label": "smb",
+   "peer": {
+    "dissect_ms": 0.7,
+    "ether_ms": 0.5,
+    "ether_packets": 9,
+    "ether_to_ip": 9,
+    "layers": {
+     "Ether": 9,
+     "IP": 9,
+     "Raw": 2,
+     "TCP": 9
+    },
+    "linktype": 1,
+    "packet_bytes": 1232,
+    "packets": 9,
+    "rdpcap_ms": 0.7,
+    "read_ms": 0.0,
+    "semantic_accounting": "none: it reports what it parsed, not what it could not interpret",
+    "version": "2.8.0"
+   },
+   "sakshi": {
+    "classes": {
+     "encrypted": {
+      "bytes": 0,
+      "percent": 0.0
+     },
+     "header": {
+      "bytes": 518,
+      "percent": 42.05
+     },
+     "inspected": {
+      "bytes": 714,
+      "percent": 57.95
+     },
+     "pending": {
+      "bytes": 0,
+      "percent": 0.0
+     },
+     "unread": {
+      "bytes": 0,
+      "percent": 0.0
+     }
+    },
+    "findings": 1,
+    "packets": 9,
+    "reconciled": true,
+    "scan_ms": 25.8,
+    "severity": {
+     "info": 1
+    },
+    "unread_named": 0,
+    "unread_reasons": 0
+   }
+  },
+  {
+   "file": "rdp-downgrade.pcap",
+   "file_bytes": 142910,
+   "file_framing_bytes": 8696,
+   "file_framing_expected": 8696,
+   "label": "rdp",
+   "peer": {
+    "dissect_ms": 36.0,
+    "ether_ms": 34.7,
+    "ether_packets": 542,
+    "ether_to_ip": 542,
+    "layers": {
+     "Ether": 542,
+     "IP": 542,
+     "Raw": 355,
+     "TCP": 542
+    },
+    "linktype": 1,
+    "packet_bytes": 134214,
+    "packets": 542,
+    "rdpcap_ms": 36.0,
+    "read_ms": 0.4,
+    "semantic_accounting": "none: it reports what it parsed, not what it could not interpret",
+    "version": "2.8.0"
+   },
+   "sakshi": {
+    "classes": {
+     "encrypted": {
+      "bytes": 0,
+      "percent": 0.0
+     },
+     "header": {
+      "bytes": 29436,
+      "percent": 21.93
+     },
+     "inspected": {
+      "bytes": 113,
+      "percent": 0.08
+     },
+     "pending": {
+      "bytes": 0,
+      "percent": 0.0
+     },
+     "unread": {
+      "bytes": 104665,
+      "percent": 77.98
+     }
+    },
+    "findings": 4,
+    "packets": 542,
+    "reconciled": true,
+    "scan_ms": 29.9,
+    "severity": {
+     "high": 1,
+     "low": 3
+    },
+    "unread_named": 2,
+    "unread_reasons": 2
+   }
+  },
+  {
+   "file": "rdp-to-tls.pcap",
+   "file_bytes": 134982,
+   "file_framing_bytes": 10552,
+   "file_framing_expected": 10552,
+   "label": "rdp",
+   "peer": {
+    "dissect_ms": 69.8,
+    "ether_ms": 42.2,
+    "ether_packets": 658,
+    "ether_to_ip": 658,
+    "layers": {
+     "Ether": 658,
+     "IP": 658,
+     "Padding": 32,
+     "Raw": 482,
+     "TCP": 658
+    },
+    "linktype": 1,
+    "packet_bytes": 124430,
+    "packets": 658,
+    "rdpcap_ms": 69.8,
+    "read_ms": 0.5,
+    "semantic_accounting": "none: it reports what it parsed, not what it could not interpret",
+    "version": "2.8.0"
+   },
+   "sakshi": {
+    "classes": {
+     "encrypted": {
+      "bytes": 88534,
+      "percent": 71.15
+     },
+     "header": {
+      "bytes": 35572,
+      "percent": 28.59
+     },
+     "inspected": {
+      "bytes": 132,
+      "percent": 0.11
+     },
+     "pending": {
+      "bytes": 0,
+      "percent": 0.0
+     },
+     "unread": {
+      "bytes": 192,
+      "percent": 0.15
+     }
+    },
+    "findings": 2,
+    "packets": 658,
+    "reconciled": true,
+    "scan_ms": 30.5,
+    "severity": {
+     "info": 1,
+     "low": 1
+    },
+    "unread_named": 2,
+    "unread_reasons": 2
+   }
+  },
+  {
+   "file": "rdp-standard-security.pcap",
+   "file_bytes": 3135,
+   "file_framing_bytes": 264,
+   "file_framing_expected": 264,
+   "label": "rdp",
+   "peer": {
+    "dissect_ms": 1.1,
+    "ether_ms": 1.0,
+    "ether_packets": 15,
+    "ether_to_ip": 15,
+    "layers": {
+     "Ether": 15,
+     "IP": 15,
+     "Padding": 3,
+     "Raw": 7,
+     "TCP": 15
+    },
+    "linktype": 1,
+    "packet_bytes": 2871,
+    "packets": 15,
+    "rdpcap_ms": 1.1,
+    "read_ms": 0.0,
+    "semantic_accounting": "none: it reports what it parsed, not what it could not interpret",
+    "version": "2.8.0"
+   },
+   "sakshi": {
+    "classes": {
+     "encrypted": {
+      "bytes": 0,
+      "percent": 0.0
+     },
+     "header": {
+      "bytes": 870,
+      "percent": 30.3
+     },
+     "inspected": {
+      "bytes": 94,
+      "percent": 3.27
+     },
+     "pending": {
+      "bytes": 0,
+      "percent": 0.0
+     },
+     "unread": {
+      "bytes": 1907,
+      "percent": 66.42
+     }
+    },
+    "findings": 3,
+    "packets": 15,
+    "reconciled": true,
+    "scan_ms": 26.3,
+    "severity": {
+     "high": 1,
+     "info": 1,
+     "low": 1
+    },
+    "unread_named": 3,
+    "unread_reasons": 3
+   }
+  },
+  {
+   "file": "rdp-no-cookie.pcap",
+   "file_bytes": 4348,
+   "file_framing_bytes": 344,
+   "file_framing_expected": 344,
+   "label": "rdp",
+   "peer": {
+    "dissect_ms": 1.4,
+    "ether_ms": 1.3,
+    "ether_packets": 20,
+    "ether_to_ip": 20,
+    "layers": {
+     "Ether": 20,
+     "IP": 20,
+     "Padding": 4,
+     "Raw": 12,
+     "TCP": 20
+    },
+    "linktype": 1,
+    "packet_bytes": 4004,
+    "packets": 20,
+    "rdpcap_ms": 1.4,
+    "read_ms": 0.0,
+    "semantic_accounting": "none: it reports what it parsed, not what it could not interpret",
+    "version": "2.8.0"
+   },
+   "sakshi": {
+    "classes": {
+     "encrypted": {
+      "bytes": 1388,
+      "percent": 34.67
+     },
+     "header": {
+      "bytes": 1128,
+      "percent": 28.17
+     },
+     "inspected": {
+      "bytes": 1464,
+      "percent": 36.56
+     },
+     "pending": {
+      "bytes": 0,
+      "percent": 0.0
+     },
+     "unread": {
+      "bytes": 24,
+      "percent": 0.6
+     }
+    },
+    "findings": 2,
+    "packets": 20,
+    "reconciled": true,
+    "scan_ms": 27.7,
+    "severity": {
+     "info": 1,
+     "low": 1
+    },
+    "unread_named": 2,
+    "unread_reasons": 2
+   }
+  },
+  {
+   "file": "kerberos-kinit.pcap",
+   "file_bytes": 94658,
+   "file_framing_bytes": 3688,
+   "file_framing_expected": 3688,
+   "label": "kerberos",
+   "peer": {
+    "dissect_ms": 13.8,
+    "ether_ms": 13.4,
+    "ether_packets": 229,
+    "ether_to_ip": 229,
+    "layers": {
+     "Ether": 229,
+     "IP": 229,
+     "Raw": 196,
+     "TCP": 47,
+     "UDP": 182
+    },
+    "linktype": 1,
+    "packet_bytes": 90970,
+    "packets": 229,
+    "rdpcap_ms": 13.8,
+    "read_ms": 0.2,
+    "semantic_accounting": "none: it reports what it parsed, not what it could not interpret",
+    "version": "2.8.0"
+   },
+   "sakshi": {
+    "classes": {
+     "encrypted": {
+      "bytes": 0,
+      "percent": 0.0
+     },
+     "header": {
+      "bytes": 10806,
+      "percent": 11.88
+     },
+     "inspected": {
+      "bytes": 80164,
+      "percent": 88.12
+     },
+     "pending": {
+      "bytes": 0,
+      "percent": 0.0
+     },
+     "unread": {
+      "bytes": 0,
+      "percent": 0.0
+     }
+    },
+    "findings": 5,
+    "packets": 229,
+    "reconciled": true,
+    "scan_ms": 42.0,
+    "severity": {
+     "info": 2,
+     "medium": 3
+    },
+    "unread_named": 0,
+    "unread_reasons": 0
+   }
+  },
+  {
+   "file": "kerberos-tgs.pcap",
+   "file_bytes": 1447,
+   "file_framing_bytes": 56,
+   "file_framing_expected": 56,
+   "label": "kerberos",
+   "peer": {
+    "dissect_ms": 0.2,
+    "ether_ms": 0.1,
+    "ether_packets": 2,
+    "ether_to_ip": 2,
+    "layers": {
+     "Ether": 2,
+     "IP": 2,
+     "Raw": 2,
+     "UDP": 2
+    },
+    "linktype": 1,
+    "packet_bytes": 1391,
+    "packets": 2,
+    "rdpcap_ms": 0.2,
+    "read_ms": 0.0,
+    "semantic_accounting": "none: it reports what it parsed, not what it could not interpret",
+    "version": "2.8.0"
+   },
+   "sakshi": {
+    "classes": {
+     "encrypted": {
+      "bytes": 0,
+      "percent": 0.0
+     },
+     "header": {
+      "bytes": 84,
+      "percent": 6.04
+     },
+     "inspected": {
+      "bytes": 1307,
+      "percent": 93.96
+     },
+     "pending": {
+      "bytes": 0,
+      "percent": 0.0
+     },
+     "unread": {
+      "bytes": 0,
+      "percent": 0.0
+     }
+    },
+    "findings": 3,
+    "packets": 2,
+    "reconciled": true,
+    "scan_ms": 25.9,
+    "severity": {
+     "info": 2,
+     "medium": 1
+    },
+    "unread_named": 0,
+    "unread_reasons": 0
+   }
+  },
+  {
+   "file": "kerberos-preauth-error.pcap",
+   "file_bytes": 104,
+   "file_framing_bytes": 40,
+   "file_framing_expected": 40,
+   "label": "kerberos",
+   "peer": {
+    "dissect_ms": 0.1,
+    "ether_ms": 0.1,
+    "ether_packets": 1,
+    "ether_to_ip": 1,
+    "layers": {
+     "Ether": 1,
+     "IP": 1,
+     "Raw": 1,
+     "UDP": 1
+    },
+    "linktype": 1,
+    "packet_bytes": 64,
+    "packets": 1,
+    "rdpcap_ms": 0.1,
+    "read_ms": 0.0,
+    "semantic_accounting": "none: it reports what it parsed, not what it could not interpret",
+    "version": "2.8.0"
+   },
+   "sakshi": {
+    "classes": {
+     "encrypted": {
+      "bytes": 0,
+      "percent": 0.0
+     },
+     "header": {
+      "bytes": 42,
+      "percent": 65.62
+     },
+     "inspected": {
+      "bytes": 22,
+      "percent": 34.38
+     },
+     "pending": {
+      "bytes": 0,
+      "percent": 0.0
+     },
+     "unread": {
+      "bytes": 0,
+      "percent": 0.0
+     }
+    },
+    "findings": 1,
+    "packets": 1,
+    "reconciled": true,
+    "scan_ms": 25.2,
+    "severity": {
+     "info": 1
+    },
+    "unread_named": 0,
+    "unread_reasons": 0
+   }
+  }
+ ]
+}

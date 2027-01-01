@@ -299,6 +299,14 @@ def main():
                                  "unparsed_packets": unknown}
         except Exception as exc:
             entry["baseline"] = {"error": str(exc)}
+        # Two counts, because they answer different questions and one number would answer
+        # neither: a body the server sent is a file carved from a response, and a body the
+        # client sent is a request body captured. Merging them lets a capture full of exfil
+        # POSTs read as a tool that carves files it never saw a response for.
+        entry["files_carved_from_responses"] = sum(
+            1 for f in a.files if f.get("direction") != "upload")
+        entry["request_bodies_captured"] = sum(
+            1 for f in a.files if f.get("direction") == "upload")
         # The flows count is what the baseline section of docs/MEASUREMENTS.md
         # compares against; without it the renderer prints "-" and the comparison
         # silently disappears from the document.
