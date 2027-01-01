@@ -47,6 +47,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import atomic_io  # noqa: E402  a register written in place leaves a prefix if the run is killed
+import check_all  # noqa: E402  the list of gates, so a route has to be one that runs
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SCRIPTS = os.path.join(ROOT, "scripts")
@@ -57,6 +58,32 @@ REGISTER = os.path.join(SCRIPTS, "silent_skips.json")
 # Where a skipped check does run instead. A script path must exist; one of these words is the
 # declared route for work that happens outside this repository's gates.
 ROUTE_WORDS = {"ci", "nightly", "post-deploy", "manual"}
+
+
+def runs_somewhere(route: str) -> tuple:
+    """(ok, why) for a route: it has to be something that actually runs.
+
+    Existence was the whole test, and a path that exists is a token, not a property: naming
+    scripts/atomic_io.py, a library no gate imports and no test calls, would have satisfied it while
+    the skipped check ran nowhere. So a route must be one of the route words, a gate this repository
+    runs (check_all enumerates them), or a test file the suite collects. Measured 2027-01-01 on the
+    register as it stood: 13 ci, 2 manual, 1 nightly, 1 scripts/build_build_json.py (a gate), and 4
+    tests/test_check_live.py (collected) - every entry already named something that runs, so the
+    hardening changed no entry and closes the shape for the next one.
+    """
+    if route in ROUTE_WORDS:
+        return True, ""
+    full = os.path.join(ROOT, route)
+    if not os.path.exists(full):
+        return False, ("which is not a file in this repository and not one of %s"
+                       % ", ".join(sorted(ROUTE_WORDS)))
+    gates = {os.path.relpath(path, ROOT) for path, _ in check_all.guards()}
+    if route in gates:
+        return True, ""
+    if os.path.basename(route).startswith("test_") and route.replace(os.sep, "/").startswith("tests/"):
+        return True, ""
+    return False, ("which exists but nothing runs: it is neither a gate check_all enumerates nor a "
+                   "tests/test_*.py the suite collects, so the check it names runs nowhere")
 
 SKIP_WORDS = {
     "skip", "skipped", "skipping", "unverified", "cannot", "can't", "could", "couldn't",
@@ -192,8 +219,9 @@ def main(argv=None) -> int:
         if not route:
             unreasoned.append(key)
             continue
-        if route not in ROUTE_WORDS and not os.path.exists(os.path.join(ROOT, route)):
-            bad_route.append((key, route))
+        ok, why = runs_somewhere(route)
+        if not ok:
+            bad_route.append((key, route, why))
     values = {key_of(s, w, h): v for s, w, h, _, v in found}
     for key in unregistered:
         print("SILENT SKIP: %s prints a skip and returns %d, and is not registered with a reason"
@@ -203,12 +231,11 @@ def main(argv=None) -> int:
               "it was written for" % key, file=sys.stderr)
     for key in unreasoned:
         print("SILENT SKIP: %s is registered with no reason and no route" % key, file=sys.stderr)
-    for key, route in bad_route:
-        print("SILENT SKIP: %s names the route %r, which is neither a script in this repository "
-              "nor one of %s" % (key, route, ", ".join(sorted(ROUTE_WORDS))), file=sys.stderr)
+    for key, route, why in bad_route:
+        print("SILENT SKIP: %s names the route %r, %s" % (key, route, why), file=sys.stderr)
     if unregistered or stale or unreasoned or bad_route:
         print("SILENT SKIP: %d unregistered, %d stale, %d without a reason, %d naming a route "
-              "that does not exist"
+              "that does not run"
               % (len(unregistered), len(stale), len(unreasoned), len(bad_route)), file=sys.stderr)
         return 1
     print("%d skip-shaped branch(es): %d return 3 (cannot decide) and %d still return 0; each is "
