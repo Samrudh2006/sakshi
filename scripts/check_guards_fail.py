@@ -633,14 +633,31 @@ def sandbox() -> str:
     if os.path.exists(marker) and os.path.exists(into.rstrip("/") + ".base"):
         return into
     shutil.rmtree(into, ignore_errors=True)
-    os.makedirs(into, exist_ok=True)
+    # A shallow clone, not a fresh `git init`. The copy used to carry one synthetic commit, so a
+    # guard whose clean case reads a commit - the record's named commit, the history a sha claim
+    # names - could not see it in the copy and was reported CLEAN REJECTED, a red that named the
+    # wrong thing. Measured on this machine: a full clone costs 94 s, which is why the copy is
+    # cached per commit and status; a depth-200 clone of the same tree costs 0.4 s, so the history
+    # the guards read costs nothing worth economising. The worktree is laid over the clone
+    # afterwards, so an uncommitted change is still the bytes under test.
+    cloned = subprocess.run(["git", "clone", "--quiet", "--depth", "200", "--no-tags",
+                             "file://" + ROOT, into], capture_output=True)
+    if cloned.returncode != 0:
+        # A clone is not available everywhere (a repository without a git dir, a git too old to
+        # honour file://). Fall back to the copy that has no history rather than failing the run,
+        # and say so, because a guard that reads history is then unproven rather than passing.
+        print("note  no shallow clone available (%s); the copies carry no history and a "
+              "history-reading clean case cannot run here"
+              % (cloned.stderr or b"").decode("utf-8", "replace").strip()[:120])
+        shutil.rmtree(into, ignore_errors=True)
+        os.makedirs(into, exist_ok=True)
+        subprocess.run(["git", "-C", into, "init", "-q"], check=True, capture_output=True)
     tar = subprocess.Popen(["tar", "-cf", "-", "--exclude=.git", "--exclude=__pycache__",
                             "--exclude=node_modules", "."], cwd=ROOT, stdout=subprocess.PIPE,
                            stderr=subprocess.DEVNULL)
     subprocess.run(["tar", "-xf", "-", "-C", into], stdin=tar.stdout, check=True)
     tar.wait()
-    for command in (["init", "-q"],
-                    ["-c", "user.name=" + AUTHOR, "-c", "user.email=" + EMAIL, "add", "-A", "-f"],
+    for command in (["-c", "user.name=" + AUTHOR, "-c", "user.email=" + EMAIL, "add", "-A", "-f"],
                     ["-c", "user.name=" + AUTHOR, "-c", "user.email=" + EMAIL,
                      "commit", "--quiet", "-m", "base copy of " + key]):
         subprocess.run(["git", "-C", into] + command, check=True, capture_output=True)
