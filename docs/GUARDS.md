@@ -134,7 +134,13 @@ cannot name the commit that contains it: a file cannot hold its own commit's has
 ancestor, and `scripts/build_build_json.py --check` requires that ancestor to be an ancestor of HEAD
 and to carry every path the record lists. Its bytes are compared with the files on disk, not with
 that commit's blobs - which is why the record's note says what it establishes and what it does not,
-and why the check refuses a note that names a different commit than the field beside it.
+and why the check refuses a note that names a different commit than the field beside it. That
+refusal had no test behind it until `tests/test_build_record_note.py`: every run of the check met a
+record whose note was right, which is a guard that has only ever passed. The file hands the check a
+record with a note naming another commit, one with no note at all, and one whose commit field is not
+a sha, and requires each refusal in the words the branch prints - with the committed record as the
+control, so a check that refused everything would fail too. Both refusal branches were disabled by
+hand to confirm the tests fail without them.
 
 The consequence is a rule about landing order, the same constraint as a stamp written last:
 
