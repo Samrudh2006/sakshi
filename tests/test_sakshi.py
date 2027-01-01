@@ -271,12 +271,22 @@ class TestWideColumns(unittest.TestCase):
     their single line.
     """
 
-    def test_the_url_column_wraps_and_the_others_do_not(self):
+    def test_the_file_table_clips_the_url_instead_of_wrapping_it(self):
+        """The row is two lines and the url clips, because wrapping was tried and was worse.
+
+        A wrapped cell was 60 px wide at 1440 - the hash columns are nowrap and took the rest - so
+        every url read "83.14" and the rows grew to 100 px. The fix is a fixed layout with an
+        ellipsis: the value clips where it is cut and keeps the whole of itself in the title.
+        """
         a = Analysis(os.path.join(FIXTURES, "smb2-file-copy.pcap")).run()
         self.assertTrue(a.files, "this fixture carries carved files")
         html = report.render_html(a, detect.build_findings(a))
-        self.assertIn(".tw td.wrap{white-space:normal;overflow-wrap:anywhere;max-width:340px}", html)
-        self.assertIn("class='mono wrap'", html)
+        self.assertIn(".tw table.files{width:100%;min-width:0;table-layout:fixed}", html)
+        self.assertIn("text-overflow:ellipsis", html)
+        self.assertIn("td.u{width:53%}", html)
+        self.assertNotIn("mono wrap", html, "the wrapping column is gone, not merely unused")
+        self.assertIn("class='u mono' title=", html, "a clipped url keeps its whole value in the title")
+        self.assertIn("<tr class='h'>", html, "the hashes sit on a second line, not in the row")
 
     def test_a_plain_table_has_no_wrapping_cells(self):
         html = report._table(["a", "b"], [["1", "2"]])
