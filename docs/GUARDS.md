@@ -99,6 +99,17 @@ Two rules, and they cover both directions:
   text-overflow:ellipsis` - applied to every cell in the table. State the exemption in the CSS
   rather than relying on the value being short enough today.
 
+One exception, measured rather than assumed. At 390px a 64-character digest cannot fit the 350px the
+file table has, so wrapping it left four characters alone on the line below - every character
+present, and it still read as a mistake, which is the fault this section is about. Below the phone
+breakpoint the report therefore shows the first eight and last four characters, states the length
+("64 characters, shortened"), and keeps the whole value in the `title`, the same way a clipped url
+keeps its own. Above the breakpoint the whole digest is printed whole and wraps. The rule is
+unchanged in substance: a cut must be visible and the whole value must remain recoverable. It is
+`test_a_whole_digest_is_shortened_at_phone_width_and_says_its_length` that holds it, and it fails
+when the length label goes, when the short form is shown at desktop width, or when the whole value
+leaves the title.
+
 And the check that finds it is a measurement, not a rule read: render the page, then compare
 `clientWidth` against `scrollWidth` on the cell, and `documentElement.scrollWidth` against
 `innerWidth` on the page, at 1440 and at 390. A CSS rule being present is not a column being

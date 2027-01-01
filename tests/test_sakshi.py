@@ -232,13 +232,43 @@ class TestFileTableShape(unittest.TestCase):
                                    "sha256": "a" * 60, "md5": "b" * 32, "url": "h/p",
                                    "url_source": "inferred"}])
         self.assertIn("60 of 64 characters, not a complete digest", html)
-        self.assertIn("md5 bbbbbbbb", html)
+        # the whole md5 on the same row is rendered whole and carries no warning; since the phone
+        # work it is wrapped in a span, so the assertion is about the value, not the adjacency
+        self.assertIn("<span class='full'>%s</span>" % ("b" * 32), html)
+        self.assertNotIn("32 of 32 characters", html)
 
     def test_a_whole_digest_carries_no_warning(self):
         html = report.file_table([{"kind": "Mach-O 64-bit", "size": 10, "direction": "download",
                                    "sha256": "a" * 64, "md5": "b" * 32, "url": "h/p",
                                    "url_source": "inferred"}])
         self.assertNotIn("not a complete digest", html)
+
+    def test_a_whole_digest_is_shortened_at_phone_width_and_says_its_length(self):
+        """64 characters cannot fit 350px, and wrapping left four of them alone on the next line.
+
+        So below the phone breakpoint the line shows the first eight and last four with the length
+        stated, and the whole value stays in the title - the same rule the url column follows for a
+        clipped url. All three parts are checked, because any one missing makes the value either
+        unreadable or unusable: a short form without its length looks complete, a length without
+        the title loses the value, and a title without the short form is the wrap this replaces.
+        """
+        whole = "27fcf6a7" + "0" * 52 + "7ce7"
+        html = report.file_table([{"kind": "Mach-O 64-bit", "size": 10, "direction": "download",
+                                   "sha256": whole, "md5": "b" * 32, "url": "h/p",
+                                   "url_source": "inferred"}])
+        self.assertIn("<span class='full'>%s</span>" % whole, html,
+                      "the whole digest must still be in the document")
+        self.assertIn("<span class='short' title='%s'>" % whole, html,
+                      "the shortened form must carry the whole value in its title")
+        self.assertIn("27fcf6a7&hellip;7ce7", html, "the short form is the ends of the value")
+        self.assertIn("64 characters, shortened", html, "a short form must state its length")
+        page = report.render_html(Analysis(os.path.join(FIXTURES, "http-injection.pcap")).run(),
+                                  detect.build_findings(Analysis(
+                                      os.path.join(FIXTURES, "http-injection.pcap")).run()))
+        self.assertIn(".dg .short{display:none}", page,
+                      "the short form must be hidden above the phone breakpoint")
+        self.assertIn(".dg .full{display:none}", page,
+                      "the whole digest must be hidden below it, where it cannot fit")
 
     def test_a_plain_table_has_no_wrapping_cells(self):
         html = report._table(["a", "b"], [["1", "2"]])

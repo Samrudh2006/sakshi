@@ -56,6 +56,7 @@ table{width:100%;border-collapse:collapse;font-size:13px}
    label. Nothing is dropped at this width; it is the same numbers laid out differently. */
 .lbl{display:none}
 .dg{display:inline-block;margin-right:14px}
+.dg .short{display:none}
 @media (max-width:700px){
   .tw table.files thead{display:none}
   .tw table.files,.tw table.files tbody,.tw table.files tr,.tw table.files td{display:block;width:auto}
@@ -70,6 +71,10 @@ table{width:100%;border-collapse:collapse;font-size:13px}
     letter-spacing:.06em;margin-right:6px}
   /* each digest is its own block, so a label can never land at the end of the other hash's line */
   .tw table.files .dg{display:block;margin-right:0}
+  /* a whole digest is too long for a phone column: the short form with its length replaces it, and
+     the whole value stays in the title, as a clipped url already does */
+  .dg .full{display:none}
+  .dg .short{display:inline}
 }
 th,td{text-align:left;padding:7px 9px;border-bottom:1px solid var(--line);vertical-align:top}
 th{color:var(--dim);font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.06em}
@@ -147,11 +152,21 @@ def _digest(name, value):
     A sha256 is 64 hex characters and an md5 is 32. If a record ever carries fewer, printing them
     quietly would produce a value that looks complete and is wrong when copied, which is worse than
     a visible error, so the length is stated instead.
+
+    A whole digest is printed whole, and it wraps rather than clipping, because a hash that looks
+    complete and is four characters short gets copied and used. At phone width a 64-character value
+    cannot fit 350px, and wrapping it left four characters alone on the line below, which reads as a
+    mistake rather than as a continuation. So below the phone breakpoint the line shows the first
+    eight and last four characters with the length stated, and the whole value stays in the title
+    attribute and in the JSON - the same rule the url column already follows for a clipped url.
     """
     text = value or ""
     want = {"sha256": 64, "md5": 32}.get(name, 0)
     if len(text) == want and all(c in "0123456789abcdef" for c in text):
-        return "%s %s" % (name, _e(text))
+        return ("%s <span class='full'>%s</span>"
+                "<span class='short' title='%s'>%s&hellip;%s "
+                "<span class='why'>%d characters, shortened</span></span>"
+                % (name, _e(text), _e(text), _e(text[:8]), _e(text[-4:]), len(text)))
     return "%s <span class='why'>%d of %d characters, not a complete digest</span> %s" % (
         name, len(text), want, _e(text))
 
