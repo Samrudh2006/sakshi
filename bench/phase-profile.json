@@ -1,0 +1,58 @@
+{
+  "cpu": "AMD EPYC 9655P 96-Core Processor",
+  "python": "3.10.12",
+  "runs": 3,
+  "captures": [
+    {
+      "capture": "2026-08-10-traffic.pcap",
+      "bytes": 8596187,
+      "packets": 10172,
+      "bytes_per_packet": 845,
+      "read_ms": 22.9,
+      "decode_ms": 66.2,
+      "handle_ms": 39.7,
+      "run_ms": 128.7,
+      "findings_ms": 0.9,
+      "html_ms": 0.7,
+      "json_ms": 6.3,
+      "html_bytes": 61829,
+      "json_bytes": 322244,
+      "us_per_packet": 12.66,
+      "disk_mb_per_s": 66.8
+    },
+    {
+      "capture": "2026-12-01-DowntheDRAIN-infostealer-from-Macfinger-ClickFix-campaign.pcap",
+      "bytes": 47616358,
+      "packets": 39565,
+      "bytes_per_packet": 1203,
+      "read_ms": 98.6,
+      "decode_ms": 254.5,
+      "handle_ms": 107.7,
+      "run_ms": 460.8,
+      "findings_ms": 0.9,
+      "html_ms": 0.9,
+      "json_ms": 5.6,
+      "html_bytes": 80694,
+      "json_bytes": 310203,
+      "us_per_packet": 11.65,
+      "disk_mb_per_s": 103.3
+    },
+    {
+      "capture": "2026-12-10-Macfinger-ClickFix-sends-DowntheDRAIN-infostealer.pcap",
+      "bytes": 50495538,
+      "packets": 45934,
+      "bytes_per_packet": 1099,
+      "read_ms": 116.9,
+      "decode_ms": 285.1,
+      "handle_ms": 109.3,
+      "run_ms": 511.4,
+      "findings_ms": 1.7,
+      "html_ms": 1.3,
+      "json_ms": 11.3,
+      "html_bytes": 86388,
+      "json_bytes": 538390,
+      "us_per_packet": 11.13,
+      "disk_mb_per_s": 98.7
+    }
+  ]
+}
