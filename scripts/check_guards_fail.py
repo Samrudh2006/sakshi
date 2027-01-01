@@ -99,6 +99,26 @@ def page_source_numbers(repo: str) -> set:
     return found
 
 
+def blind_chart_http_label() -> tuple:
+    """The HTTP bar's label as the committed chart draws it, and the same label one byte higher.
+
+    The case used to name 108,694 by hand, and the chart was re-rendered from a re-measured
+    bench/results.json that says 183,748: the target no longer existed on the page and the case
+    stopped mutating anything, which the harness reports as an out-of-date case rather than as the
+    pass it would have looked like had it compared loosely. A number copied out of a generated
+    artefact is a constant that drifts on the next measurement, so it is read from the artefact -
+    and the byte above it is still checked against results.json by absent=, so a case that plants a
+    value the source already holds stays impossible.
+    """
+    with open(os.path.join(ROOT, "docs", "index.html"), encoding="utf-8") as handle:
+        page = handle.read()
+    found = re.search(r"<title>HTTP: ([\d,]+) bytes</title>", page)
+    if not found:
+        raise SystemExit("check_guards_fail: docs/index.html draws no HTTP bar label to mutate")
+    count = int(found.group(1).replace(",", ""))
+    label = "<title>HTTP: %s bytes</title>"
+    return label % format(count, ","), label % format(count + 1, ",")
+
 def totals_packets(repo: str) -> set:
     """The one number the packets row is checked against: bench/results.json -> totals.packets."""
     import importlib.util
@@ -390,10 +410,9 @@ CASES = [
          mutation=("replace", "docs/console.html", '"smb2-session-head":"',
                    '"smb2-session-head-planted":"')),
     dict(guard="check_blind_chart",
-         why="the blind-spot chart draws 108,695 unread HTTP bytes where the data says 108,694 - a "
-             "bar whose label no capture supports",
-         mutation=("replace", "docs/index.html", "<title>HTTP: 108,694 bytes</title>",
-                   "<title>HTTP: 108,695 bytes</title>"),
+         why="the blind-spot chart draws one more unread HTTP byte than the data says - a bar whose "
+             "label no capture supports",
+         mutation=("replace", "docs/index.html") + blind_chart_http_label(),
          absent=results_json_numbers),
     dict(guard="check_mech_chart",
          why="a finding chart draws 7 medium-severity findings for a capture that recorded one low - 7 "

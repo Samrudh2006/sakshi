@@ -7,6 +7,10 @@
     "reason": "refuses when the fresh file is already the committed one, which is the only check this script performs",
     "skips": []
   },
+  "bench/render_compare_table.py :: --check": {
+    "reason": "a query mode: verifies the page against the measurement files and returns; without it the script writes both tables into the page instead, so the two are alternatives by design",
+    "skips": []
+  },
   "bench/render_console_sample.py :: --check": {
     "reason": "a query mode: verifies the committed sample and returns; without it the script writes the sample instead, so the two are alternatives by design",
     "skips": []
@@ -33,6 +37,10 @@
   },
   "scripts/check_flag_returns.py :: --register": {
     "reason": "a write mode: rewrites this register from the tree and returns, which is what --register asks for",
+    "skips": []
+  },
+  "scripts/check_ground_truth_labels.py :: --json": {
+    "reason": "names the ground-truth file to read, which is the only input this guard has; it changes where the check reads from, not whether the check happens",
     "skips": []
   },
   "scripts/check_guards_fail.py :: --count": {

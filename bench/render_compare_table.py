@@ -27,6 +27,7 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "scripts"))
 
+import atomic_io  # noqa: E402  a killed run leaves a prefix of the page if it writes in place
 import check_compare_numbers as C  # noqa: E402  the one copy of the cell formatting
 
 PAGE = os.path.join(ROOT, "docs", "index.html")
@@ -101,8 +102,7 @@ def main(argv=None) -> int:
     if current == wanted:
         print("compare tables already match the measurement files")
         return 0
-    with open(args.page, "w", encoding="utf-8") as handle:
-        handle.write(wanted)
+    atomic_io.write_text(args.page, wanted)
     print("wrote both tables into %s" % os.path.relpath(args.page, ROOT))
     return 0
 
