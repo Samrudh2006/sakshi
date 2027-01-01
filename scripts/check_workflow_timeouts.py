@@ -20,6 +20,9 @@ import os
 import re
 import sys
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import page_text  # noqa: E402
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 WORKFLOW = os.path.join(ROOT, ".github", "workflows", "ci.yml")
 MARGIN_SECONDS = 120  # room for the step's own overhead before an inner cap fires first
@@ -48,7 +51,9 @@ def main() -> int:
         print("CANNOT CHECK: %s does not exist, so no step's timeouts can be compared"
               % os.path.relpath(WORKFLOW, ROOT))
         return 3
-    text = open(WORKFLOW, encoding="utf-8").read()
+    # Comments stripped: a commented-out `timeout-minutes: 25` still matches this guard's pattern, so
+    # it reported an outer cap for a step that has none. The same defect as an HTML comment on a page.
+    text = page_text.yaml_live(open(WORKFLOW, encoding="utf-8").read())
     examined = 0
     failures = []
     for name, chunk in steps(text):

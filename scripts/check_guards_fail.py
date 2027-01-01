@@ -158,6 +158,12 @@ def readme_row_compared(repo: str) -> set:
 
 
 CASES = [
+    dict(guard="check_workflow_timeouts",
+         why="the step's outer cap is commented out: the line still contains 'timeout-minutes: 25', so "
+             "a text search finds a cap that the runner no longer applies",
+         mutation=("replace", ".github/workflows/ci.yml",
+                   "      - name: Run inside a Termux userland\n        timeout-minutes: 25",
+                   "      - name: Run inside a Termux userland\n        # timeout-minutes: 25")),
     dict(guard="check_console_samples",
          why="the console's engine path is moved into an HTML comment: the string is still in the file, "
              "so the guard reports that the analyser comes from ./engine/ while the page loads nothing",
