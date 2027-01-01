@@ -119,6 +119,34 @@ def blind_chart_http_label() -> tuple:
     label = "<title>HTTP: %s bytes</title>"
     return label % format(count, ","), label % format(count + 1, ",")
 
+def page_seconds() -> tuple:
+    """The claim's seconds token from bench/speed.json, and a time the record did not measure.
+
+    Read from the record rather than the page: the page states several times, and the guard requires
+    the one bench/speed.json measured, so mutating the first number that looks like a time mutates
+    something the guard never compared - which is how this case ended up ACCEPTED twice tonight
+    while the fault sat in the wrong place. This is the fourth constant copied out of a generated
+    artefact to go stale, so it is derived.
+    """
+    with open(os.path.join(ROOT, "bench", "speed.json"), encoding="utf-8") as handle:
+        record = json.load(handle)
+    seconds = "%.2f s" % record["files"][0]["seconds_median"]
+    slower = "%.2f s" % (record["files"][0]["seconds_median"] + 1.0)
+    return seconds, slower
+
+
+def readme_speed() -> tuple:
+    """The README's speed claim and a slower one, read from the README rather than pinned here."""
+    with open(os.path.join(ROOT, "README.md"), encoding="utf-8") as handle:
+        text = handle.read()
+    found = re.search(r"\d+\.\d+ MB / [\d,]+ packets in \d+\.\d+ s", text)
+    if not found:
+        raise SystemExit("check_guards_fail: README.md states no speed claim to slow down")
+    claim = found.group(0)
+    slower = re.sub(r"in (\d+)\.(\d+) s", lambda m: "in %d.%s s" % (int(m.group(1)) + 1, m.group(2)), claim)
+    return claim, slower
+
+
 def totals_packets(repo: str) -> set:
     """The one number the packets row is checked against: bench/results.json -> totals.packets."""
     import importlib.util
@@ -238,9 +266,9 @@ CASES = [
          mutation=("replace", "docs/console.html", 'localStorage.getItem("theme")',
                    '<!-- localStorage.getItem("theme") -->')),
     dict(guard="check_speed_claims",
-         why="the page's speed claim is moved into an HTML comment: the token is still in the file, so "
-             "a substring check passes while the page states no speed",
-         mutation=("replace", "docs/index.html", "0.15 s", "<!-- 0.15 s -->")),
+         why="the page's speed is moved to a time bench/speed.json did not record: the guard must "
+             "catch a claim whose numbers no longer add up, which is what it exists for",
+         mutation=("replace", "docs/index.html") + page_seconds()),
     dict(guard="check_ci_parity",
          why="the build's gate is commented out and replaced with an echo: the commented line still "
              "contains the command the parity guard searches for, so CI would run no gates and the "
@@ -404,7 +432,7 @@ CASES = [
     dict(guard="check_speed_claims",
          why="the README states a speed the recorded measurement does not carry - the stale claim "
              "that guard exists to catch",
-         mutation=("replace", "README.md", "8.6 MB in 0.15 s", "8.6 MB in 0.25 s"),
+         mutation=("replace", "README.md") + readme_speed(),
          absent=speed_json_numbers),
     dict(guard="check_industrial_corpus",
          why="the industrial corpus record claims 8 captures where the measurement covers 9",
