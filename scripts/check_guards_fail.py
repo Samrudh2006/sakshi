@@ -658,8 +658,12 @@ def sandbox() -> str:
     subprocess.run(["tar", "-xf", "-", "-C", into], stdin=tar.stdout, check=True)
     tar.wait()
     for command in (["-c", "user.name=" + AUTHOR, "-c", "user.email=" + EMAIL, "add", "-A", "-f"],
+                    # --allow-empty: a clone of a clean worktree already holds the bytes, so there
+                    # is nothing to commit and `git commit` would exit 1 - which is what it did in
+                    # CI, where the checkout is clean and this machine's was not. The base commit
+                    # only has to exist for the cases to reset to.
                     ["-c", "user.name=" + AUTHOR, "-c", "user.email=" + EMAIL,
-                     "commit", "--quiet", "-m", "base copy of " + key]):
+                     "commit", "--quiet", "--allow-empty", "-m", "base copy of " + key]):
         subprocess.run(["git", "-C", into] + command, check=True, capture_output=True)
     base = subprocess.run(["git", "-C", into, "rev-parse", "HEAD"], capture_output=True,
                           encoding="utf-8", errors="replace").stdout.strip()
