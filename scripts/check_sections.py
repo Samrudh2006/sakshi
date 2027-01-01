@@ -60,17 +60,21 @@ def section(html, ident):
 def main():
     html = PAGE.read_text(encoding="utf-8")
     failures = []
+    checked = 0
     for ident, what in (("accounting", "a table or chart"),
                         ("coverage", "a chart"),
                         ("mechanisms", "a chart"),
                         ("measured", "an image or table")):
+        checked += 1
         body = section(html, ident)
         if body is None:
             failures.append(f"section #{ident} is gone")
             continue
         if not VISUAL.search(body):
             failures.append(f"section #{ident} claims {what} and contains none")
-    for head in shead_blocks(html):
+    heads = shead_blocks(html)
+    checked += len(heads)
+    for head in heads:
         if VISUAL.search(head):
             failures.append("a visual sits inside .shead, where it renders as a grid item")
             break
@@ -79,13 +83,15 @@ def main():
     if "white-space:pre;overflow-x:auto" not in html:
         failures.append("the install box lost its scroll rule")
     for marker in ("<!--build:start-->", "<!--mechchart:start-->"):
+        checked += 1
         if marker not in html:
             failures.append(f"{marker} is gone")
     if failures:
         for f in failures:
             print(f"FAIL {f}")
         return 1
-    print("sections carry the drawings the page claims: accounting, coverage, mechanisms, measured")
+    print("sections carry the drawings the page claims: %d check(s) over 4 named section(s), "
+          "%d header block(s), the phone-width source and 2 build markers" % (checked, len(heads)))
     return 0
 
 

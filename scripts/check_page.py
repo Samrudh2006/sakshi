@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -59,22 +60,50 @@ MIN_PACKETS_FOR_SHARE = 50
 UNGUARDED: list[tuple[str, list[str]]] = []
 
 
+# Sections whose numbers are owned by another gate. The comparison table is generated from
+# bench/compare-results.json and checked cell by cell by scripts/check_compare_numbers.py, so this
+# guard must not read it: it would be asking one section to satisfy another section's source.
+# Measured 2027-01-01, before this exclusion existed: 120 checks green, then 197 checks with 37
+# failures the moment a section naming all 28 captures was added, none of them about a number that
+# section states. A check count that moves with mentions rather than with facts is the tell.
+# Section anchor -> the gate that checks that section's numbers. A name here is a claim that another
+# gate owns it, so the claim names its owner: scripts/check_section_ownership.py fails when a name has
+# no section, when its owner does not exist, or when its owner is not a gate this repository runs. An
+# ownership claim whose owner has gone is the same silent hole as a section nobody checks.
+OWNERSHIP = {
+    "compared": "scripts/check_compare_numbers.py",
+}
+OWNED_ELSEWHERE = tuple(OWNERSHIP)
+
+
+def without(page: str, idents: tuple) -> str:
+    """The page with the named sections blanked out, at equal length so offsets still hold."""
+    for ident in idents:
+        start = page.find('<section id="%s">' % ident)
+        if start < 0:
+            continue
+        end = page.find("</section>", start)
+        end = len(page) if end < 0 else end + len("</section>")
+        page = page[:start] + " " * (end - start) + page[end:]
+    return page
+
+
 def pct(part: float, whole: float) -> str:
     return f"{100.0 * part / whole:.2f}%"
 
 
 def main() -> int:
-    page = page_text.read(PAGE)
+    page = without(page_text.read(PAGE), OWNED_ELSEWHERE)
     data = json.load(open(RESULTS, encoding="utf-8"))
     totals = data["totals"]
     caps = data["captures"]
     failures: list[str] = []
     checks = 0
 
-    def want(text: str, why: str) -> None:
+    def want(text: str, why: str, where: str = None) -> None:
         nonlocal checks
         checks += 1
-        if text not in page:
+        if text not in (page if where is None else where):
             failures.append(f"page is missing {text!r} ({why})")
 
     # Corpus totals.
@@ -92,6 +121,14 @@ def main() -> int:
             failures.append(f"{cap['capture']}: reconciled_delta is {cap['reconciled_delta']}")
 
     # The coverage block: one real run, every class as a share of captured bytes.
+    #
+    # Scoped to the section that owns these numbers, not the whole page. A page may name the same
+    # capture in more than one place - the comparison section added 2027-01-01 names all 28 - and a
+    # checker that asks "is this capture anywhere in the document" then checks every capture's
+    # coverage figures against a table that never claimed to carry them. Measured: 120 checks green
+    # before that section existed, 197 checks and 37 failures after, and the failures were about
+    # numbers the new section does not state. The count moving with mentions rather than with facts
+    # was the tell.
     shown = [c for c in caps if c["capture"] in page]
     if not shown:
         failures.append("no capture named on the page matches a measured capture")
@@ -113,12 +150,34 @@ def main() -> int:
         # so: the coverage block's own share and measure.py's gap_percent. Both are
         # checked, and so is the distance the page claims between them.
         want(f"{cap['gap_percent']:.2f}%", f"{cap['capture']}: gap_percent from measure.py")
-        drift = abs(float(pct(classes["unread"], whole).rstrip("%")) - cap["gap_percent"])
+        # The distance between the two unread figures belongs to the sentence that states it, which
+        # names one capture. The first version carried its own copy of the answer as a window (0.3 to
+        # 0.4 points) and applied it to every capture on the page, so it was wrong twice: it drifted
+        # from the data (the page says 0.35, which is true for id1-cn and false for hao123, whose two
+        # figures are 0.28 apart) and it asserted one capture's sentence against another's numbers.
+        # It is checked once, below, against the capture the sentence names.
+
+    # The sentence that states the distance between the two unread figures names the capture it is
+    # about, so the number is checked against that capture and no other.
+    statement = re.search(r"records ([\d.]+)% for the same capture.{0,200}?differ by ([\d.]+) points",
+                          page, re.S)
+    checks += 1
+    if not statement:
+        failures.append("the page no longer states the distance between the two unread figures")
+    else:
+        quoted, claimed = float(statement.group(1)), float(statement.group(2))
+        owner = [c for c in caps if abs(c["gap_percent"] - quoted) < 0.005]
         checks += 1
-        if not 0.3 <= drift <= 0.4:
-            failures.append(
-                f"{cap['capture']}: page says the two unread figures differ by 0.35 points, "
-                f"they differ by {drift:.2f}")
+        if not owner:
+            failures.append(f"the page quotes {quoted:.2f}% as a measure.py figure and no capture has it")
+        else:
+            classes = owner[0]["classes"]
+            drift = abs(100.0 * classes["unread"] / sum(classes.values()) - owner[0]["gap_percent"])
+            checks += 1
+            if abs(drift - claimed) > 0.005:
+                failures.append(
+                    f"{owner[0]['capture']}: the page says the two unread figures differ by "
+                    f"{claimed:.2f} points, they differ by {drift:.2f}")
 
     # The two figures with no committed source are still published claims. They are
     # printed as unguarded, and they are also checked for presence: if one disappears

@@ -35,8 +35,8 @@ def main() -> int:
         print("FAIL the self-test did not prove the guards can fail (exit %d): a guard that cannot be "
               "shown to reject a planted fault is not a check" % result.returncode)
         return 1
-    print("the self-test ran and passed: every visible figure on the page was rejected by a guard that "
-          "also accepts a benign edit")
+    print("the self-test ran and passed: %d line(s) from the runner, every visible figure on the page "
+          "rejected by a guard that also accepts a benign edit" % len(summary))
     return 0
 
 

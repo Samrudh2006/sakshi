@@ -23,6 +23,12 @@ The ratchet is the count printed at the end: how many of the enumerated guards h
 the floor in scripts/check_all.json. Adding a guard without a case is allowed - the gap is printed
 every run - but the floor may not go down, and the list of guards with no case is the work queue.
 
+Measured 2027-01-01: the full run exceeds the 110-second limit of a single agent call on the box this
+lane works on, so it is run as two shards there (`--shard 1/2`, `--shard 2/2`). The shards are proved
+to cover the same set as the whole run - shard_cover() is checked in --self-test for every count, so a
+shard cannot silently skip a guard - and land.py accumulates them, which is what makes the floor apply
+to the total rather than to one shard.
+
     python3 scripts/check_guards_fail.py            # every case, plus the ratchet
     python3 scripts/check_guards_fail.py --list     # which guards have a case, which do not
     python3 scripts/check_guards_fail.py --guard check_page_complete
@@ -160,6 +166,17 @@ def readme_row_compared(repo: str) -> set:
 
 
 CASES = [
+    dict(guard="check_section_ownership",
+         why="the section that another gate owns is renamed on the page, which is the silent hole the "
+             "guard exists for: check_page would go on skipping a section that is no longer there, "
+             "and the ownership claim would point at nothing",
+         mutation=("replace", "docs/index.html", 'id="compared"', 'id="comparison"')),
+    dict(guard="check_compare_numbers",
+         why="the packets count of a measured capture is edited on the page: the smallest form of the "
+             "drift this guard exists for, because the table still looks right, the row still names a "
+             "real capture, and the number is no longer the measurement",
+         mutation=("replace", "docs/index.html", '<td class="num">10,172</td>',
+                   '<td class="num">10,173</td>')),
     dict(guard="check_sections",
          why="the report figure's phone-width source is moved one pixel off the breakpoint the guard "
              "requires: the picture element still has a media rule and the page still looks right on "
@@ -962,7 +979,11 @@ def main(argv=None) -> int:
         print("shard %d/%d: this run proves only the cases it ran; the full run prints the total"
               % (shard[0] + 1, shard[1]))
         return 1 if problems else 0
-    if not args.guard and len(covered) < floor():
+    # Not in a shard: a shard proves only its own cases, so its count is below the floor by
+    # construction, and land.py accumulates the shards - the floor belongs to the whole run. The
+    # docstring says exactly that, and the code disagreed with it: measured 2027-01-01, every shard
+    # exited 1 on a clean tree because of this line.
+    if not args.guard and not shard and len(covered) < floor():
         problems.append(
             "RATCHET %d guard(s) proved they reject a fault this run, below the floor of %d. Two "
             "different numbers live here: guards that have a case (%d, asserted below against the "

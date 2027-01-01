@@ -15,6 +15,22 @@
     "reason": "a shallow clone cannot answer for the whole history; the branch refuses with 3 rather than reporting a truncated history as clean",
     "route": "manual"
   },
+  "check_compare_numbers.py :: cannot :: CANNOT CHECK: %s holds no rows": {
+    "reason": "the results file exists and holds no rows, so there is nothing the page's table could be compared with; the branch says so and exits 3 rather than reporting a match it never checked",
+    "route": "manual"
+  },
+  "check_compare_numbers.py :: cannot :: CANNOT CHECK: %s is missing, so there is nothing the page co": {
+    "reason": "the comparison cannot be made here - the results file or the page's #compared section is missing - so the branch says which and exits 3 rather than reporting a match it never checked; the measurement is re-run with bench/compare.py, which fetches nothing itself but reads the captures bench/fetch_captures.py verified",
+    "route": "manual"
+  },
+  "check_compare_numbers.py :: cannot :: CANNOT CHECK: the #compared section carries no per-capture r": {
+    "reason": "the comparison cannot be made here - the results file or the page's #compared section is missing - so the branch says which and exits 3 rather than reporting a match it never checked; the measurement is re-run with bench/compare.py, which fetches nothing itself but reads the captures bench/fetch_captures.py verified",
+    "route": "manual"
+  },
+  "check_compare_numbers.py :: cannot :: CANNOT CHECK: the page has no #compared section, so there is": {
+    "reason": "the comparison cannot be made here - the results file or the page's #compared section is missing - so the branch says which and exits 3 rather than reporting a match it never checked; the measurement is re-run with bench/compare.py, which fetches nothing itself but reads the captures bench/fetch_captures.py verified",
+    "route": "manual"
+  },
   "check_console_figures.py :: cannot :: CANNOT CHECK: %s does not exist, so the console block was no": {
     "reason": "no page means no console block was compared; the branch refuses rather than reporting a match it did not check",
     "route": "ci"
@@ -54,6 +70,14 @@
   "check_rendered_sizes.py :: skipped :: SKIPPED rendered-size check: no browser here and no recorded": {
     "reason": "no browser and no recorded measurement means the drawings were never measured; the branch refuses rather than reporting a size nobody took",
     "route": "ci"
+  },
+  "check_section_ownership.py :: cannot :: CANNOT CHECK: %s does not exist": {
+    "reason": "the ownership claim cannot be checked on a tree without the page or without sections on it, so the branch refuses with 3 rather than passing over an empty page",
+    "route": "manual"
+  },
+  "check_section_ownership.py :: cannot :: CANNOT CHECK: the page has no <section id=...> at all, so th": {
+    "reason": "the ownership claim cannot be checked on a tree without the page or without sections on it, so the branch refuses with 3 rather than passing over an empty page",
+    "route": "manual"
   },
   "check_self_test.py :: cannot :: CANNOT CHECK: %s does not exist, so the self-test was not ru": {
     "reason": "nothing was proved, so the branch refuses",

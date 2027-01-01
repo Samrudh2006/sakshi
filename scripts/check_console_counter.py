@@ -19,6 +19,11 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CONSOLE = os.path.join(ROOT, "docs", "console.html")
 
 
+# The assertions this guard makes about the console page. Printed on success: a success line with no
+# count cannot be told from a guard that examined nothing.
+CHECKS = 5
+
+
 def main() -> int:
     html = open(CONSOLE, encoding="utf-8").read()
     problems = []
@@ -36,7 +41,8 @@ def main() -> int:
         for line in problems:
             print("FAIL " + line, file=sys.stderr)
         return 1
-    print("console counter counts findings and names the informational lines")
+    print("console counter: %d assertion(s) over docs/console.html, counting findings and naming the "
+          "informational lines" % CHECKS)
     return 0
 
 

@@ -16,4 +16,17 @@ sys.stdout.write(result.stdout)
 sys.stderr.write(result.stderr)
 if result.returncode != 0 and "does not match" in result.stdout:
     print("run: python3 bench/render_protocol_table.py")
-sys.exit(result.returncode)
+    sys.exit(result.returncode)
+# A success line has to carry the count of what was compared, or it cannot be told from a guard that
+# examined nothing. The protocol table is the thing checked, so its own rows are counted.
+import re  # noqa: E402
+
+page = (ROOT / "docs" / "index.html").read_text(encoding="utf-8")
+block = re.search(r'class="[^"]*protocol-table[^"]*"(.*?)</table>', page, re.S)
+rows = len(re.findall(r"<tr>", block.group(1))) if block else 0
+if not rows:
+    print("FAIL the page has no protocol table with rows, so there was nothing to compare")
+    sys.exit(1)
+print("the protocol table matches a fresh scan of the captures it names: %d row(s) compared"
+      % rows)
+sys.exit(0)

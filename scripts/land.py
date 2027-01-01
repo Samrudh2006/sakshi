@@ -60,7 +60,13 @@ EXIT_TEMP = 79
 # A temp root with more than this many entries is not this landing's problem to solve, and the
 # failure it causes does not look like a temp problem: mkdir stops with EMLINK, and every guard
 # that writes a temp file fails with its own message.
-MAX_TEMP_ENTRIES = 400
+#
+# 400 was the first number and it was wrong in the other direction: a full test run leaves about
+# 1,100 entries in a healthy /tmp, so the refusal fired on the good case and three tests that expect
+# land.py to commit got exit 79 instead. Measured 2027-01-01: the failure it exists for happened at
+# 63,820 entries, and a run of this suite leaves ~1,100. 5,000 is far above the second and far below
+# the first.
+MAX_TEMP_ENTRIES = 5000
 PROGRESS = os.path.join(ROOT, ".git", "sakshi-land-progress.json")
 LOCK = os.path.join(ROOT, ".git", "sakshi-land.lock")
 LOCK_STALE_SECONDS = 1800

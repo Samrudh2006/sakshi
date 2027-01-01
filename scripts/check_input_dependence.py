@@ -145,7 +145,8 @@ def main() -> int:
         for line in failures:
             print("FAIL %s" % line)
         return 1
-    print("ok   every input produced its own result, and the page accepts a visitor's file")
+    print("ok   %d input(s) each produced its own result, and the page accepts a visitor's file"
+          % len(runs))
     return 0
 
 
