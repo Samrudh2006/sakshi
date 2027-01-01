@@ -192,21 +192,25 @@ L.append("")
 L.append("## 5. Speed\n")
 has_rss = any("peak_rss_kb" in c for c in data["captures"])
 if has_rss:
-    L.append("| capture | captured bytes | parse time | throughput | peak memory |")
-    L.append("| --- | ---: | ---: | ---: | ---: |")
+    L.append("| capture | captured bytes | packets | parse time | MB/s | packets/s | peak memory |")
+    L.append("| --- | ---: | ---: | ---: | ---: | ---: | ---: |")
 else:
-    L.append("| capture | captured bytes | parse time | throughput |")
-    L.append("| --- | ---: | ---: | ---: |")
+    L.append("| capture | captured bytes | packets | parse time | MB/s | packets/s |")
+    L.append("| --- | ---: | ---: | ---: | ---: | ---: |")
 for c in data["captures"]:
     secs = c["parse_seconds"] or 0.001
-    row = ("| `%s` | %s | %.2fs | %.1f MB/s |"
-           % (c["capture"], fmt(c["bytes"]), secs, c["bytes"] / secs / 1e6))
+    row = ("| `%s` | %s | %s | %.2fs | %.1f MB/s | %s |"
+           % (c["capture"], fmt(c["bytes"]), fmt(c.get("packets", 0)), secs,
+              c["bytes"] / secs / 1e6,
+              fmt(int(round((c.get("packets") or 0) / secs))) if c.get("packets") else "-"))
     if has_rss:
         row += " %.1f MB |" % (c.get("peak_rss_kb", 0) / 1024.0)
     L.append(row)
 L.append("")
-L.append("Measured on one core of the machine that ran the benchmark. The rate follows the "
-         "protocol mix, not the file size alone.\n")
+L.append("Measured on one core of the machine that ran the benchmark. Both rates are printed because "
+         "they answer different questions: the cost of a scan is per packet, so MB/s moves with the "
+         "packet size of the capture while packets/s stays close, and a MB/s figure alone would read "
+         "as a property of the tool when it is partly a property of the traffic.\n")
 L.append("These times come from `bench/results.json`, which is written by `bench/measure.py` "
          "and verified - not written - by the nightly job: the job re-measures and fails on "
          "drift, but it does not commit the file back. So the committed result can only get "

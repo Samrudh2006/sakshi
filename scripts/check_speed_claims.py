@@ -27,10 +27,15 @@ def main():
         print("FAIL bench/speed.json records no machine: a parse time without its hardware "
               "is not reproducible")
         return 1
+    # A rate without its denominator is a number nobody can act on: the cost of a scan is per
+    # packet, so MB/s moves with packet size for identical code. Every claim prints bytes, packets,
+    # seconds and the packet rate, and all four are required.
     tokens = []
     for f in data["files"]:
         tokens.append(f"{f['file_bytes'] / 1e6:.1f} MB")
+        tokens.append(f"{f['packets']:,} packets")
         tokens.append(f"{f['seconds_median']:.2f} s")
+        tokens.append(f"{f['packets_per_second']:,} packets/s")
     failures = []
     for path in TARGETS:
         text = page_text.read(str(path)) if path.suffix == ".html" else path.read_text(encoding="utf-8")
@@ -42,7 +47,8 @@ def main():
             print(f"FAIL {f}")
         return 1
     print(f"speed claims match bench/speed.json: {', '.join(tokens)} "
-          f"on {env['cpu_model']} x{env['cpu_count']}")
+          f"on {env['cpu_model']} x{env['cpu_count']} - bytes, packets, seconds and packets/s, "
+          f"because the cost is per packet")
     return 0
 
 

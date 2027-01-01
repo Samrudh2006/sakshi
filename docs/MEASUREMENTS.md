@@ -171,18 +171,18 @@ Totals: **10 true positive, 0 false positive, 3 undetermined** across six malwar
 
 ## 5. Speed
 
-| capture | captured bytes | parse time | throughput | peak memory |
-| --- | ---: | ---: | ---: | ---: |
-| `2026-08-10-traffic.pcap` | 8,433,411 | 0.13s | 62.9 MB/s | 27.5 MB |
-| `2026-09-08-XWorm-post-infection-traffic.pcap` | 10,919 | 0.00s | 3.6 MB/s | 16.6 MB |
-| `2026-11-13-CleaFake-pushes-ACR-Amatera-Stealer-on-Windows.pcap` | 41,012,899 | 0.52s | 78.6 MB/s | 71.5 MB |
-| `2026-11-16-Unidentified-ClickFix-pushes-NetSupport-RAT.pcap` | 29,532,696 | 0.32s | 91.7 MB/s | 57.2 MB |
-| `2026-12-01-DowntheDRAIN-infostealer-from-Macfinger-ClickFix-campaign.pcap` | 46,983,294 | 0.46s | 102.4 MB/s | 119.8 MB |
-| `2026-12-10-Macfinger-ClickFix-sends-DowntheDRAIN-infostealer.pcap` | 49,760,570 | 0.52s | 95.3 MB/s | 122.3 MB |
-| `hao123-com_packet-injection.pcap` | 173,358 | 0.00s | 57.8 MB/s | 15.2 MB |
-| `id1-cn_packet-injection.pcap` | 71,668 | 0.00s | 35.8 MB/s | 14.5 MB |
+| capture | captured bytes | packets | parse time | MB/s | packets/s | peak memory |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `2026-08-10-traffic.pcap` | 8,433,411 | 10,172 | 0.13s | 62.9 MB/s | 75,910 | 27.5 MB |
+| `2026-09-08-XWorm-post-infection-traffic.pcap` | 10,919 | 146 | 0.00s | 3.6 MB/s | 48,667 | 16.6 MB |
+| `2026-11-13-CleaFake-pushes-ACR-Amatera-Stealer-on-Windows.pcap` | 41,012,899 | 51,294 | 0.52s | 78.6 MB/s | 98,264 | 71.5 MB |
+| `2026-11-16-Unidentified-ClickFix-pushes-NetSupport-RAT.pcap` | 29,532,696 | 30,269 | 0.32s | 91.7 MB/s | 94,003 | 57.2 MB |
+| `2026-12-01-DowntheDRAIN-infostealer-from-Macfinger-ClickFix-campaign.pcap` | 46,983,294 | 39,565 | 0.46s | 102.4 MB/s | 86,198 | 119.8 MB |
+| `2026-12-10-Macfinger-ClickFix-sends-DowntheDRAIN-infostealer.pcap` | 49,760,570 | 45,934 | 0.52s | 95.3 MB/s | 87,996 | 122.3 MB |
+| `hao123-com_packet-injection.pcap` | 173,358 | 202 | 0.00s | 57.8 MB/s | 67,333 | 15.2 MB |
+| `id1-cn_packet-injection.pcap` | 71,668 | 155 | 0.00s | 35.8 MB/s | 77,500 | 14.5 MB |
 
-Measured on one core of the machine that ran the benchmark. The rate follows the protocol mix, not the file size alone.
+Measured on one core of the machine that ran the benchmark. Both rates are printed because they answer different questions: the cost of a scan is per packet, so MB/s moves with the packet size of the capture while packets/s stays close, and a MB/s figure alone would read as a property of the tool when it is partly a property of the traffic.
 
 These times come from `bench/results.json`, which is written by `bench/measure.py` and verified - not written - by the nightly job: the job re-measures and fails on drift, but it does not commit the file back. So the committed result can only get older between manual regenerations, and anyone re-running the measurement on a different machine will see different parse times for identical bytes. The `environment` block in `bench/results.json` records the machine that produced the committed figures; compare it before concluding that a disagreement is drift.
 

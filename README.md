@@ -121,7 +121,7 @@ their own answers, plus two real non-malware captures. No capture was generated 
 | of those, surfaced by the report | **38 of 38** | `bench/results.json -> totals.indicators_surfaced` |
 | findings adjudicated against published answers | **10 true positive, 0 false positive, 3 undetermined** | hand-checked, verdict and basis listed per finding |
 | detection findings on the two non-malware captures | 0 | only the informational coverage line fires |
-| speed | 8.6 MB in 0.15 s, 47.6 MB in 0.50 s | median of three cold runs, Intel(R) Xeon(R) 6975P-C single core, Python 3.10.12, standard library only (bench/speed.json) |
+| speed | 8.6 MB / 10,172 packets in 0.14 s, 47.6 MB / 39,565 packets in 0.45 s | 73,180 packets/s and 87,148 packets/s, median of three cold runs, AMD EPYC 9655P single core, Python 3.10.12, standard library only (bench/speed.json). The cost is per packet, so a MB/s figure moves with packet size for identical code |
 | time from dropping a capture to a verdict, in the browser | 3.9 s on a first visit, 1.5 s for a later capture in the same tab | headless Chrome, one fresh browser profile, this measurement host's network; the first visit includes the one-time runtime fetch (`bench/browser-path.json -> summary.first_visit_seconds`, `bench/browser-path.json -> summary.second_scan_seconds`) |
 
 **What those numbers do not say.** 38 of 38 measures *surfacing*, meaning the report named the
