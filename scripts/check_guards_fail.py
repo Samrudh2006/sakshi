@@ -33,12 +33,14 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import io
 import json
 import os
 import re
 import shutil
 import subprocess
 import sys
+import tokenize
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import claim_resolver  # noqa: E402
@@ -158,6 +160,12 @@ def readme_row_compared(repo: str) -> set:
 
 
 CASES = [
+    dict(guard="check_sections",
+         why="the report figure's phone-width source is moved one pixel off the breakpoint the guard "
+             "requires: the picture element still has a media rule and the page still looks right on "
+             "a desktop, while a phone downloads the 1440px figure",
+         mutation=("replace", "docs/index.html", 'media="(max-width: 700px)"',
+                   'media="(max-width: 701px)"')),
     dict(guard="check_workflow_timeouts",
          why="the step's outer cap is commented out: the line still contains 'timeout-minutes: 25', so "
              "a text search finds a cap that the runner no longer applies",
@@ -455,8 +463,6 @@ EXEMPT = {  # name: (reason, token the reason names, which must exist in the gua
                          "from the fault", "ancestor"),
     "check_commit_identity": ("reads the authors and committers in the real history; a copy's "
                              "history is one synthetic commit", "committer"),
-    "check_sections": ("compares each commit message against the change that commit carried, which "
-                      "needs the real history", "commit"),
     "check_live": ("compares the deployed site against this tree, and a copy of the tree does not "
                   "change what is served - so the harness cannot plant a fault in it. Its stale and "
                   "unverified branches are proved instead against a local HTTP server serving an "
@@ -752,17 +758,50 @@ def guard_args(name: str) -> list:
     return []
 
 
+def code_only(path: str) -> str:
+    """The guard's source with its comments and its docstrings taken out.
+
+    A token in a comment or a docstring is prose. Prose does not run, so it cannot excuse a guard:
+    check_sections was excused by "commit", which appeared in its docstring and nowhere in its code,
+    and the reason it was excused with described a different guard entirely. This is the same defect
+    as a substring check satisfied by an HTML comment, one level up. A declaration is a claim, and
+    the claim here is that the guard reads something a copy of the repository cannot provide.
+    """
+    triple_double, triple_single = chr(34) * 3, chr(39) * 3
+    pieces = []
+    try:
+        with open(path, encoding="utf-8") as handle:
+            for token in tokenize.generate_tokens(handle.readline):
+                if token.type == tokenize.COMMENT:
+                    continue
+                if token.type == tokenize.STRING:
+                    head = token.string.lstrip()
+                    if head.startswith(triple_double) or head.startswith(triple_single):
+                        continue
+                if token.type in (tokenize.NL, tokenize.NEWLINE, tokenize.INDENT,
+                                  tokenize.DEDENT, tokenize.ENDMARKER):
+                    continue
+                pieces.append(token.string)
+    except (tokenize.TokenError, IndentationError, SyntaxError):
+        return ""
+    return " ".join(pieces).lower()
+
+
 def exemption_problems(pairs: dict) -> list:
-    """A reason has to name something that exists in the guard it excuses."""
+    """A reason has to name something that exists in the code of the guard it excuses."""
     problems = []
     for name, (reason, token) in pairs.items():
         source = guard_path(name)
-        text = open(source, encoding="utf-8").read().lower() if source else ""
+        text = code_only(source) if source else ""
+        prose = open(source, encoding="utf-8").read().lower() if source else ""
         if token and token.lower() not in text:
-            problems.append("FALSE EXEMPTION %s: the reason names %r, which does not appear in the "
-                            "guard. A false exemption is worse than a broken guard: a broken guard "
-                            "fails, and this protects nothing while reading as honest."
-                            % (name, token))
+            where = ("it appears only in the guard's comments or docstrings, which do not run"
+                     if token.lower() in prose else "it does not appear in the guard at all")
+            problems.append("FALSE EXEMPTION %s: the reason names %r, and %s. A false exemption is "
+                            "worse than a broken guard: a broken guard fails, and this protects "
+                            "nothing while reading as honest."
+                            % (name, token, where))
+            continue
     return problems
 
 
