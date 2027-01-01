@@ -43,8 +43,12 @@ def write_text(path: str, text: str) -> None:
     _replace_with(path, [text])
 
 
-def write_json(path: str, document, indent: int = 1) -> None:
-    _replace_with(path, [json.dumps(document, indent=indent, default=str), "\n"])
+def write_json(path: str, document, indent: int = 1, sort_keys: bool = False) -> None:
+    """sort_keys is passed through because a caller that re-records a pinned baseline needs the
+    file to come out key-sorted whatever order the document was built in - the same bytes for the
+    same content. Refusing the keyword made check_decoder_equivalence.py --write crash on its own
+    documented re-record route, which is a guard that cannot be re-recorded, not a guard."""
+    _replace_with(path, [json.dumps(document, indent=indent, default=str, sort_keys=sort_keys), "\n"])
 
 
 def write_bytes(path: str, data: bytes) -> None:
