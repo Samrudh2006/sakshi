@@ -50,6 +50,24 @@ table{width:100%;border-collapse:collapse;font-size:13px}
    It wraps instead, at any width, so the whole value is always on screen. */
 .tw table.files tr.h td{border-bottom:1px solid var(--line);padding-top:0;color:var(--dim);
   font-size:11px;white-space:normal;overflow-wrap:anywhere;text-overflow:clip;overflow:visible}
+/* Below 700 px a 24/11/12/53 table has no meaning: it truncates every field and hides a hash.
+   The same evidence becomes a stacked block - type and bytes, then direction and url, then the
+   hashes wrapped in full - with each field labelled inline, because a clipped header is not a
+   label. Nothing is dropped at this width; it is the same numbers laid out differently. */
+.lbl{display:none}
+@media (max-width:700px){
+  .tw table.files thead{display:none}
+  .tw table.files,.tw table.files tbody,.tw table.files tr,.tw table.files td{display:block;width:auto}
+  /* the percentage columns above are more specific than the reset, so they are reset by name */
+  .tw table.files td.t,.tw table.files td.n,.tw table.files td.d,.tw table.files td.u{width:auto}
+  .tw table.files tr.f td,.tw table.files tr.h td{border:0;padding:1px 0;white-space:normal;
+    overflow:visible;text-overflow:clip}
+  .tw table.files tr.f{border-bottom:0;padding:8px 0 0}
+  .tw table.files tr.h{border-bottom:1px solid var(--line);padding-bottom:8px}
+  .tw table.files tr.f td.t{font-weight:600}
+  .tw table.files .lbl{display:inline;color:var(--dim);font-size:10.5px;text-transform:uppercase;
+    letter-spacing:.06em;margin-right:6px}
+}
 th,td{text-align:left;padding:7px 9px;border-bottom:1px solid var(--line);vertical-align:top}
 th{color:var(--dim);font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.06em}
 tr:hover td{background:var(--panel2)}
@@ -59,6 +77,9 @@ tr:hover td{background:var(--panel2)}
 .finding.sev-med{border-left-color:var(--med)}
 .finding.sev-low{border-left-color:var(--low)}
 .finding h3{margin:0 0 6px;font-size:15px}
+/* A finding carries hashes, urls and packet lists in mono. One unbreakable string inside a card
+   was pushing the whole document sideways at 390: the card was 335 wide and the page 520. */
+.finding,.finding *{min-width:0;overflow-wrap:anywhere}
 .badge{display:inline-block;font-size:10.5px;text-transform:uppercase;letter-spacing:.08em;padding:2px 7px;border-radius:999px;margin-right:8px;border:1px solid}
 .sev-high .badge{color:var(--high);border-color:var(--high)}
 .sev-med .badge{color:var(--med);border-color:var(--med)}
@@ -147,8 +168,11 @@ def file_table(files):
     for f in files:
         mark = "~ " if f.get("url_source") == "inferred" else ""
         url = f.get("url") or ""
-        out.append("<tr class='f'><td class='t mono'>%s</td><td class='n mono'>%s</td>"
-                   "<td class='d mono'>%s</td><td class='u mono' title='%s'>%s%s</td></tr>"
+        out.append("<tr class='f'>"
+                   "<td class='t mono'><span class='lbl'>type</span>%s</td>"
+                   "<td class='n mono'><span class='lbl'>bytes</span>%s</td>"
+                   "<td class='d mono'><span class='lbl'>direction</span>%s</td>"
+                   "<td class='u mono' title='%s'><span class='lbl'>url</span>%s%s</td></tr>"
                    % (_e(f.get("kind") or UNIDENTIFIED_LABEL), f["size"], _e(f["direction"]),
                       _e(mark + url), _e(mark), _e(url)))
         out.append("<tr class='h'><td colspan='4' class='mono'>%s &nbsp; %s</td></tr>"
