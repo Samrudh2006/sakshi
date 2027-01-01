@@ -31,6 +31,10 @@
     "reason": "names the results file to read, which is the only input this guard has; it changes where the comparison reads from, not whether the comparison happens",
     "skips": []
   },
+  "scripts/check_decoder_equivalence.py :: --write": {
+    "reason": "a write mode: records the current output as the baseline and returns; the check it replaces is the comparison against that baseline, so the two are alternatives by design",
+    "skips": []
+  },
   "scripts/check_figures_record.py :: --self-test": {
     "reason": "runs the guard's own planted-fault test instead of the check, which is what --self-test asks for",
     "skips": []

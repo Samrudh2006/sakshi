@@ -51,6 +51,10 @@
     "reason": "nothing was proved, so the branch refuses",
     "route": "ci"
   },
+  "check_decoder_equivalence.py :: cannot :: CANNOT CHECK: %s is missing, so nothing is pinned": {
+    "reason": "the baseline file is missing, so there is no pinned output to compare the decoder against and nothing was proved; the branch names the file and refuses with 3 rather than reporting a match it never checked",
+    "route": "ci"
+  },
   "check_ground_truth_labels.py :: skip :: SKIP ground truth: %s does not exist": {
     "reason": "the ground-truth file named on the command line does not exist, so no label was checked; the branch refuses with 3 rather than reporting a file it never read, and the committed file is checked by this gate in ci",
     "route": "ci"
