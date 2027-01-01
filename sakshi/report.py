@@ -34,6 +34,7 @@ h2 .count{color:var(--dim);font-weight:400;font-size:13px}
 table{width:100%;border-collapse:collapse;font-size:13px}
 .tw table{width:max-content;min-width:100%}
 .tw th,.tw td{white-space:nowrap}
+.tw td.wrap{white-space:normal;overflow-wrap:anywhere;max-width:340px}
 th,td{text-align:left;padding:7px 9px;border-bottom:1px solid var(--line);vertical-align:top}
 th{color:var(--dim);font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.06em}
 tr:hover td{background:var(--panel2)}
@@ -69,7 +70,7 @@ def _e(value):
     return html.escape("" if value is None else str(value))
 
 
-def _table(columns, rows, limit=200, redact=False):
+def _table(columns, rows, limit=200, redact=False, wrap=()):
     """The evidence table. With redact, a column of passwords is masked, not dropped.
 
     Dropping the column would hide that a credential was recovered at all, which is the
@@ -90,7 +91,8 @@ def _table(columns, rows, limit=200, redact=False):
         for index, cell in enumerate(row):
             if redact and index in secret:
                 cell = _mask(cell)
-            out.append("<td class='mono'>%s</td>" % _e(cell))
+            out.append("<td class='mono%s'>%s</td>"
+                       % (" wrap" if index in wrap else "", _e(cell)))
         out.append("</tr>")
     out.append("</tbody></table></div>")
     if len(rows) > limit:
@@ -502,7 +504,7 @@ def render_html(analysis, findings, redact=False):
         out.append(_table(["type", "bytes", "sha256", "md5", "direction", "url"],
                           [[f.get("kind") or UNIDENTIFIED_LABEL, f["size"], f["sha256"], f["md5"],
                             f["direction"], (f.get("url") or "")[:120]] for f in shown],
-                          limit=len(shown)))
+                          limit=len(shown), wrap=(5,)))
         if len(analysis.files) > len(shown):
             rest = analysis.files
             rest = [f for f in rest if f not in shown]

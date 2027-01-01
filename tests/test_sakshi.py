@@ -171,6 +171,27 @@ class TestReport(unittest.TestCase):
         self.assertTrue(payload["coverage"]["reconciled"])
 
 
+class TestWideColumns(unittest.TestCase):
+    """A column that identifies a row must not be clipped by the scroller.
+
+    The file table is wider than a laptop viewport, and every cell in it was nowrap, so the URL
+    column - the one a reader uses to tell one row from another - was cut off mid-host by the
+    horizontal scroll. The URL cell wraps now, inside a bounded width, while the other five keep
+    their single line.
+    """
+
+    def test_the_url_column_wraps_and_the_others_do_not(self):
+        a = Analysis(os.path.join(FIXTURES, "smb2-file-copy.pcap")).run()
+        self.assertTrue(a.files, "this fixture carries carved files")
+        html = report.render_html(a, detect.build_findings(a))
+        self.assertIn(".tw td.wrap{white-space:normal;overflow-wrap:anywhere;max-width:340px}", html)
+        self.assertIn("class='mono wrap'", html)
+
+    def test_a_plain_table_has_no_wrapping_cells(self):
+        html = report._table(["a", "b"], [["1", "2"]])
+        self.assertNotIn("mono wrap", html)
+
+
 class TestFileSummary(unittest.TestCase):
     """The file count is two counts, and the report must never merge them.
 
