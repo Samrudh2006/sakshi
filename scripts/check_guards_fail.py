@@ -203,6 +203,13 @@ CASES = [
              "measurement files produce",
          mutation=("replace", "docs/index.html", '<td class="num">10,172</td>',
                    '<td class="num">10,173</td>')),
+    dict(guard="check_decoder_equivalence",
+         why="a fast path in the packet handler drops UDP: the tool still runs, still prints a "
+             "report, and the analysis it produced is a different one - which is the regression the "
+             "equivalence check exists to catch before a decoder optimisation lands",
+         mutation=("replace", "sakshi/analyzer.py",
+                   '        elif frame.l4 == "UDP":\n            self._udp(frame)',
+                   '        elif frame.l4 == "UDP":\n            pass')),
     dict(guard="check_ground_truth_labels",
          why="the refused list is renamed in the ground-truth file, which is how a hash that was "
              "never labelled in the notes gets counted as published again: the JSON still parses, "
