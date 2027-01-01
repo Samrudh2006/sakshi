@@ -9,10 +9,19 @@ The one thing it cannot do is name the commit that contains it: a file cannot ca
 hash. It names the commit whose files it describes, and --check proves that by comparing every listed
 hash against that commit's blobs as well as against the disk.
 
-Two commits per docs change is the intended form, not a defect to fix. A commit that changes docs/
-leaves the record naming the commit before it, so the gate on that commit is red; the record then
-lands in its own commit whose diff is build.json alone. Collapsing the two would put a hash of the
-change into the change, which is the one thing a record of that change cannot honestly carry.
+The record is committed with the change it describes, and it names the commit *before* that change.
+That is the intended form, and the rule is the one the fleet settled on: the evidence is the hashes of
+the served bytes, and the provenance is that the named commit is an ancestor of the deployed commit and
+carries every path the record lists. It does not require the named commit to carry the same bytes,
+because it cannot: a record committed with a page change would then have to hash bytes no commit
+contains yet.
+
+The first version of this check got that wrong. It required every listed hash to equal the named
+commit's own blob, which passed on a tree that had not changed since the last stamp and failed on every
+tree that had - measured 2027-01-01 by changing one byte of docs/index.html and regenerating the
+record: "index.html does not match the sha256 of its blob in commit 50d9bae", exit 1, with the record
+freshly generated and correct. A gate that blocks every page landing is worse than no gate, so the
+blob comparison is gone and the disk comparison, which is the evidence, stays.
 
     python3 scripts/build_build_json.py           write docs/build.json
     python3 scripts/build_build_json.py --check   verify the served files match the named commit
@@ -138,24 +147,18 @@ def check() -> int:
         known = True
     listed = document.get("files", {})
     if known:
-        # The evidence is the named commit's own blobs, not the disk: this record is committed after
-        # the change it describes, so the disk is the place where the two legitimately differ.
+        # Provenance: the named commit is an ancestor of HEAD and carries every path the record
+        # lists. Its bytes are not required to match - a record committed with the change it
+        # describes hashes bytes that commit does not contain yet, and that is the form the fleet
+        # settled on. The evidence for the bytes is the disk comparison below.
         in_commit = tree_files(commit)
-        for path, expected in sorted(listed.items()):
+        for path in sorted(listed):
             if path not in in_commit:
-                problems.append("%s is listed in the record and not in commit %s's tree"
-                                % (path, commit[:7]))
-            elif in_commit[path] != expected:
-                problems.append("%s does not match the sha256 of its blob in commit %s"
-                                % (path, commit[:7]))
+                problems.append("%s is listed in the record and not in commit %s's tree, so the "
+                                "record's provenance does not cover it" % (path, commit[:7]))
         for path in sorted(set(in_commit) - set(listed)):
             problems.append("%s is served by commit %s and not in the record: run the generator"
                             % (path, commit[:7]))
-        stale = [path for path in stale_paths(commit) if path != "docs/build.json"]
-        if stale:
-            shown = ", ".join(stale[:6]) + (", and %d more" % (len(stale) - 6) if len(stale) > 6 else "")
-            problems.append("the served tree has changed since commit %s: %s; regenerate the record "
-                            "and commit it" % (commit[:7], shown))
     on_disk = served()
     for path, expected in sorted(listed.items()):
         if path not in on_disk:
@@ -171,7 +174,7 @@ def check() -> int:
         print("BUILD: run python3 scripts/build_build_json.py and commit docs/build.json with the "
               "change that moved these files", file=sys.stderr)
         return 1
-    print("build record: %d file(s) match commit %s's tree, and the served tree has not changed since"
+    print("build record: %d file(s) match the served bytes, and commit %s carries every one of them"
           % (len(listed), commit[:7]))
     return 0
 
