@@ -35,6 +35,9 @@ SMB = "bench/results-smb.json"
 RDP = "bench/results-rdp.json"
 KRB = "bench/results-kerberos.json"
 BROWSER = "bench/browser-path.json"
+# URL recall is measured into its own file, on its own box: the corpus timings in results.json
+# belong to the host they were taken on, and re-measuring them here would relabel every one.
+URL_RECALL = "bench/url-recall.json"
 
 # (name, file, keys, format, note, hub_name). hub_name is the label the soc-suite hub
 # publishes the same number under, so a reader can join the two without guessing which
@@ -58,6 +61,25 @@ FIGURES = [
          note="of the 33 the answers name", hub_name=None),
     dict(name="IP addresses surfaced", file=MALWARE, keys=["totals.ips_surfaced"], format="int",
          note="of the 5 the answers name", hub_name=None),
+    dict(name="Published URLs observable", file=URL_RECALL,
+         keys=["totals.host_in_capture", "totals.urls"], format="of",
+         note="the five exercises that publish URLs. A URL is a host and a path, and an HTTPS "
+              "path is inside TLS, so the host is what a capture can show; 5 of the 49 appear in "
+              "their capture whole", hub_name=None),
+    dict(name="Published URLs named by a parsed section", file=URL_RECALL,
+         keys=["totals.surfaced_in_parsed_section"], format="int",
+         note="named with evidence - a DNS question, a server name, an HTTP host or target, a "
+              "carved file, a finding row", hub_name=None),
+    dict(name="Published URLs listed only as a conversation endpoint", file=URL_RECALL,
+         keys=["totals.surfaced_as_flow_endpoint_only"], format="int",
+         note="one address, 83.141.88.113:8133, in the 2026-12-10 capture: the report lists the "
+              "conversations and has parsed nothing on them, because those paths never appear in "
+              "the capture. A weaker claim than the figure above, and a different one", hub_name=None),
+    dict(name="Published URLs named nowhere", file=URL_RECALL,
+         keys=["totals.not_named"], format="int",
+         note="the direction that would read as a clean result: a URL in the capture the report "
+              "never names. scripts/check_url_recall.py refuses the file if this stops being zero",
+         hub_name=None),
     dict(name="Benign captures in the bench", file=MALWARE,
          count={"path": "captures", "field": "label", "equals": "benign"}, format="int",
          note="hao123-com_packet-injection.pcap and id1-cn_packet-injection.pcap, both "

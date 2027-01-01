@@ -95,6 +95,59 @@
    "derivable": true
   },
   {
+   "name": "Published URLs observable",
+   "value": "49 of 49",
+   "file": "bench/url-recall.json",
+   "keys": [
+    "totals.host_in_capture",
+    "totals.urls"
+   ],
+   "computed": 49,
+   "format": "of",
+   "note": "the five exercises that publish URLs. A URL is a host and a path, and an HTTPS path is inside TLS, so the host is what a capture can show; 5 of the 49 appear in their capture whole",
+   "hub_name": null,
+   "derivable": true
+  },
+  {
+   "name": "Published URLs named by a parsed section",
+   "value": "46",
+   "file": "bench/url-recall.json",
+   "keys": [
+    "totals.surfaced_in_parsed_section"
+   ],
+   "computed": 46,
+   "format": "int",
+   "note": "named with evidence - a DNS question, a server name, an HTTP host or target, a carved file, a finding row",
+   "hub_name": null,
+   "derivable": true
+  },
+  {
+   "name": "Published URLs listed only as a conversation endpoint",
+   "value": "3",
+   "file": "bench/url-recall.json",
+   "keys": [
+    "totals.surfaced_as_flow_endpoint_only"
+   ],
+   "computed": 3,
+   "format": "int",
+   "note": "one address, 83.141.88.113:8133, in the 2026-12-10 capture: the report lists the conversations and has parsed nothing on them, because those paths never appear in the capture. A weaker claim than the figure above, and a different one",
+   "hub_name": null,
+   "derivable": true
+  },
+  {
+   "name": "Published URLs named nowhere",
+   "value": "0",
+   "file": "bench/url-recall.json",
+   "keys": [
+    "totals.not_named"
+   ],
+   "computed": 0,
+   "format": "int",
+   "note": "the direction that would read as a clean result: a URL in the capture the report never names. scripts/check_url_recall.py refuses the file if this stops being zero",
+   "hub_name": null,
+   "derivable": true
+  },
+  {
    "name": "Benign captures in the bench",
    "value": "2",
    "file": "bench/results.json",

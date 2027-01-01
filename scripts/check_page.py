@@ -24,6 +24,11 @@ import page_text  # noqa: E402
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PAGE = os.path.join(ROOT, "docs", "index.html")
 RESULTS = os.path.join(ROOT, "bench", "results.json")
+# The URL figures are measured in their own file, on their own box, because re-measuring
+# results.json would relabel every timing on this page. The page states them, so this guard
+# reads them from that file: a page figure with no source is exactly what UNGUARDED is for,
+# and nothing about URLs belongs there while the file exists.
+URL_RECALL = os.path.join(ROOT, "bench", "url-recall.json")
 
 # Page figures with no committed source yet. Printed, never silently accepted.
 # The top block is the coverage command's own output on one pinned capture. The
@@ -113,6 +118,37 @@ def main() -> int:
     want(f"{totals['domains_surfaced']} domains and {totals['ips_surfaced']} IPs",
          "indicator split")
     want(f"<b>{totals['packets']:,}</b>", "packets in the measured corpus")
+
+    # URL recall. Three claims, checked as three, because the page states them apart: a page
+    # that collapsed them into a percentage would pass a single check and lose the point of
+    # the measurement, so there is no percentage here to check.
+    if not os.path.exists(URL_RECALL):
+        failures.append("bench/url-recall.json is missing, so the page's URL figures have no "
+                        "source (measure it with bench/measure.py --urls-out)")
+    else:
+        url = json.load(open(URL_RECALL, encoding="utf-8"))
+        ut = url["totals"]
+        env = url.get("environment", {})
+        want(f"<b>{ut['host_in_capture']} of {ut['urls']}</b>",
+             "published URLs whose host is in the capture")
+        # Three claims, checked as three. The page states them inside the row's explanation
+        # rather than in its result cell, because a result cell that carries three labelled
+        # figures breaks mid-word at 390 (measured: "endpoin t-only"), and the labels are the
+        # part that has to survive.
+        want(f"<b>{ut['surfaced_in_parsed_section']}</b> by a parsed section",
+             "published URLs named by a parsed section")
+        want(f"<b>{ut['surfaced_as_flow_endpoint_only']}</b> only as a conversation endpoint",
+             "published URLs listed only as a conversation endpoint")
+        want(f"<b>{ut['not_named']}</b> nowhere",
+             "published URLs the report never names")
+        want(f"{ut['full_url_in_capture']} appear in it whole",
+             "published URLs whose whole string is in the capture")
+        # The box travels with the figures, so the page names the one the file records and
+        # goes red when the file is re-measured elsewhere rather than keeping a stale claim.
+        absent = "\0"  # a value no page can carry, so a missing field is a failure, not a pass
+        want(env.get("cpu_model", absent), "the box the URL figures were measured on")
+        want("one core, Python %s" % env.get("python", absent),
+             "the core count and interpreter the URL figures were measured with")
 
     # Every capture reconciles, with no unexplained bytes.
     for cap in caps:
