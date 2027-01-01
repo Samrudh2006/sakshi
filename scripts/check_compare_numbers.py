@@ -20,6 +20,7 @@ or no table on the page) - a check that examined nothing is not a pass.
 from __future__ import annotations
 
 import argparse
+import html
 import json
 import os
 import re
@@ -27,6 +28,7 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RESULTS = os.path.join(ROOT, "bench", "compare-results.json")
+MEASURED = os.path.join(ROOT, "bench", "results.json")
 PAGE = os.path.join(ROOT, "docs", "index.html")
 
 
@@ -62,12 +64,28 @@ def page_rows(text: str) -> dict:
         raw = re.findall(r"<td[^>]*>(.*?)</td>", row, re.S)
         if not raw:
             continue
-        clean = [re.sub(r"<[^>]+>", "", cell).strip() for cell in raw]
+        clean = [html.unescape(re.sub(r"<[^>]+>", "", cell)).strip() for cell in raw]
         if clean[0].endswith("captures") and clean[0].split()[0].isdigit():
             total = clean
         elif len(clean) == 8:
             found[clean[0]] = clean
     return {"rows": found, "total": total}
+
+
+def answer_cells(cap: dict) -> list:
+    """The five cells of the published-answer row for one capture, as the page writes them."""
+    indicators = cap.get("indicators") or []
+    named = len(indicators)
+    present = sum(1 for item in indicators if item.get("in_capture"))
+    surfaced = sum(1 for item in indicators if item.get("surfaced"))
+    published, carved = cap.get("published_hashes"), cap.get("carved_hashes_matched")
+    if cap["label"] == "benign":
+        return [cap["capture"], "not an exercise", "\u2014", "\u2014", "\u2014"]
+    if named == 0:
+        return [cap["capture"], "the notes name none", "\u2014", "\u2014", "\u2014"]
+    return [cap["capture"], str(named), str(present),
+            str(surfaced) if surfaced == present else "%d of %d" % (surfaced, present),
+            ("%d of %d" % (carved, published)) if published else "none published"]
 
 
 def main(argv=None) -> int:
@@ -121,6 +139,36 @@ def main(argv=None) -> int:
             if a != b:
                 problems.append("totals: column %d says %r on the page and %r from the rows"
                                 % (index + 1, b, a))
+
+    # The published-answer table: the same discipline, against the measured results file.
+    if os.path.exists(MEASURED):
+        with open(MEASURED, encoding="utf-8") as handle:
+            measured = json.load(handle).get("captures", [])
+        expected_answer = {cap["capture"]: answer_cells(cap) for cap in measured}
+        shown_answer = {}
+        block = re.search(r"The published answer, per capture(.*?)</table>", section, re.S)
+        for row in re.findall(r"<tr>(.*?)</tr>", block.group(1) if block else "", re.S):
+            raw = [html.unescape(re.sub(r"<[^>]+>", "", cell)).strip() for cell in
+                   re.findall(r"<td[^>]*>(.*?)</td>", row, re.S)]
+            if len(raw) == 5:
+                shown_answer[raw[0]] = raw
+        if not block:
+            problems.append("the page has no published-answer table")
+        else:
+            for name in sorted(expected_answer):
+                if name not in shown_answer:
+                    problems.append("%s is measured and has no published-answer row" % name)
+                    continue
+                for index, (want, have) in enumerate(zip(expected_answer[name], shown_answer[name])):
+                    if want != have:
+                        problems.append("%s: published-answer column %d says %r on the page and %r in "
+                                        "bench/results.json" % (name, index + 1, have, want))
+            for name in sorted(set(shown_answer) - set(expected_answer)):
+                problems.append("%s has a published-answer row and is not in bench/results.json" % name)
+    else:
+        print("CANNOT CHECK: %s is missing, so the published-answer table cannot be compared"
+              % os.path.relpath(MEASURED, ROOT), file=sys.stderr)
+        return 3
 
     if problems:
         for problem in problems:
