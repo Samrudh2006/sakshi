@@ -1,22 +1,70 @@
 {
-  "self_test_floor": 8,
-  "note": "the number of broken figures the self-test proves today; raising it is welcome, lowering it is a red build",
-  "ci_parity_note": "One declaration: check_all, because the build invokes the runner itself. Any other entry here means a check CI runs that this runner cannot, and it has to carry the reason.",
-  "ci_parity_exceptions": {
-    "check_all": "the runner itself. ci.yml now runs scripts/check_all.py --profile ci, so the build invokes the runner rather than a list of guards; the runner cannot count itself among the guards it runs, and the ci profile's exclusion list is the account of what it does run."
+ "self_test_floor": 8,
+ "note": "the number of broken figures the self-test proves today; raising it is welcome, lowering it is a red build",
+ "ci_parity_note": "One declaration: check_all, because the build invokes the runner itself. Any other entry here means a check CI runs that this runner cannot, and it has to carry the reason.",
+ "ci_parity_exceptions": {
+  "check_all": "the runner itself. ci.yml now runs scripts/check_all.py --profile ci, so the build invokes the runner rather than a list of guards; the runner cannot count itself among the guards it runs, and the ci profile's exclusion list is the account of what it does run."
+ },
+ "ci_exclusions": {
+  "bench/check_results.py": {
+   "reason": "needs a freshly measured results file (--fresh) that only exists after the corpus is fetched from its publishers; the build has no captures to measure",
+   "route": "nightly corpus regression (.github/workflows/nightly.yml fetches the captures, re-measures and runs this guard with --fresh)"
   },
-  "ci_exclusions": {
-    "bench/check_results.py": {
-      "reason": "needs a freshly measured results file (--fresh) that only exists after the corpus is fetched from its publishers; the build has no captures to measure",
-      "route": "nightly corpus regression (.github/workflows/nightly.yml fetches the captures, re-measures and runs this guard with --fresh)"
-    },
-    "scripts/check_live.py": {
-      "reason": "it compares the page GitHub Pages is serving with this checkout, and on a push the deploy has not happened yet, so it returns 3 (cannot decide) - inside the guards job a 3 is the job's exit code, so a correct commit went red whenever the deploy was slower than the build",
-      "route": "push and nightly: .github/workflows/live.yml runs it on every push to main, waiting up to ten minutes for the deploy to pick the commit up (a 3 is retried, a 1 fails at once), and on a schedule as a backstop"
-    }
+  "scripts/check_live.py": {
+   "reason": "it compares the page GitHub Pages is serving with this checkout, and on a push the deploy has not happened yet, so it returns 3 (cannot decide) - inside the guards job a 3 is the job's exit code, so a correct commit went red whenever the deploy was slower than the build",
+   "route": "push and nightly: .github/workflows/live.yml runs it on every push to main, waiting up to ten minutes for the deploy to pick the commit up (a 3 is retried, a 1 fails at once), and on a schedule as a backstop"
+  }
+ },
+ "ci_profile_note": "--profile ci runs every enumerated guard except the ones named here. Each entry must give a reason and a route, and an entry naming a guard that does not exist fails the profile, because a waiver that outlives its guard is how a gap becomes permanent.",
+ "guards_fail_floor": 46,
+ "guards_fail_note": "how many guards have a planted-fault case in scripts/check_guards_fail.py; raising it is welcome, lowering it is a red build",
+ "guards_with_cases": 51,
+ "guards_fail_exemptions_note": "Guards whose fault cannot be planted in a copy of this tree, declared here rather than in the harness so the next person reads the repository and not one agent's message. Each entry gives the reason, a token the reason names that must appear in the guard's code, and what covers the branch instead - a test file that exists, its own self-test, or none. check_guards_fail.py refuses an exemption whose token is not in the guard and whose covered_by names a file that does not exist, because a false exemption reads as honest and protects nothing.",
+ "guards_fail_exemptions": {
+  "check_test_count_moves": {
+   "reason": "reads the test functions at HEAD and at a base revision through git, so a mutation of the working tree is invisible to it and only a commit that removes a test can move its input",
+   "token": "files_at",
+   "covered_by": "none"
   },
-  "ci_profile_note": "--profile ci runs every enumerated guard except the ones named here. Each entry must give a reason and a route, and an entry naming a guard that does not exist fails the profile, because a waiver that outlives its guard is how a gap becomes permanent.",
-  "guards_fail_floor": 46,
-  "guards_fail_note": "how many guards have a planted-fault case in scripts/check_guards_fail.py; raising it is welcome, lowering it is a red build",
-  "guards_with_cases": 51
+  "check_build_stamp": {
+   "reason": "the stamp names a commit that must be an ancestor of HEAD; the copy has one commit, so its clean run fails for a reason no case can separate from the fault",
+   "token": "ancestor",
+   "covered_by": "none"
+  },
+  "check_build_json": {
+   "reason": "the guard runs scripts/build_build_json.py --check, which requires the commit the record names to be an ancestor of HEAD and to carry every path it lists; the harness copies this tree into a clone with a single synthetic commit, so the named commit is not in the copy, the guard fails on a clean tree there, and no planted fault can be told apart from that",
+   "token": "build_build_json",
+   "covered_by": "tests/test_build_record_note.py"
+  },
+  "check_commit_identity": {
+   "reason": "reads the authors and committers in the real history; a copy's history is one synthetic commit",
+   "token": "committer",
+   "covered_by": "none"
+  },
+  "check_live": {
+   "reason": "compares the deployed site against this tree, and a copy of the tree does not change what is served - so the harness cannot plant a fault in it",
+   "token": "http",
+   "covered_by": "tests/test_check_live.py"
+  },
+  "check_staged": {
+   "reason": "reads the real index: which paths are staged, and against which HEAD",
+   "token": "--cached",
+   "covered_by": "none"
+  },
+  "check_worktree_matches_index": {
+   "reason": "reads the real repository's stat cache and index, which a copy does not have",
+   "token": "stat",
+   "covered_by": "none"
+  },
+  "check_results": {
+   "reason": "needs --fresh and a corpus measured on this machine; the CI profile waives it for the same reason with a nightly route, so a copy has nothing to plant",
+   "token": "--fresh",
+   "covered_by": "none"
+  },
+  "check_guards_fail": {
+   "reason": "a harness cannot prove itself by planting a fault in itself; its self-test does that, and a case here would be the harness grading its own homework",
+   "token": "self-test",
+   "covered_by": "its own --self-test"
+  }
+ }
 }

@@ -171,6 +171,25 @@ The count is printed every run: how many of the enumerated guards have a case, a
 `guards_fail_floor` in `scripts/check_all.json`. Adding a guard without a case is allowed and the
 gap is named; removing a case is a red build.
 
+A guard whose fault cannot be planted in that copy is **declared**, not left as a printed gap. The
+declaration lives in `scripts/check_all.json` under `guards_fail_exemptions`, with three fields: the
+reason, a token the reason names that must appear in the guard's code, and what covers the branch
+instead - a test file, its own self-test, or `none`. It lives in the repository rather than in the
+harness's own dictionary because an exemption kept in one file is a note to whoever opens that file,
+and a note nobody opens is a gap that became permanent. Both halves are checked: a token that appears
+only in a docstring, and a coverage claim naming a test that does not exist, are each a false
+exemption and each fails the run.
+
+Nine guards are declared, and they are one pattern rather than nine accidents: the copy the harness
+builds has a single synthetic commit, so every guard whose subject is a commit sha - `check_build_json`,
+`check_build_stamp`, `check_commit_identity`, `check_test_count_moves`, `check_staged`,
+`check_worktree_matches_index` - reads history the copy does not have. The same limit excuses
+`check_live` (the served site does not change when a copy does) and `check_guards_fail` itself. Where
+a branch could be covered another way it is: `check_live` by three cases in `tests/test_check_live.py`,
+`check_build_json`'s note refusal by `tests/test_build_record_note.py`. Closing the rest properly
+means giving the harness real history, which is a 94-second clone per commit against a gate that runs
+in seconds - the trade the harness already made, now written down where the trade is made.
+
 ### A harness must not write into the repository it checks
 
 The first version of `check_guards_fail.py` ran its cases in a `git worktree` of this repository, so

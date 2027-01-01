@@ -576,33 +576,24 @@ CASES = [
 
 
 
-# Guards whose fault cannot be planted in a copy of this tree. Named rather than quietly absent:
-# an exemption that is not written down is how a gap becomes permanent.
-EXEMPT = {  # name: (reason, token the reason names, which must exist in the guard)
-    "check_test_count_moves": ("reads the test functions at HEAD and at a base revision through git, "
-                               "so a mutation of the working tree is invisible to it and only a "
-                               "commit that removes a test can move its input", "files_at"),
-    "check_build_stamp": ("the stamp names a commit that must be an ancestor of HEAD; the copy has "
-                         "one commit, so its clean run fails for a reason no case can separate "
-                         "from the fault", "ancestor"),
-    "check_commit_identity": ("reads the authors and committers in the real history; a copy's "
-                             "history is one synthetic commit", "committer"),
-    "check_live": ("compares the deployed site against this tree, and a copy of the tree does not "
-                  "change what is served - so the harness cannot plant a fault in it. Its stale and "
-                  "unverified branches are proved instead against a local HTTP server serving an "
-                  "older committed page and a page that matches no revision: "
-                  "tests/test_check_live.py, three cases, and both fail when the comparison is "
-                  "blinded", "http"),
-    "check_staged": ("reads the real index: which paths are staged, and against which HEAD", "--cached"),
-    "check_worktree_matches_index": ("reads the real repository's stat cache and index, which a "
-                                    "copy does not have", "stat"),
-    "check_results": ("needs --fresh and a corpus measured on this machine; the CI profile waives it "
-                     "for the same reason with a nightly route, so a copy has nothing to plant",
-                     "--fresh"),
-    "check_guards_fail": ("a harness cannot prove itself by planting a fault in itself; its "
-                         "self-test does that, and a case here would be the harness grading its own "
-                         "homework", "self-test"),
-}
+# Guards whose fault cannot be planted in a copy of this tree are declared in
+# scripts/check_all.json -> guards_fail_exemptions, with the reason, a token the reason names that
+# must exist in the guard, and what covers the branch instead. They live there rather than here so
+# the next person reads the repository: an exemption kept in a harness's own dictionary is a note to
+# whoever opens that file, and a note that is never opened is a gap that became permanent.
+def load_exemptions() -> dict:
+    """name -> (reason, token, covered_by), from the one declaration file."""
+    try:
+        with open(CONFIG, encoding="utf-8") as handle:
+            declared = json.load(handle).get("guards_fail_exemptions", {})
+    except (OSError, ValueError):
+        return {}
+    return {name: (entry.get("reason", ""), entry.get("token", ""), entry.get("covered_by", "none"))
+            for name, entry in declared.items()}
+
+
+EXEMPT = load_exemptions()
+
 
 def guard_path(name: str) -> str:
     for folder in ("scripts", "bench"):
@@ -912,9 +903,22 @@ def code_only(path: str) -> str:
 
 
 def exemption_problems(pairs: dict) -> list:
-    """A reason has to name something that exists in the code of the guard it excuses."""
+    """A reason has to name something in the guard's code, and its coverage something that exists.
+
+    An exemption is the one failure mode that reads as honest, so both halves are checked: the
+    token the reason names must appear in the code that runs (not only in a docstring), and the
+    file it says covers the branch must exist. A coverage claim naming a test that was deleted is
+    the same silent hole as a guard that never fails.
+    """
     problems = []
-    for name, (reason, token) in pairs.items():
+    for name, entry in pairs.items():
+        reason, token = entry[0], entry[1]
+        covered_by = entry[2] if len(entry) > 2 else "none"
+        if covered_by not in ("none", "its own --self-test"):
+            if not os.path.exists(os.path.join(ROOT, covered_by)):
+                problems.append("FALSE EXEMPTION %s: it says %r covers the branch, and that file "
+                                "does not exist - a coverage claim that outlives its test is how a "
+                                "gap becomes permanent" % (name, covered_by))
         source = guard_path(name)
         text = code_only(source) if source else ""
         prose = open(source, encoding="utf-8").read().lower() if source else ""
@@ -985,6 +989,11 @@ def self_test() -> int:
         planted = exemption_problems({"check_page": ("planted reason", "no-such-token-anywhere")})
         if not any(p.startswith("FALSE EXEMPTION") for p in planted):
             failures.append("an exemption naming a token the guard does not contain was accepted")
+        ghost = exemption_problems({"check_page": ("planted reason", "page",
+                                                  "tests/test_a_file_that_does_not_exist.py")})
+        if not any("covers the branch" in p for p in ghost):
+            failures.append("an exemption whose coverage names a file that does not exist was "
+                            "accepted, so a coverage claim can outlive its test")
     finally:
         shutil.rmtree(work, ignore_errors=True)
     if failures:
@@ -1081,7 +1090,9 @@ def main(argv=None) -> int:
           % (len(covered), len(known), floor(), len(uncovered), len(exempt)))
     problems += exemption_problems(EXEMPT)
     for name in exempt:
-        print("exempt %s: %s" % (name, EXEMPT[name][0]))
+        print("exempt %s: %s%s" % (name, EXEMPT[name][0],
+                                   "" if EXEMPT[name][2] in ("none", "its own --self-test")
+                                   else " (covered by %s)" % EXEMPT[name][2]))
     if shard is not None:
         print("shard %d/%d: this run proves only the cases it ran; the full run prints the total"
               % (shard[0] + 1, shard[1]))
