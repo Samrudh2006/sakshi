@@ -32,6 +32,9 @@ import time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
+# scripts/ holds the atomic writer; the script has to run from a bare checkout, not only from a
+# directory that happens to have it on the path.
+sys.path.insert(0, os.path.join(ROOT, "scripts"))
 
 import atomic_io  # noqa: E402  a killed run leaves a prefix of the file if it writes in place
 from sakshi import capture, decode, detect, report          # noqa: E402
@@ -76,10 +79,15 @@ def measure(path):
 
     read_s, packets = timed(read_only)
 
+    # The packets are read once into a list so the decode phase measures parsing and nothing else:
+    # timing `for pkt in read_capture(...): decode(...)` includes the file I/O and attributes it to
+    # the decoder, which overstated decoding and understated handling by the whole read phase.
+    stats = capture.CaptureStats(path, size)
+    packets_list = list(capture.read_capture(path, stats))
+
     def decode_only():
-        stats = capture.CaptureStats(path, size)
         ledger = Ledger()
-        for packet in capture.read_capture(path, stats):
+        for packet in packets_list:
             decode.decode(packet, ledger)
         return None
 
@@ -139,6 +147,12 @@ def render(profile):
         lines.append("| `%s` | %s | %.2f | %.0f | %.0f%% |"
                      % (row["capture"], "{:,}".format(row["bytes_per_packet"]), row["us_per_packet"],
                         row["disk_mb_per_s"], share))
+    # Which phase holds the time is read off the numbers, not asserted: the phase with the largest
+    # mean share across the captures is the one named in the first bullet.
+    share_of = {"protocol handling": [100.0 * r["handle_ms"] / r["run_ms"] for r in rows if r["run_ms"]],
+                "decoding": [100.0 * r["decode_ms"] / r["run_ms"] for r in rows if r["run_ms"]],
+                "reading the file": [100.0 * r["read_ms"] / r["run_ms"] for r in rows if r["run_ms"]]}
+    biggest = max(share_of, key=lambda name: sum(share_of[name]) / len(share_of[name]))
     decode_share = [100.0 * r["decode_ms"] / r["run_ms"] for r in rows if r["run_ms"]]
     read_share = [100.0 * r["read_ms"] / r["run_ms"] for r in rows if r["run_ms"]]
     handle_share = [100.0 * r["handle_ms"] / r["run_ms"] for r in rows if r["run_ms"]]
@@ -148,11 +162,11 @@ def render(profile):
     mbps = [r["disk_mb_per_s"] for r in rows]
     bpp = [r["bytes_per_packet"] for r in rows]
     lines += ["", "What the split says, every figure derived from the table above:", "",
-              "* **Decoding is the run.** %.0f%% to %.0f%% of a scan; reading the file is %.0f%% to "
-              "%.0f%% and protocol handling %.0f%% to %.0f%%. Findings, the HTML report and the JSON "
-              "payload together are %.0f%% to %.0f%% - the report is not what a scan costs."
-              % (min(decode_share), max(decode_share), min(read_share), max(read_share),
-                 min(handle_share), max(handle_share), min(render_share), max(render_share)),
+              "* **%s is the run.** %.0f%% to %.0f%% of a scan; decoding is %.0f%% to %.0f%%; reading "
+              "the file %.0f%% to %.0f%%. Findings, the HTML report and the JSON payload together are "
+              "%.0f%% to %.0f%% - the report is not what a scan costs."
+              % (biggest, min(handle_share), max(handle_share), min(decode_share), max(decode_share),
+                 min(read_share), max(read_share), min(render_share), max(render_share)),
               "* **The time scales with packets, not with bytes.** %.1f to %.1f microseconds per packet "
               "across captures whose bytes per packet run %s to %s, while MB/s on disk moves %.0f to "
               "%.0f for the same code: the same work described per byte looks faster on a capture with "
