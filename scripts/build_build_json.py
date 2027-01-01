@@ -9,6 +9,11 @@ The one thing it cannot do is name the commit that contains it: a file cannot ca
 hash. It names the commit whose files it describes, and --check proves that by comparing every listed
 hash against that commit's blobs as well as against the disk.
 
+Two commits per docs change is the intended form, not a defect to fix. A commit that changes docs/
+leaves the record naming the commit before it, so the gate on that commit is red; the record then
+lands in its own commit whose diff is build.json alone. Collapsing the two would put a hash of the
+change into the change, which is the one thing a record of that change cannot honestly carry.
+
     python3 scripts/build_build_json.py           write docs/build.json
     python3 scripts/build_build_json.py --check   verify the served files match the named commit
 """
@@ -85,6 +90,31 @@ def have_commit(sha: str) -> bool:
     return result.returncode == 0
 
 
+def tree_files(commit: str) -> dict:
+    """Every file the named commit serves, relative to the site root, with the sha256 of its blob."""
+    found = {}
+    for entry in git("ls-tree", "-r", "--name-only", commit, "docs/").splitlines():
+        entry = entry.strip()
+        if not entry.startswith("docs/"):
+            continue
+        rel = entry[len("docs/"):]
+        if rel in SKIP:
+            continue
+        blob = subprocess.run(["git", "-C", ROOT, "cat-file", "blob", "%s:%s" % (commit, entry)],
+                              capture_output=True)
+        if blob.returncode != 0:
+            raise SystemExit("git cat-file %s:%s failed: %s"
+                             % (commit[:7], entry, blob.stderr.decode("utf-8", "replace").strip()))
+        found[rel] = hashlib.sha256(blob.stdout).hexdigest()
+    return found
+
+
+def stale_paths(commit: str) -> list:
+    """Paths under docs/ that differ between the named commit and HEAD."""
+    out = git("diff", "--name-only", "%s..HEAD" % commit, "--", "docs/")
+    return [line.strip() for line in out.splitlines() if line.strip()]
+
+
 def check() -> int:
     if not os.path.exists(OUT):
         print("BUILD: there is no docs/build.json, so nothing names the build this site serves",
@@ -94,6 +124,7 @@ def check() -> int:
         document = json.load(handle)
     problems = []
     commit = document.get("commit", "")
+    known = False
     if len(commit) != 40 or any(c not in "0123456789abcdef" for c in commit):
         problems.append("commit %r is not a full 40-hex sha" % commit)
     elif not have_commit(commit):
@@ -103,24 +134,36 @@ def check() -> int:
                         capture_output=True).returncode != 0:
         problems.append("commit %s is not an ancestor of HEAD, so the record describes a build this "
                         "tree did not come from" % commit[:7])
+    else:
+        known = True
+    listed = document.get("files", {})
+    if known:
+        # The evidence is the named commit's own blobs, not the disk: this record is committed after
+        # the change it describes, so the disk is the place where the two legitimately differ.
+        in_commit = tree_files(commit)
+        for path, expected in sorted(listed.items()):
+            if path not in in_commit:
+                problems.append("%s is listed in the record and not in commit %s's tree"
+                                % (path, commit[:7]))
+            elif in_commit[path] != expected:
+                problems.append("%s does not match the sha256 of its blob in commit %s"
+                                % (path, commit[:7]))
+        for path in sorted(set(in_commit) - set(listed)):
+            problems.append("%s is served by commit %s and not in the record: run the generator"
+                            % (path, commit[:7]))
+        stale = [path for path in stale_paths(commit) if path != "docs/build.json"]
+        if stale:
+            shown = ", ".join(stale[:6]) + (", and %d more" % (len(stale) - 6) if len(stale) > 6 else "")
+            problems.append("the served tree has changed since commit %s: %s; regenerate the record "
+                            "and commit it" % (commit[:7], shown))
     on_disk = served()
-    for path, expected in sorted(document.get("files", {}).items()):
+    for path, expected in sorted(listed.items()):
         if path not in on_disk:
             problems.append("%s is listed in the record and not on disk" % path)
-            continue
-        if on_disk[path] != expected:
-            problems.append("%s does not match the hash in the record" % path)
-            continue
-        if len(commit) == 40 and have_commit(commit):
-            # The named commit must at least carry the file. Its blob is not required to equal the
-            # disk: this record is committed with the change it describes, so for the files that
-            # change in that commit the named commit holds the previous bytes. The hashes are the
-            # evidence for those; the commit is the provenance, and it must be an ancestor of HEAD.
-            blob = subprocess.run(["git", "-C", ROOT, "rev-parse", "%s:docs/%s" % (commit, path)],
-                                  capture_output=True, encoding="utf-8", errors="replace")
-            if blob.returncode != 0:
-                problems.append("%s is not in commit %s" % (path, commit[:7]))
-    for path in sorted(set(on_disk) - set(document.get("files", {}))):
+        elif on_disk[path] != expected:
+            problems.append("%s does not match the record: the working tree has a change the record "
+                            "does not describe" % path)
+    for path in sorted(set(on_disk) - set(listed)):
         problems.append("%s is served and not in the record: run the generator" % path)
     if problems:
         for problem in problems:
@@ -128,8 +171,8 @@ def check() -> int:
         print("BUILD: run python3 scripts/build_build_json.py and commit docs/build.json with the "
               "change that moved these files", file=sys.stderr)
         return 1
-    print("build record: %d served file(s) hashed, matching the disk, from commit %s"
-          % (len(document["files"]), document.get("short", commit[:7])))
+    print("build record: %d file(s) match commit %s's tree, and the served tree has not changed since"
+          % (len(listed), commit[:7]))
     return 0
 
 
