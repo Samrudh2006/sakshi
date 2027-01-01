@@ -35,6 +35,11 @@ def reassemble(parts):
     return bytes(joined), gaps
 
 
+
+# What a carved body is called when its first bytes match no known magic. The body is
+# still hashed and reported: the kind is a label, not the condition for keeping the file.
+UNIDENTIFIED = "unidentified bytes"
+
 class Analysis(object):
     def __init__(self, path):
         self.path = path
@@ -288,17 +293,17 @@ class Analysis(object):
                     self.http.append(entry)
                     body = tx["body"]
                     if body and len(body) >= 64:
-                        kind = proto.identify(body)
-                        if kind:
-                            h = proto.hashes(body)
-                            self.files.append({
-                                "sha256": h["sha256"], "md5": h["md5"], "size": len(body),
-                                "kind": kind, "ts": client.first_ts,
-                                "src": key[0][0][0], "dst": key[0][1][0],
-                                "method": tx["method"],
-                                "url": (headers.get("host") or "") + tx["target"][:200],
-                                "direction": "upload", "packets": client.packet_indices[:3],
-                            })
+                        # Same rule as a response body: an upload is a file whether or not its
+                        # head matches a known magic, and the magic only names the kind.
+                        h = proto.hashes(body)
+                        self.files.append({
+                            "sha256": h["sha256"], "md5": h["md5"], "size": len(body),
+                            "kind": proto.identify(body) or UNIDENTIFIED, "ts": client.first_ts,
+                            "src": key[0][0][0], "dst": key[0][1][0],
+                            "method": tx["method"],
+                            "url": (headers.get("host") or "") + tx["target"][:200],
+                            "direction": "upload", "packets": client.packet_indices[:3],
+                        })
             if resp:
                 for tx in resp["transactions"]:
                     if tx["kind"] != "response":
@@ -307,9 +312,11 @@ class Analysis(object):
                     body = tx["body"]
                     if not body or len(body) < 64:
                         continue
-                    kind = proto.identify(body)
-                    if kind is None:
-                        continue
+                    # A body is a file whether or not its first bytes match a known magic:
+                    # dropping the ones that do not is how a 4,697-byte shell script at
+                    # 2.56.127.220/7b5b0547a6391d, complete in the capture with its own
+                    # Content-Length, went unreported. The magic only names the kind.
+                    kind = proto.identify(body) or UNIDENTIFIED
                     h = proto.hashes(body)
                     self.files.append({
                         "sha256": h["sha256"], "md5": h["md5"], "size": len(body),

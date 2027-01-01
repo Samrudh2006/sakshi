@@ -370,11 +370,11 @@ nav .src{position:static;top:auto;right:auto;width:auto;border-top:0;margin:0;
 <svg class="chart" viewBox="0 0 1100 200" role="img" aria-label="Where the unread bytes are against where the encrypted bytes are">
 <text x="0" y="16" class="ct">Where the unread bytes are, against where the encrypted bytes are</text>
 <text x="4" y="52" class="cl">unread</text>
-<rect x="150.0" y="40" width="437.1" height="18" fill="var(--accent)"><title>HTTP: 108,694 bytes</title></rect>
-<rect x="587.1" y="40" width="301.9" height="18" fill="var(--state)"><title>no parser: 75,057 bytes</title></rect>
-<rect x="889.0" y="40" width="81.0" height="18" fill="#8fa0a6"><title>framing: 20,142 bytes</title></rect>
-<rect x="970.0" y="40" width="2.0" height="18" fill="var(--indigo)"><title>TLS: 1 bytes</title></rect>
-<text x="980.0" y="53" class="cv">203,894</text>
+<rect x="150.0" y="40" width="739.0" height="18" fill="var(--accent)"><title>HTTP: 183,748 bytes</title></rect>
+<rect x="889.0" y="40" width="2.0" height="18" fill="var(--state)"><title>no parser: 3 bytes</title></rect>
+<rect x="891.0" y="40" width="81.0" height="18" fill="#8fa0a6"><title>framing: 20,142 bytes</title></rect>
+<rect x="972.0" y="40" width="2.0" height="18" fill="var(--indigo)"><title>TLS: 1 bytes</title></rect>
+<text x="982.0" y="53" class="cv">203,894</text>
 <text x="4" y="90" class="cl">encrypted</text>
 <rect x="150.0" y="78" width="2.0" height="18" fill="#8fa0a6"><title>framing: 147,542 bytes</title></rect>
 <rect x="152.0" y="78" width="818.4" height="18" fill="var(--indigo)"><title>TLS: 74,087,486 bytes</title></rect>
@@ -387,7 +387,7 @@ nav .src{position:static;top:auto;right:auto;width:auto;border-top:0;margin:0;
 <text x="348" y="121" class="co">framing</text>
 <rect x="426" y="112" width="10" height="10" fill="var(--indigo)"/>
 <text x="440" y="121" class="co">TLS</text>
-<text x="150" y="146" class="cl">HTTP 108,694 &middot; no parser 75,057 &middot; framing 20,142 &middot; TLS 1</text>
+<text x="150" y="146" class="cl">HTTP 183,748 &middot; no parser 3 &middot; framing 20,142 &middot; TLS 1</text>
 <text x="150" y="166" class="cl">each bar is 100% of its own total: unread 203,894 bytes against encrypted 74,235,028 bytes, from bench/results.json</text>
 <text x="150" y="186" class="cl">the single unread TLS byte is drawn as a hairline and named here rather than rounded away</text>
 </svg>
@@ -396,16 +396,16 @@ nav .src{position:static;top:auto;right:auto;width:auto;border-top:0;margin:0;
 <svg class="chart" viewBox="0 0 380 190" role="img" aria-label="Where the unread bytes are against where the encrypted bytes are">
 <text x="0" y="14" class="ct">Unread against encrypted</text>
 <text x="4" y="42" class="cl">unread</text>
-<rect x="92.0" y="30" width="107.7" height="18" fill="var(--accent)"><title>HTTP: 108,694 bytes</title></rect>
-<rect x="199.7" y="30" width="74.4" height="18" fill="var(--state)"><title>no parser: 75,057 bytes</title></rect>
-<rect x="274.0" y="30" width="20.0" height="18" fill="#8fa0a6"><title>framing: 20,142 bytes</title></rect>
-<rect x="294.0" y="30" width="2.0" height="18" fill="var(--indigo)"><title>TLS: 1 bytes</title></rect>
-<text x="304.0" y="43" class="cv">203,894</text>
+<rect x="92.0" y="30" width="182.0" height="18" fill="var(--accent)"><title>HTTP: 183,748 bytes</title></rect>
+<rect x="274.0" y="30" width="2.0" height="18" fill="var(--state)"><title>no parser: 3 bytes</title></rect>
+<rect x="276.0" y="30" width="20.0" height="18" fill="#8fa0a6"><title>framing: 20,142 bytes</title></rect>
+<rect x="296.0" y="30" width="2.0" height="18" fill="var(--indigo)"><title>TLS: 1 bytes</title></rect>
+<text x="306.0" y="43" class="cv">203,894</text>
 <text x="4" y="76" class="cl">encrypted</text>
 <rect x="92.0" y="64" width="2.0" height="18" fill="#8fa0a6"><title>framing: 147,542 bytes</title></rect>
 <rect x="94.0" y="64" width="201.6" height="18" fill="var(--indigo)"><title>TLS: 74,087,486 bytes</title></rect>
 <text x="303.6" y="77" class="cv">74,235,028</text>
-<text x="0" y="106" class="cl">HTTP 108,694 &middot; no parser 75,057</text>
+<text x="0" y="106" class="cl">HTTP 183,748 &middot; no parser 3</text>
 <text x="0" y="124" class="cl">framing 20,142 &middot; TLS 1 unread</text>
 <text x="0" y="146" class="cl">unread 203,894 bytes against encrypted 74,235,028</text>
 <text x="0" y="164" class="cl">each bar is 100% of its own total</text>
@@ -1055,7 +1055,7 @@ nav .src{position:static;top:auto;right:auto;width:auto;border-top:0;margin:0;
   <p>sakshi 0.1.0 &middot; MIT &middot; Python 3.8+ &middot; standard library only</p>
   <p><a href="https://github.com/Samrudh2006/sakshi">github.com/Samrudh2006/sakshi</a> &middot; corpus credit: malware-traffic-analysis.net and Netresec</p>
   <p><a href="privacy.html">Privacy</a> &middot; <a href="terms.html">Terms</a> &middot; <a href="sitemap.xml">Sitemap</a></p>
-  <p class="build"><!--build:start-->page build <a href="https://github.com/Samrudh2006/sakshi/commit/b06b857d7cdd962886743a3998c6086b9f7ec2cb">main@b06b857</a> &middot; content <span class="mono">0ca896947c37</span><!--build:end--></p>
+  <p class="build"><!--build:start-->page build <a href="https://github.com/Samrudh2006/sakshi/commit/846046ccced34d64356863a6d6027c96f218d61c">main@846046c</a> &middot; content <span class="mono">e3fa59544927</span><!--build:end--></p>
   <!--buildrecord:start--><p class="build-record" id="build-line" aria-live="polite">build record loading</p><!--buildrecord:end-->
 </div></footer>
 <script>
