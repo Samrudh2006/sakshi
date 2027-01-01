@@ -55,6 +55,7 @@ table{width:100%;border-collapse:collapse;font-size:13px}
    hashes wrapped in full - with each field labelled inline, because a clipped header is not a
    label. Nothing is dropped at this width; it is the same numbers laid out differently. */
 .lbl{display:none}
+.dg{display:inline-block;margin-right:14px}
 @media (max-width:700px){
   .tw table.files thead{display:none}
   .tw table.files,.tw table.files tbody,.tw table.files tr,.tw table.files td{display:block;width:auto}
@@ -67,6 +68,8 @@ table{width:100%;border-collapse:collapse;font-size:13px}
   .tw table.files tr.f td.t{font-weight:600}
   .tw table.files .lbl{display:inline;color:var(--dim);font-size:10.5px;text-transform:uppercase;
     letter-spacing:.06em;margin-right:6px}
+  /* each digest is its own block, so a label can never land at the end of the other hash's line */
+  .tw table.files .dg{display:block;margin-right:0}
 }
 th,td{text-align:left;padding:7px 9px;border-bottom:1px solid var(--line);vertical-align:top}
 th{color:var(--dim);font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.06em}
@@ -175,7 +178,8 @@ def file_table(files):
                    "<td class='u mono' title='%s'><span class='lbl'>url</span>%s%s</td></tr>"
                    % (_e(f.get("kind") or UNIDENTIFIED_LABEL), f["size"], _e(f["direction"]),
                       _e(mark + url), _e(mark), _e(url)))
-        out.append("<tr class='h'><td colspan='4' class='mono'>%s &nbsp; %s</td></tr>"
+        out.append("<tr class='h'><td colspan='4' class='mono'>"
+                   "<span class='dg'>%s</span><span class='dg'>%s</span></td></tr>"
                    % (_digest("sha256", f.get("sha256")), _digest("md5", f.get("md5"))))
     out.append("</tbody></table></div>")
     return "".join(out)

@@ -80,6 +80,30 @@ What is not acceptable: passing `--no-verify`, editing the guard's `WORKTREE` co
 the index, or letting the bypass go unmentioned. A guard bypassed silently is a guard that will be
 believed when it is not being run.
 
+## A value that is cut must say it was cut
+
+Four rounds of the report's file table came from the same fault in four different columns: a URL
+clipped mid-host by the horizontal scroller, a hash clipped with no mark, a header clipped to "B..."
+and "D...", and a hash inside a finding card pushing the whole document sideways. Each looked like a
+layout problem and each was a truthfulness problem: a reader cannot tell a clipped value from a
+complete one, and the one they copy is the one that matters.
+
+Two rules, and they cover both directions:
+
+* **Where a value can be cut, the cut must be visible.** `text-overflow:ellipsis` on the column that
+  identifies a row, never a bare clip; the whole value in a `title`; and for anything a reader might
+  copy - a hash, an IP, a path - no cut at all, wrapping instead, because a hash that looks complete
+  and is four characters short is worse than a clipped URL.
+* **Where a value must not be cut, do not give it a rule that can cut it by inheritance.** The hash
+  line was clipped because a rule written for the table's other cells - `overflow:hidden;
+  text-overflow:ellipsis` - applied to every cell in the table. State the exemption in the CSS
+  rather than relying on the value being short enough today.
+
+And the check that finds it is a measurement, not a rule read: render the page, then compare
+`clientWidth` against `scrollWidth` on the cell, and `documentElement.scrollWidth` against
+`innerWidth` on the page, at 1440 and at 390. A CSS rule being present is not a column being
+legible; every one of those four faults was in a page whose stylesheet looked correct.
+
 ## A record cannot name the commit that carries it
 
 `docs/build.json` says which build a reader with one unauthenticated request is looking at, and it
