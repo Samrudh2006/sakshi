@@ -33,6 +33,7 @@ import time
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
+import atomic_io  # noqa: E402  a killed run leaves a prefix of the file if it writes in place
 from sakshi import capture, decode, detect, report          # noqa: E402
 from sakshi.analyzer import Analysis                        # noqa: E402
 from sakshi.ledger import Ledger                            # noqa: E402
@@ -183,11 +184,8 @@ def main(argv=None):
                "python": platform.python_version(),
                "runs": RUNS,
                "captures": [measure(path) for path in paths]}
-    with open(args.out, "w", encoding="utf-8") as handle:
-        json.dump(profile, handle, indent=2)
-        handle.write("\n")
-    with open(args.doc, "w", encoding="utf-8") as handle:
-        handle.write(render(profile))
+    atomic_io.write_json(args.out, profile, indent=2)
+    atomic_io.write_text(args.doc, render(profile))
     for row in profile["captures"]:
         print("%-46s %6d pkts  run %6.1f ms  decode %5.1f  read %5.1f  handle %5.1f  render+write %5.1f"
               % (row["capture"][:46], row["packets"], row["run_ms"], row["decode_ms"], row["read_ms"],
