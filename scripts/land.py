@@ -14,10 +14,12 @@ stamp. scripts/check_live.py is skipped unless --live is passed, because it comp
 deployed page against the checkout and a change has not been deployed yet.
 """
 import argparse
+import atexit
 import glob
 import hashlib
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -54,6 +56,11 @@ EXIT_AGAIN = 75
 EXIT_LOCKED = 76
 EXIT_STALE = 78
 EXIT_NO_AUTH = 77
+EXIT_TEMP = 79
+# A temp root with more than this many entries is not this landing's problem to solve, and the
+# failure it causes does not look like a temp problem: mkdir stops with EMLINK, and every guard
+# that writes a temp file fails with its own message.
+MAX_TEMP_ENTRIES = 400
 PROGRESS = os.path.join(ROOT, ".git", "sakshi-land-progress.json")
 LOCK = os.path.join(ROOT, ".git", "sakshi-land.lock")
 LOCK_STALE_SECONDS = 1800
@@ -252,6 +259,47 @@ def drop_lock():
         os.remove(LOCK)
     except OSError:
         pass
+
+
+def temp_root_entries(root: str) -> list:
+    try:
+        return sorted(os.listdir(root))
+    except OSError:
+        return []
+
+
+def check_temp_root():
+    """Refuse to land when the machine's temp root is already clogged.
+
+    Measured 2027-01-01: 63,820 directories under /tmp, left by gates that called
+    tempfile.mkdtemp() and never removed what they made. The symptom was not a disk-space
+    message. mkdir failed with OSError 31 "Too many links", and it surfaced as six unrelated
+    guards failing - check_guards_fail, check_industrial_corpus, check_input_dependence,
+    check_rendered_sizes, check_self_test, check_test_parity - which reads as six code faults
+    and sends the next person into correct code. This check names the cause instead.
+    """
+    root = tempfile.gettempdir()
+    entries = temp_root_entries(root)
+    if len(entries) <= MAX_TEMP_ENTRIES:
+        return True, ""
+    return False, ("%d entries in %s, where mkdir starts failing with EMLINK and every guard that "
+                   "writes a temp file fails for a reason that is not in the code. Clear it, then "
+                   "land again." % (len(entries), root))
+
+
+def run_scoped_temp():
+    """One temp root for this landing, removed when the process ends.
+
+    tempfile.mkdtemp() has no owner. A gate that makes one and exits leaves it behind, the
+    suite runs hundreds of times per landing, and the machine ends up in the state above. The
+    gates do not change; the root they inherit does. atexit covers every return path in main,
+    and a run killed outright leaves one directory rather than thousands.
+    """
+    path = tempfile.mkdtemp(prefix="sakshi-land-")
+    for key in ("TMPDIR", "TEMP", "TMP"):
+        os.environ[key] = path
+    atexit.register(shutil.rmtree, path, True)
+    return path
 
 
 def gate_files(live, post=False):
@@ -455,6 +503,12 @@ def main():
             print("    git said: %s" % (why.splitlines()[-1] if why else "no output"))
             drop_lock()
             return EXIT_NO_AUTH
+    ok, why = check_temp_root()
+    if not ok:
+        print("REFUSED: " + why)
+        drop_lock()
+        return EXIT_TEMP
+    run_scoped_temp()
     tree = tree_key()
     record = load_progress(tree, args.message)
     if record is None and os.path.exists(PROGRESS):
