@@ -18,5 +18,5 @@
   "ci_profile_note": "--profile ci runs every enumerated guard except the ones named here. Each entry must give a reason and a route, and an entry naming a guard that does not exist fails the profile, because a waiver that outlives its guard is how a gap becomes permanent.",
   "guards_fail_floor": 46,
   "guards_fail_note": "how many guards have a planted-fault case in scripts/check_guards_fail.py; raising it is welcome, lowering it is a red build",
-  "guards_with_cases": 50
+  "guards_with_cases": 51
 }

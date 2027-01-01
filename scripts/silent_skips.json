@@ -91,6 +91,10 @@
     "reason": "no browser and no recorded measurement means the drawings were never measured; the branch refuses rather than reporting a size nobody took",
     "route": "ci"
   },
+  "check_report_layout.py :: skipped :: SKIPPED report layout: no browser here and no recorded measu": {
+    "reason": "no browser here and no committed record: bench/report-layout.json is the browser-free path this guard compares against, so this branch fires only on a tree where the record has been deleted, and it says the file table was not measured rather than reporting a layout nobody looked at",
+    "route": "manual"
+  },
   "check_section_ownership.py :: cannot :: CANNOT CHECK: %s does not exist": {
     "reason": "the ownership claim cannot be checked on a tree without the page or without sections on it, so the branch refuses with 3 rather than passing over an empty page",
     "route": "manual"

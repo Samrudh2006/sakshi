@@ -115,6 +115,18 @@ And the check that finds it is a measurement, not a rule read: render the page, 
 `innerWidth` on the page, at 1440 and at 390. A CSS rule being present is not a column being
 legible; every one of those four faults was in a page whose stylesheet looked correct.
 
+That measurement is now a gate rather than a habit: `scripts/check_report_layout.py` generates a
+report from `tests/fixtures/http-injection.pcap`, renders it at 1440 and at 390 - the narrow width
+through a 390px iframe, because a headless browser will not open that narrow - and requires that no
+cell in the file table is wider than its own box, that the table fits the wrapper holding it, that
+the document does not scroll sideways, and that the digest is the form the width calls for. It
+records one measured run in `bench/report-layout.json` against the hash of the report module, so a
+machine with no browser compares against the record and a changed module invalidates it. Proved by
+planting the faults: the whole digest shown at phone width, and the url column squeezed to 14% with
+`nowrap`, which put three cells past their box. A fifth fault - `nowrap` on the hash line at desktop
+width - is not caught, because a 64-character digest fits the 1140px the table has there; the guard
+claims what it measures, not more.
+
 ## A record cannot name the commit that carries it
 
 `docs/build.json` says which build a reader with one unauthenticated request is looking at, and it

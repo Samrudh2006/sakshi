@@ -278,6 +278,12 @@ CASES = [
                    '          "surfaced_in_parsed_section": false,\n'
                    '          "surfaced_as_flow_endpoint_only": false,\n'
                    '          "where": "not named"')),
+    dict(guard="check_report_layout",
+         why="the report shows the whole 64-character digest at phone width, which is the wrap that "
+             "left four characters alone on a line: the stylesheet still parses, the table still "
+             "fits, and the value a reader copies at 390 is now the one this guard exists to keep "
+             "readable",
+         mutation=("replace", "sakshi/report.py", "  .dg .full{display:none}\n", "")),
     dict(guard="check_sections",
          why="the report figure's phone-width source is moved one pixel off the breakpoint the guard "
              "requires: the picture element still has a media rule and the page still looks right on "

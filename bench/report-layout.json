@@ -1,0 +1,31 @@
+{
+ "head": "e613a24b7ed28f047463ba37b2e2cc75f2599bd9",
+ "measured_at": "2027-01-01T20:22:55Z",
+ "module": "9fea46612fb24d79",
+ "widths": {
+  "1440": {
+   "cells": 39,
+   "clipped": [],
+   "digest": "full",
+   "digest_text": "f3b759ed\u2026ca6a 64 characters, shortened",
+   "inner": 1440,
+   "page_scroll": 1440,
+   "rows": 15,
+   "table_w": 1140,
+   "wrapper_client": 1140,
+   "wrapper_scroll": 1140
+  },
+  "390": {
+   "cells": 39,
+   "clipped": [],
+   "digest": "short",
+   "digest_text": "f3b759ed\u2026ca6a 64 characters, shortened",
+   "inner": 390,
+   "page_scroll": 390,
+   "rows": 15,
+   "table_w": 350,
+   "wrapper_client": 350,
+   "wrapper_scroll": 350
+  }
+ }
+}
