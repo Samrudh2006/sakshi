@@ -226,6 +226,20 @@ class TestFileTableShape(unittest.TestCase):
         self.assertIn(".tw table.files{width:100%;min-width:0;table-layout:fixed}", html)
         self.assertIn("text-overflow:ellipsis", html)
 
+    def test_a_short_digest_says_so_instead_of_looking_complete(self):
+        """A hash that is four characters short is worse than a clipped URL: it gets copied."""
+        html = report.file_table([{"kind": "Mach-O 64-bit", "size": 10, "direction": "download",
+                                   "sha256": "a" * 60, "md5": "b" * 32, "url": "h/p",
+                                   "url_source": "inferred"}])
+        self.assertIn("60 of 64 characters, not a complete digest", html)
+        self.assertIn("md5 bbbbbbbb", html)
+
+    def test_a_whole_digest_carries_no_warning(self):
+        html = report.file_table([{"kind": "Mach-O 64-bit", "size": 10, "direction": "download",
+                                   "sha256": "a" * 64, "md5": "b" * 32, "url": "h/p",
+                                   "url_source": "inferred"}])
+        self.assertNotIn("not a complete digest", html)
+
     def test_a_plain_table_has_no_wrapping_cells(self):
         html = report._table(["a", "b"], [["1", "2"]])
         self.assertNotIn("mono wrap", html)

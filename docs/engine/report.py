@@ -45,7 +45,11 @@ table{width:100%;border-collapse:collapse;font-size:13px}
 .tw table.files th.d,.tw table.files td.d{width:12%}
 .tw table.files th.u,.tw table.files td.u{width:53%}
 .tw table.files tr.f td{border-bottom:0;padding-bottom:2px}
-.tw table.files tr.h td{border-bottom:1px solid var(--line);padding-top:0;color:var(--dim);font-size:11px}
+/* The hash line never clips and never ellipsises: a hash that looks complete and is four
+   characters short is worse than a clipped URL, because someone copies it and gets a wrong value.
+   It wraps instead, at any width, so the whole value is always on screen. */
+.tw table.files tr.h td{border-bottom:1px solid var(--line);padding-top:0;color:var(--dim);
+  font-size:11px;white-space:normal;overflow-wrap:anywhere;text-overflow:clip;overflow:visible}
 th,td{text-align:left;padding:7px 9px;border-bottom:1px solid var(--line);vertical-align:top}
 th{color:var(--dim);font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.06em}
 tr:hover td{background:var(--panel2)}
@@ -113,6 +117,21 @@ def _table(columns, rows, limit=200, redact=False):
 UNIDENTIFIED_LABEL = "unidentified bytes"
 
 
+def _digest(name, value):
+    """A digest rendered with its own length, so a short one cannot pass for a whole one.
+
+    A sha256 is 64 hex characters and an md5 is 32. If a record ever carries fewer, printing them
+    quietly would produce a value that looks complete and is wrong when copied, which is worse than
+    a visible error, so the length is stated instead.
+    """
+    text = value or ""
+    want = {"sha256": 64, "md5": 32}.get(name, 0)
+    if len(text) == want and all(c in "0123456789abcdef" for c in text):
+        return "%s %s" % (name, _e(text))
+    return "%s <span class='why'>%d of %d characters, not a complete digest</span> %s" % (
+        name, len(text), want, _e(text))
+
+
 def file_table(files):
     """One row per file, in two lines: what a reader scans on top, the hashes underneath.
 
@@ -132,8 +151,8 @@ def file_table(files):
                    "<td class='d mono'>%s</td><td class='u mono' title='%s'>%s%s</td></tr>"
                    % (_e(f.get("kind") or UNIDENTIFIED_LABEL), f["size"], _e(f["direction"]),
                       _e(mark + url), _e(mark), _e(url)))
-        out.append("<tr class='h'><td colspan='4' class='mono'>sha256 %s &nbsp; md5 %s</td></tr>"
-                   % (_e(f["sha256"]), _e(f["md5"])))
+        out.append("<tr class='h'><td colspan='4' class='mono'>%s &nbsp; %s</td></tr>"
+                   % (_digest("sha256", f.get("sha256")), _digest("md5", f.get("md5"))))
     out.append("</tbody></table></div>")
     return "".join(out)
 
