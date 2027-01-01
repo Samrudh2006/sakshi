@@ -7,6 +7,28 @@
 <meta name="description" content="Drop a pcap in, get one ranked page of findings, and an exact account of every byte the tool could not read. Every finding cites the packets it came from.">
 <meta name="theme-color" content="#f7f4ec" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#14130e" media="(prefers-color-scheme: dark)">
+
+<script>
+/* The build record this site serves: which commit, when it was written, how many files it hashes.
+   Rendered from docs/build.json at load so the line cannot drift from the file it describes, and
+   every field is checked before it is printed - a stamp that renders "undefined" is worse than no
+   stamp, because it looks like a stamp. */
+(function () {
+  var line = document.getElementById("build-line");
+  if (!line || !window.fetch) { return; }
+  fetch("build.json", { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (b) {
+    var files = b && b.files && typeof b.files === "object" ? Object.keys(b.files).length : 0;
+    if (!b || typeof b.short !== "string" || typeof b.generated !== "string" || !files) {
+      line.textContent = "build record present but incomplete: see build.json";
+      return;
+    }
+    line.innerHTML = "build <span class=\"mono\">" + b.short + "</span> generated " + b.generated +
+      ", " + files + " files hashed";
+  }).catch(function () {
+    line.textContent = "build record not reachable from this page";
+  });
+})();
+</script>
 <script>try{if(localStorage.getItem("theme")==="dark")document.documentElement.setAttribute("data-theme","dark");}catch(e){}</script>
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="stylesheet" href="fonts/fonts.css">
@@ -956,7 +978,8 @@ nav .src{position:static;top:auto;right:auto;width:auto;border-top:0;margin:0;
   <p>sakshi 0.1.0 &middot; MIT &middot; Python 3.8+ &middot; standard library only</p>
   <p><a href="https://github.com/Samrudh2006/sakshi">github.com/Samrudh2006/sakshi</a> &middot; corpus credit: malware-traffic-analysis.net and Netresec</p>
   <p><a href="privacy.html">Privacy</a> &middot; <a href="terms.html">Terms</a> &middot; <a href="sitemap.xml">Sitemap</a></p>
-  <p class="build"><!--build:start-->page build <a href="https://github.com/Samrudh2006/sakshi/commit/e7ad461a86bfd36681b0ba7d1297310bef4a5bec">main@e7ad461</a> &middot; content <span class="mono">1e525d634651</span><!--build:end--></p>
+  <p class="build"><!--build:start-->page build <a href="https://github.com/Samrudh2006/sakshi/commit/c5b748aff5f362c4a70fa17298544b929be4c8d4">main@c5b748a</a> &middot; content <span class="mono">0f81ac83267e</span><!--build:end--></p>
+  <!--buildrecord:start--><p class="build-record" id="build-line" aria-live="polite">build record loading</p><!--buildrecord:end-->
 </div></footer>
 <script>
 (function(){

@@ -150,6 +150,11 @@ jobs:
         # rather than for the thing it checks.
         run: |
           python -m pip install pytest scapy
+      - name: the page renders the build record it serves
+        # check_build_json proves the record matches the files; this proves the page renders it. A
+        # writer and a reader disagreeing about a field name passes every hash check and shows a
+        # reader "build undefined generated undefined".
+        run: node tools/build_reader_check.js
       - name: the suite must leave the tree it runs in byte-identical
         # A test that rewrites a tracked file and restores it in text mode leaves a CRLF checkout on
         # Windows and nothing on Linux. Measured in another repository: the suite finished and the

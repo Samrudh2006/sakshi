@@ -1,4 +1,8 @@
 {
+  "check_build_json.py :: cannot :: CANNOT CHECK: scripts/build_build_json.py is missing, so the": {
+    "reason": "the generator is missing, so the build record was not compared with the site; the branch refuses rather than reporting a record it never read",
+    "route": "scripts/build_build_json.py"
+  },
   "check_build_stamp.py :: cannot :: CANNOT CHECK: this clone is shallow and does not contain the": {
     "reason": "a shallow clone does not contain the stamped commit, so the stamp cannot be checked here; the branch says so and names the fix rather than calling the page wrong",
     "route": "manual"

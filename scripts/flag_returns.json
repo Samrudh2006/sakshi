@@ -11,6 +11,10 @@
     "reason": "a query mode: verifies the committed sample and returns; without it the script writes the sample instead, so the two are alternatives by design",
     "skips": []
   },
+  "scripts/build_build_json.py :: --check": {
+    "reason": "a query mode: verifies the record against the disk and returns; without it the generator writes the record instead, so the two are alternatives by design",
+    "skips": []
+  },
   "scripts/check_all.py :: --list": {
     "reason": "prints the gate list and returns without running a gate, which is the only thing --list asks for",
     "skips": []
