@@ -9,6 +9,10 @@
     "bench/check_results.py": {
       "reason": "needs a freshly measured results file (--fresh) that only exists after the corpus is fetched from its publishers; the build has no captures to measure",
       "route": "nightly corpus regression (.github/workflows/nightly.yml fetches the captures, re-measures and runs this guard with --fresh)"
+    },
+    "scripts/check_live.py": {
+      "reason": "it compares the page GitHub Pages is serving with this checkout, and on a push the deploy has not happened yet, so it returns 3 (cannot decide) - inside the guards job a 3 is the job's exit code, so a correct commit went red whenever the deploy was slower than the build",
+      "route": "push and nightly: .github/workflows/live.yml runs it on every push to main, waiting up to ten minutes for the deploy to pick the commit up (a 3 is retried, a 1 fails at once), and on a schedule as a backstop"
     }
   },
   "ci_profile_note": "--profile ci runs every enumerated guard except the ones named here. Each entry must give a reason and a route, and an entry naming a guard that does not exist fails the profile, because a waiver that outlives its guard is how a gap becomes permanent.",

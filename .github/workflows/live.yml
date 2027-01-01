@@ -1,0 +1,55 @@
+name: live
+
+# The one guard a push cannot run at the moment it runs: scripts/check_live.py compares the page
+# GitHub Pages is serving with the copy in this checkout, and a push starts before the deploy
+# exists. It returns 3 for that and only for that.
+#
+# It used to run inside the guards job, where a 3 is the whole job's exit code - so a correct
+# commit went red whenever the deploy was slower than the build, which is what happened on
+# 2027-01-01: 1ce8fa5's guards job exited 3 with "undecided scripts/check_live.py" and the next
+# commit, two minutes later, was green on the same tree. A red that means "not yet" is worse than
+# no check, because it teaches the lane to re-run rather than read.
+#
+# So it runs here, on the push, and waits for the deploy instead of racing it: a 3 is retried for
+# ten minutes, a 1 is a verdict and fails at once. The nightly schedule stays as a backstop for a
+# deploy nobody pushed.
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "17 2 * * *"
+  workflow_dispatch:
+
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # The guard judges ancestry: is the commit the served page names behind this one? A
+          # shallow clone cannot answer that.
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: the served page is this checkout's page
+        run: |
+          # `python3 ... || rc=$?` and not `python3 ...; rc=$?`: this shell runs with -e, so a bare
+          # failing command ends the step before its status can be read.
+          for attempt in $(seq 1 20); do
+            rc=0
+            python3 scripts/check_live.py || rc=$?
+            if [ "$rc" -eq 0 ]; then
+              echo "verified on attempt $attempt of 20"
+              exit 0
+            fi
+            if [ "$rc" -ne 3 ]; then
+              echo "wrong, not undecided; failing at once rather than retrying"
+              exit "$rc"
+            fi
+            echo "attempt $attempt of 20: the deploy has not picked this commit up yet; it gets ten minutes"
+            sleep 30
+          done
+          echo "the deploy never picked this commit up; that is a red, not a pass"
+          exit 1
