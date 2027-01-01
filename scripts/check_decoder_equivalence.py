@@ -26,6 +26,9 @@ import os
 import re
 import sys
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import atomic_io  # noqa: E402  a killed run leaves a prefix of the baseline if it writes in place
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
@@ -82,9 +85,7 @@ def main(argv=None):
     args = parser.parse_args(argv)
     current = {name: fingerprint(name) for name in CAPTURES}
     if args.write:
-        with open(BASELINE, "w", encoding="utf-8") as handle:
-            json.dump(current, handle, indent=2, sort_keys=True)
-            handle.write("\n")
+        atomic_io.write_json(BASELINE, current, indent=2, sort_keys=True)
         print("decoder baseline written for %d captures" % len(current))
         return 0
     if not os.path.exists(BASELINE):
