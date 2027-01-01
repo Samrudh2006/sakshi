@@ -24,7 +24,31 @@
       "0b74a3ed920cd83d704a9c08a9922716f47cac78b9c6d76333be848f11363385",
       "4fdf90a8fad9791d3ed886f20ebe7cbe1d00da0ebcb9d3127b26becdc743a43a",
       "6deb27e9e1c482c64792b61188f61c2f8043204bb514ba98e3b2942471b9699d",
-      "caf0347ed56e731d8afcd52e9896d750d4bb88c2b0322880ad40dfb937730059",
+      "caf0347ed56e731d8afcd52e9896d750d4bb88c2b0322880ad40dfb937730059"
+    ],
+    "files": [
+      {
+        "sha256": "4fdf90a8fad9791d3ed886f20ebe7cbe1d00da0ebcb9d3127b26becdc743a43a",
+        "section": "DOWNLOADED FILE",
+        "name": "SETUP_FILE_(PASS_KEY=2113).zip"
+      },
+      {
+        "sha256": "0b74a3ed920cd83d704a9c08a9922716f47cac78b9c6d76333be848f11363385",
+        "section": "NESTED ZIP ARCHIVE",
+        "name": "\ud835\udfce\ud835\udc0f\ud835\udc04\ud835\udc0d_\ud835\udc12\ud835\udc04\ud835\udc13\ud835\udc14\ud835\udc0f.zip"
+      },
+      {
+        "sha256": "caf0347ed56e731d8afcd52e9896d750d4bb88c2b0322880ad40dfb937730059",
+        "section": "NEXT NESTED ZIP ARCHIVE",
+        "name": "SETUP.zip"
+      },
+      {
+        "sha256": "6deb27e9e1c482c64792b61188f61c2f8043204bb514ba98e3b2942471b9699d",
+        "section": "EXTRACTED MALWARE",
+        "name": "setup.exe"
+      }
+    ],
+    "unlabelled": [
       "e97c56dfe11e7c7c3e324de55e1c2c1e010cf662910d5826d79045bbbd05c8ac"
     ]
   },
@@ -63,7 +87,9 @@
       "we.datanode.in.net"
     ],
     "ips": [],
-    "sha256": []
+    "sha256": [],
+    "files": [],
+    "unlabelled": []
   },
   "2026-11-16-Unidentified-ClickFix-notes": {
     "urls": [
@@ -92,7 +118,9 @@
       "93.152.209.36",
       "94.26.0.162"
     ],
-    "sha256": []
+    "sha256": [],
+    "files": [],
+    "unlabelled": []
   },
   "2026-12-01-notes-from-DowntheDRAIN-infostealer-from-Macfinger-ClickFix-campaign": {
     "urls": [
@@ -107,7 +135,9 @@
     "ips": [
       "2.56.127.220"
     ],
-    "sha256": [
+    "sha256": [],
+    "files": [],
+    "unlabelled": [
       "1e6bea63b3ed0f122ae231ef5b1acf1002321d06dad30cd13eb59062b64595a0",
       "2a8a5d1db1f9bdadd78058cd5fe586481beac250661e40cdcb06276c47c92c20"
     ]
@@ -140,13 +170,59 @@
     ],
     "sha256": [
       "27fcf6a7d45a6ccb40ad30fb6b90cce3e68d8a204929b0c23ced42b0bff87ce7",
-      "2a8a5d1db1f9bdadd78058cd5fe586481beac250661e40cdcb06276c47c92c20",
       "5be9980c1aa1856b038f28530fb29263de45f38526139504dca9a48ee5d27da2",
-      "97297c7373c300dded4ea0a5e3fa0b1432d236f70be5cfb77def3b3d499a205d",
       "9e67026e84ad210d6a5e4d759c02aa99cb9b0dd891fd83103146e42f7dc8b242",
       "acf5781b5223ee3ffafcdf52a90e98dca07ed67b408a4e27e3cf71c2f7bc574c",
       "b1b6274ec7e6d31ac263a5a00742d879c2376654e2bd67024faf406382fceae2",
       "f2bd7ec9ba13e1ce0ccb4249b8472518423207a4d0f5a09d83713ef04bd6d2a4"
+    ],
+    "files": [
+      {
+        "sha256": "b1b6274ec7e6d31ac263a5a00742d879c2376654e2bd67024faf406382fceae2",
+        "section": "FILE INFORMATION",
+        "size": "4,697 bytes",
+        "type": "Bourne-Again shell script text executable, ASCII text, with very long lines",
+        "location": "http://2.56.127.220/7b5b0547a6391d"
+      },
+      {
+        "sha256": "27fcf6a7d45a6ccb40ad30fb6b90cce3e68d8a204929b0c23ced42b0bff87ce7",
+        "section": "FILE INFORMATION",
+        "size": "35,236,672 bytes",
+        "type": "Mach-O 64-bit executable arm64",
+        "location": "http://2.56.127.220/4de0614531e839"
+      },
+      {
+        "sha256": "9e67026e84ad210d6a5e4d759c02aa99cb9b0dd891fd83103146e42f7dc8b242",
+        "section": "FILE INFORMATION",
+        "size": "36,108,320 bytes",
+        "type": "Mach-O 64-bit executable x86_64",
+        "location": "http://2.56.127.220/0537276d382"
+      },
+      {
+        "sha256": "5be9980c1aa1856b038f28530fb29263de45f38526139504dca9a48ee5d27da2",
+        "section": "FILE INFORMATION",
+        "size": "35,049,904 bytes",
+        "type": "Mach-O 64-bit executable arm64",
+        "location": "/Users/[username]/Library/Caches/com.apple.frameworks/com.apple.syslogd"
+      },
+      {
+        "sha256": "acf5781b5223ee3ffafcdf52a90e98dca07ed67b408a4e27e3cf71c2f7bc574c",
+        "section": "FILE INFORMATION",
+        "size": "35,049,952 bytes",
+        "type": "Mach-O 64-bit executable arm64",
+        "location": "/Users/[username]/Library/Caches/com.apple.softwareupdate/SoftwareUpdate"
+      },
+      {
+        "sha256": "f2bd7ec9ba13e1ce0ccb4249b8472518423207a4d0f5a09d83713ef04bd6d2a4",
+        "section": "FILE INFORMATION",
+        "size": "35,049,952 bytes",
+        "type": "Mach-O 64-bit executable arm64",
+        "location": "/Users/[username]/Library/Caches/com.apple.softwareupdate/suagent"
+      }
+    ],
+    "unlabelled": [
+      "2a8a5d1db1f9bdadd78058cd5fe586481beac250661e40cdcb06276c47c92c20",
+      "97297c7373c300dded4ea0a5e3fa0b1432d236f70be5cfb77def3b3d499a205d"
     ]
   }
 }

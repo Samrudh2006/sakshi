@@ -54,6 +54,57 @@ def _valid_domain(name):
     return True
 
 
+# A published file hash is a hash the notes label as one. Any other 64-hex run is
+# something else that happens to be 64 hex characters long - a visitor id, a campaign
+# identifier inside a command line, a URL query parameter - and counting one as a
+# published hash invents a file the exercise never published.
+LABEL_RE = re.compile(r"sha-?256\s*hash\s*:\s*([a-f0-9]{64})", re.I)
+SECTION_RE = re.compile(r"^([A-Z][A-Z0-9 ,\-()/]*):\s*$")
+FIELD_RE = re.compile(r"^-\s*([A-Za-z ]+?)\s*:\s*(.+?)\s*$")
+
+
+def labelled_files(text):
+    """The files the notes state, each with the fields the notes give beside it.
+
+    A record is only made where the text labels a hash as a SHA-256 hash. The
+    section heading above it ("DOWNLOADED FILE:", "EXTRACTED MALWARE:") and the
+    fields below it ("File name:", "File size:", "File type:", "File location:")
+    are kept with it, so a hash can be asked about on its own terms instead of
+    being one string in a sorted list.
+    """
+    records, seen, section, current = [], set(), None, None
+    for raw in text.splitlines():
+        line = raw.strip()
+        if not line:
+            current = None
+            continue
+        match = LABEL_RE.search(line)
+        if match:
+            digest = match.group(1).lower()
+            if digest not in seen:
+                seen.add(digest)
+                current = {"sha256": digest, "section": section}
+                records.append(current)
+            continue
+        heading = SECTION_RE.match(line)
+        if heading:
+            section = heading.group(1).strip()
+            current = None
+            continue
+        field = FIELD_RE.match(line)
+        if field and current is not None:
+            key, value = field.group(1).strip().lower(), field.group(2).strip()
+            if key in ("file name", "name"):
+                current["name"] = value
+            elif key == "file size":
+                current["size"] = value
+            elif key == "file type":
+                current["type"] = value
+            elif key == "file location":
+                current["location"] = value
+    return records
+
+
 def extract(text):
     urls = {u.rstrip(".,;") for u in URL_RE.findall(text)}
     domains = set()
@@ -74,8 +125,11 @@ def extract(text):
             trimmed.add(d)
     domains = trimmed
     urls = {u for u in urls if not any(x in u.lower() for x in EXCLUDE)}
-    return {"urls": sorted(urls), "domains": sorted(domains),
-            "ips": sorted(ips), "sha256": sorted(hashes)}
+    records = labelled_files(text)
+    labelled = {r["sha256"] for r in records}
+    return {"urls": sorted(urls), "domains": sorted(domains), "ips": sorted(ips),
+            "sha256": sorted(labelled), "files": records,
+            "unlabelled": sorted(hashes - labelled)}
 
 
 def main(paths):
@@ -85,9 +139,10 @@ def main(paths):
             text = fh.read()
         name = os.path.basename(path).replace(".txt", "")
         out[name] = extract(text)
-        print("%-70s %d urls %d domains %d ips %d hashes"
+        print("%-70s %d urls %d domains %d ips %d labelled hashes %d unlabelled"
               % (name, len(out[name]["urls"]), len(out[name]["domains"]),
-                 len(out[name]["ips"]), len(out[name]["sha256"])))
+                 len(out[name]["ips"]), len(out[name]["sha256"]),
+                 len(out[name]["unlabelled"])))
     dest = os.path.join(os.path.dirname(__file__), "ground-truth", "mta-2026.json")
     # atomic-exempt: writes a fixture by hand; not run by the gate
     with open(dest, "w", encoding="utf-8") as fh:

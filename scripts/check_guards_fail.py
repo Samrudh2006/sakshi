@@ -177,6 +177,12 @@ CASES = [
              "real capture, and the number is no longer the measurement",
          mutation=("replace", "docs/index.html", '<td class="num">10,172</td>',
                    '<td class="num">10,173</td>')),
+    dict(guard="check_ground_truth_labels",
+         why="the refused list is renamed in the ground-truth file, which is how a hash that was "
+             "never labelled in the notes gets counted as published again: the JSON still parses, "
+             "every number still adds up, and the denominator quietly contains a visitor id",
+         mutation=("replace", "bench/ground-truth/mta-2026.json",
+                   '"unlabelled": [', '"refused_hashes": [')),
     dict(guard="check_sections",
          why="the report figure's phone-width source is moved one pixel off the breakpoint the guard "
              "requires: the picture element still has a media rule and the page still looks right on "
