@@ -188,6 +188,26 @@ def malformed_claim_compared(repo: str) -> set:
     return {str(len(module.CASES))}
 
 
+def file_numbers(repo: str, *rels: str) -> set:
+    """Every number a guard compares against, read from the files that guard reads.
+
+    A case plants a neighbour of a recorded figure, and a neighbour is only a safe fault while it is
+    not itself a figure. Once a re-measure moves a count onto 10,173, the case that plants 10,173
+    stops breaking anything and keeps passing - the same shape as the speed case that went green
+    behind a comment. This is the resolver for that: the numbers the guard will accept.
+    """
+    found = set()
+    for rel in rels:
+        try:
+            with open(os.path.join(repo, rel), encoding="utf-8") as handle:
+                text = handle.read()
+        except OSError:
+            continue
+        found |= {re.sub(r"(?<=\d),(?=\d{3}(?!\d))", "", value)
+                  for value in re.findall(r"\d[\d,]*(?:\.\d+)?", text)}
+    return found
+
+
 def figures_json_numbers(repo: str) -> set:
     """Every number results/figures.json states, which is what check_svg_claims compares an SVG to."""
     with open(os.path.join(repo, "results", "figures.json"), encoding="utf-8") as handle:
@@ -224,13 +244,15 @@ CASES = [
              "drift this guard exists for, because the table still looks right, the row still names a "
              "real capture, and the number is no longer the measurement",
          mutation=("replace", "docs/index.html", '<td class="num">10,172</td>',
-                   '<td class="num">10,173</td>')),
+                   '<td class="num">10,173</td>'),
+         absent=lambda repo: file_numbers(repo, "bench/results.json", "bench/captures.json")),
     dict(guard="check_compare_table_rendered",
          why="a packets count in the comparison table is typed one digit off: the row still names a "
              "real capture and the table still looks right, and the page is no longer what the "
              "measurement files produce",
          mutation=("replace", "docs/index.html", '<td class="num">10,172</td>',
-                   '<td class="num">10,173</td>')),
+                   '<td class="num">10,173</td>'),
+         absent=lambda repo: file_numbers(repo, "bench/results.json", "bench/captures.json")),
     dict(guard="check_decoder_equivalence",
          why="a fast path in the packet handler drops UDP: the tool still runs, still prints a "
              "report, and the analysis it produced is a different one - which is the regression the "
@@ -320,6 +342,7 @@ CASES = [
                    "        bucket[cls] = bucket.get(cls, 0) + n",
                    "        bucket[cls] = bucket.get(cls, 0) + n + 1")),
     dict(guard="check_console_figures",
+         absent=lambda repo: file_numbers(repo, "bench/coverage-id1-cn_packet-injection.pcap.txt"),
          why="the console block on the page prints 156 packets where the recorded run printed 155 - "
              "the figure a reader is most likely to quote, and the one the hand-picked token list in "
              "check_page never covered",
