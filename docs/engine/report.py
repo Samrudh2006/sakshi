@@ -501,10 +501,18 @@ def render_html(analysis, findings, redact=False):
         # is a list nobody reads, and the count is the finding. So the summary above accounts for
         # every file, and the table shows the largest ones with the remainder stated as a number.
         shown = sorted(analysis.files, key=lambda f: f["size"], reverse=True)[:40]
-        out.append(_table(["type", "bytes", "sha256", "md5", "direction", "url"],
+        inferred = sum(1 for f in shown if f.get("url_source") == "inferred")
+        out.append(_table(["type", "bytes", "sha256", "md5", "direction",
+                           "url (declared, ~ from the request)"],
                           [[f.get("kind") or UNIDENTIFIED_LABEL, f["size"], f["sha256"], f["md5"],
-                            f["direction"], (f.get("url") or "")[:120]] for f in shown],
+                            f["direction"],
+                            ("~ " if f.get("url_source") == "inferred" else "")
+                            + (f.get("url") or "")[:120]] for f in shown],
                           limit=len(shown), wrap=(5,)))
+        if inferred:
+            out.append("<p class='why'>%d of the %d rows above carry ~ : the response named no URL "
+                       "of its own, so the value is the host and path the client asked for. The two "
+                       "are not mixed without the mark.</p>" % (inferred, len(shown)))
         if len(analysis.files) > len(shown):
             rest = analysis.files
             rest = [f for f in rest if f not in shown]

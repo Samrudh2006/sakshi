@@ -302,12 +302,16 @@ class Analysis(object):
                             "src": key[0][0][0], "dst": key[0][1][0],
                             "method": tx["method"],
                             "url": (headers.get("host") or "") + tx["target"][:200],
+                            "url_source": "request",
                             "direction": "upload", "packets": client.packet_indices[:3],
                         })
+            # A response often carries no URL of its own: the client's request is what names the
+            # file. Pair the two positionally on the same connection so a carved download can say
+            # what was asked for, and keep which of the two the value came from.
+            requests = [t for t in (req["transactions"] if req else []) if t["kind"] == "request"]
             if resp:
-                for tx in resp["transactions"]:
-                    if tx["kind"] != "response":
-                        continue
+                responses = [t for t in resp["transactions"] if t["kind"] == "response"]
+                for position, tx in enumerate(responses):
                     headers = tx["headers"]
                     body = tx["body"]
                     if not body or len(body) < 64:
@@ -318,12 +322,21 @@ class Analysis(object):
                     # Content-Length, went unreported. The magic only names the kind.
                     kind = proto.identify(body) or UNIDENTIFIED
                     h = proto.hashes(body)
+                    declared = headers.get("content-location") or headers.get("x-url")
+                    asked_for = None
+                    if position < len(requests):
+                        asked = requests[position]["headers"].get("host") or ""
+                        if asked.strip():
+                            asked_for = asked.strip() + requests[position]["target"][:200]
                     self.files.append({
                         "sha256": h["sha256"], "md5": h["md5"], "size": len(body),
                         "kind": kind, "ts": server.first_ts,
                         "src": key[0][1][0], "dst": key[0][0][0],
                         "status": tx.get("status"), "content_type": headers.get("content-type"),
-                        "url": headers.get("content-location") or headers.get("x-url"),
+                        "url": declared or asked_for,
+                        # "declared" is the response's own URL; "inferred" is the host and path
+                        # the client asked for, which is not the same claim and is marked as such.
+                        "url_source": "declared" if declared else ("inferred" if asked_for else None),
                         "direction": "download", "packets": server.packet_indices[:3],
                     })
         elif app == "dns-tcp":

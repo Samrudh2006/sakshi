@@ -171,6 +171,37 @@ class TestReport(unittest.TestCase):
         self.assertTrue(payload["coverage"]["reconciled"])
 
 
+class TestFileUrl(unittest.TestCase):
+    """A carved download says what was asked for, and says whether the response named it.
+
+    On 2026-12-10 the largest row - a 35 MB Mach-O - had an empty URL column, because the download
+    record only carried content-location or x-url and that server sent neither. 68 of that capture's
+    175 files were in that state. The host and path the client asked for are known from the request,
+    so they are used, and marked, because an inferred URL is not the same claim as a declared one.
+    """
+
+    def test_a_response_without_a_url_takes_the_requests_and_says_so(self):
+        a = Analysis(os.path.join(FIXTURES, "http-injection.pcap")).run()
+        downloads = [f for f in a.files if f.get("direction") != "upload"]
+        self.assertTrue(downloads)
+        for f in downloads:
+            self.assertEqual(f.get("url_source"), "inferred", f)
+            self.assertTrue(f.get("url"), "a download with no URL at all is the defect this fixed")
+
+    def test_the_report_marks_an_inferred_url_and_counts_it(self):
+        a = Analysis(os.path.join(FIXTURES, "http-injection.pcap")).run()
+        html = report.render_html(a, detect.build_findings(a))
+        self.assertIn("url (declared, ~ from the request)", html)
+        self.assertIn("carry ~ : the response named no URL", html)
+        self.assertIn("~ ", html)
+
+    def test_an_upload_url_is_the_requests_own_and_is_not_marked(self):
+        a = Analysis(os.path.join(FIXTURES, "http-injection.pcap")).run()
+        uploads = [f for f in a.files if f.get("direction") == "upload"]
+        for f in uploads:
+            self.assertEqual(f.get("url_source"), "request", f)
+
+
 class TestWideColumns(unittest.TestCase):
     """A column that identifies a row must not be clipped by the scroller.
 
