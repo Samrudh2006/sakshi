@@ -16,6 +16,9 @@ import os
 import re
 import sys
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import page_text  # noqa: E402
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SURFACES = {
     "docs/index.html": ("--paper", "--ink", "--accent"),
@@ -102,10 +105,10 @@ def main() -> int:
                 problems.append("the %s colour differs between surfaces: %s"
                                 % (what, "; ".join("%s in %s" % (colour, ", ".join(where))
                                                    for colour, where in seen.items())))
-    console = open(os.path.join(ROOT, "docs", "console.html"), encoding="utf-8").read()
+    console = page_text.read(os.path.join(ROOT, "docs", "console.html"))
     if 'localStorage.getItem("theme")' not in console:
         problems.append("docs/console.html no longer reads the theme the landing page stores")
-    page = open(os.path.join(ROOT, "docs", "index.html"), encoding="utf-8").read()
+    page = page_text.read(os.path.join(ROOT, "docs", "index.html"))
     if re.search(r'<html[^>]*data-theme="dark"', page):
         problems.append("docs/index.html ships with the dark theme on: the light palette is "
                         "the default")

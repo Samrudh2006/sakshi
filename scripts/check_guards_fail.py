@@ -158,6 +158,15 @@ def readme_row_compared(repo: str) -> set:
 
 
 CASES = [
+    dict(guard="check_console_samples",
+         why="the console's engine path is moved into an HTML comment: the string is still in the file, "
+             "so the guard reports that the analyser comes from ./engine/ while the page loads nothing",
+         mutation=("replace", "docs/console.html", "./engine/", "<!-- ./engine/ -->")),
+    dict(guard="check_palette",
+         why="the console's theme read is moved into an HTML comment: the string is still in the file "
+             "and the console no longer follows the landing page's stored theme",
+         mutation=("replace", "docs/console.html", 'localStorage.getItem("theme")',
+                   '<!-- localStorage.getItem("theme") -->')),
     dict(guard="check_speed_claims",
          why="the page's speed claim is moved into an HTML comment: the token is still in the file, so "
              "a substring check passes while the page states no speed",

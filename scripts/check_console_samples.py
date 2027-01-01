@@ -14,7 +14,11 @@ import base64
 import hashlib
 import pathlib
 import re
+import os
 import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import page_text  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 CONSOLE = ROOT / "docs" / "console.html"
@@ -22,7 +26,7 @@ FIXTURES = ROOT / "tests" / "fixtures"
 
 
 def main():
-    page = CONSOLE.read_text(encoding="utf-8")
+    page = page_text.read(str(CONSOLE))
     block = re.search(r"var SAMPLES = \{(.*?)\n", page, re.S)
     if not block:
         print("FAIL docs/console.html has no SAMPLES block")
