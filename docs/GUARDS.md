@@ -116,16 +116,27 @@ And the check that finds it is a measurement, not a rule read: render the page, 
 legible; every one of those four faults was in a page whose stylesheet looked correct.
 
 That measurement is now a gate rather than a habit: `scripts/check_report_layout.py` generates a
-report from `tests/fixtures/http-injection.pcap`, renders it at 1440 and at 390 - the narrow width
+report from `tests/fixtures/smb2-session.pcap` - the fixture with the most findings and the most
+evidence rows among those that also carry carved files, 4 findings and 818 cells, because a
+comfortable fixture proves the comfortable case - renders it at 1440 and at 390 - the narrow width
 through a 390px iframe, because a headless browser will not open that narrow - and requires that no
 cell in the file table is wider than its own box, that the table fits the wrapper holding it, that
 the document does not scroll sideways, and that the digest is the form the width calls for. It
 records one measured run in `bench/report-layout.json` against the hash of the report module, so a
-machine with no browser compares against the record and a changed module invalidates it. Proved by
-planting the faults: the whole digest shown at phone width, and the url column squeezed to 14% with
-`nowrap`, which put three cells past their box. A fifth fault - `nowrap` on the hash line at desktop
-width - is not caught, because a 64-character digest fits the 1140px the table has there; the guard
-claims what it measures, not more.
+machine with no browser compares against the record and a changed module invalidates it. The guard covers the findings block as well as the file table: every card, every table under it, and
+every cell in the report, with the rule that an evidence table must fit its wrapper above the phone
+breakpoint where the page has room, and may scroll inside it below, which is the documented phone
+design. That second rule is not decoration: measured on the 2026-12-10 report at 1440, finding F01's
+evidence table was 1242px inside a 1103px box, so its status column sat behind a scroll no desktop
+reader expects - the widest real capture, 6 findings and 175 carved files, now fits at 1440 and keeps
+its documented scroll at 390.
+
+Proved by planting the faults: the whole digest shown at phone width, the url column squeezed to 14%
+with `nowrap` (three cells past their box), the desktop evidence-table rule removed (one table
+scrolling where there is room), and evidence cells told not to wrap under fixed layout (8 of 257
+cells past their box and 3 tables scrolling). One fault is not caught and the guard does not claim
+it: `nowrap` on the file table's hash line at desktop width, where a 64-character digest fits the
+1140px the table has.
 
 ## A record cannot name the commit that carries it
 

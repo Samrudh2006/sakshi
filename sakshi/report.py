@@ -34,6 +34,16 @@ h2 .count{color:var(--dim);font-weight:400;font-size:13px}
 table{width:100%;border-collapse:collapse;font-size:13px}
 .tw table{width:max-content;min-width:100%}
 .tw th,.tw td{white-space:nowrap}
+/* An evidence table scrolls inside its own box on a phone, which is the design: seven columns of
+   sentences cannot fit 350px and the document must never scroll sideways. On a desktop there is
+   room, and the same table scrolled anyway - measured on the 2026-12-10 report at 1440, finding
+   F01's evidence table was 1242px inside a 1103px box, so the status column sat behind a scroll
+   that a reader with a 1440 window has no reason to expect. Above the phone breakpoint the table
+   now fits its box and the cells wrap; below it, it scrolls as before. */
+@media (min-width:701px){
+  .tw table:not(.files){width:100%;table-layout:fixed}
+  .tw table:not(.files) th,.tw table:not(.files) td{white-space:normal;overflow-wrap:anywhere}
+}
 /* The file table is the one table that must fit a laptop without a horizontal scroller: nine
    columns could not, so the two hashes moved to a second line and the four scannable columns share
    the first. Fixed layout plus an ellipsis is what makes the url clip honestly instead of

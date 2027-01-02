@@ -44,7 +44,10 @@ sys.path.insert(0, str(ROOT))
 from sakshi import detect, report  # noqa: E402
 from sakshi.analyzer import Analysis  # noqa: E402
 
-CAPTURE = ROOT / "tests" / "fixtures" / "http-injection.pcap"
+# The fixture with the most findings and the most evidence rows among those that also carry
+# carved files: 4 findings, 8 tables, 818 cells. A comfortable fixture proves the comfortable
+# case, which is the one that never breaks.
+CAPTURE = ROOT / "tests" / "fixtures" / "smb2-session.pcap"
 RECORD = ROOT / "bench" / "report-layout.json"
 WIDTHS = (1440, 390)
 CHROME = next((p for p in ("/usr/bin/google-chrome", "/usr/bin/google-chrome-stable",
@@ -54,8 +57,8 @@ MEASURE = """
 <script>
 setTimeout(function () {
   var f = document.getElementById('page'), w = f.contentWindow, d = f.contentDocument;
-  var t = d.querySelector('table.files');
   var out = {inner: w.innerWidth, page_scroll: d.documentElement.scrollWidth};
+  var t = d.querySelector('table.files');
   if (!t) { out.error = 'no table.files'; }
   else {
     var wrap = t.parentElement, cells = 0, clipped = [];
@@ -78,8 +81,37 @@ setTimeout(function () {
     var full = t.querySelector('.dg .full'), short = t.querySelector('.dg .short');
     out.digest = !full || !short ? 'missing'
       : (getComputedStyle(full).display === 'none' ? 'short' : 'full');
-    out.digest_text = short ? short.textContent.trim().slice(0, 40) : '';
   }
+  // The findings block: cards, their evidence tables, and every cell in every table.
+  var cards = d.querySelectorAll('.finding'), card_clipped = [];
+  for (var i = 0; i < cards.length; i++) {
+    if (cards[i].scrollWidth > cards[i].clientWidth + 1) {
+      card_clipped.push(i + ' ' + cards[i].scrollWidth + '>' + cards[i].clientWidth);
+    }
+  }
+  var tables = d.querySelectorAll('table'), cells_all = 0, clipped_all = [], scrolling = 0;
+  for (var i = 0; i < tables.length; i++) {
+    var tw = tables[i].parentElement;
+    if (tw && String(tw.className).indexOf('tw') >= 0 && tw.scrollWidth > tw.clientWidth + 1) {
+      scrolling++;
+    }
+    var rs = tables[i].querySelectorAll('tr');
+    for (var r = 0; r < rs.length; r++) {
+      var cs = rs[r].children;
+      for (var c = 0; c < cs.length; c++) {
+        cells_all++;
+        if (cs[c].scrollWidth > cs[c].clientWidth + 1 && cs[c].clientWidth > 0) {
+          clipped_all.push(i + ':' + r + ':' + c + ' ' + cs[c].scrollWidth + '>' + cs[c].clientWidth);
+        }
+      }
+    }
+  }
+  out.findings = cards.length;
+  out.cards_clipped = card_clipped.slice(0, 6);
+  out.tables = tables.length;
+  out.tables_scrolling = scrolling;
+  out.cells_all = cells_all;
+  out.cells_clipped = clipped_all.slice(0, 8);
   document.documentElement.setAttribute('data-layout', JSON.stringify(out));
 }, 1200);
 </script>
@@ -91,8 +123,11 @@ def module_sha() -> str:
     return hashlib.sha256((ROOT / "sakshi" / "report.py").read_bytes()).hexdigest()[:16]
 
 
+CAPTURE_OVERRIDE = {"path": None}
+
+
 def build_report() -> str:
-    analysis = Analysis(str(CAPTURE)).run()
+    analysis = Analysis(str(CAPTURE_OVERRIDE["path"] or CAPTURE)).run()
     return report.render_html(analysis, detect.build_findings(analysis))
 
 
@@ -124,20 +159,39 @@ def problems_at(width: int, m: dict) -> list:
     out = []
     if "error" in m:
         return ["%dpx: %s, so nothing was measured" % (width, m["error"])]
+    # The file table: no cell past its box, the table inside its wrapper, the digest the width calls
+    # for. Unchanged from the first version of this guard.
     if m["clipped"]:
-        out.append("%dpx: %d of %d cells are wider than their own box (%s) - a value cut without a "
-                   "mark" % (width, len(m["clipped"]), m["cells"], ", ".join(m["clipped"])))
+        out.append("%dpx: %d of %d file-table cells are wider than their own box (%s) - a value cut "
+                   "without a mark" % (width, len(m["clipped"]), m["cells"], ", ".join(m["clipped"])))
     if m["wrapper_scroll"] > m["wrapper_client"] + 1:
         out.append("%dpx: the file table is %dpx inside a %dpx wrapper, so it needs a sideways "
                    "scroll" % (width, m["table_w"], m["wrapper_client"]))
-    if m["page_scroll"] > m["inner"] + 1:
-        out.append("%dpx: the document scrolls sideways, %d against %d"
-                   % (width, m["page_scroll"], m["inner"]))
     want = "short" if width <= 700 else "full"
     if m.get("digest") != want:
         out.append("%dpx: the digest renders %r where this width calls for %r - a 64-character value "
                    "cannot fit 350px, and the whole value cannot be shortened on a desktop"
                    % (width, m.get("digest"), want))
+    # The rest of the report: a finding card that holds something wider than itself, and any cell in
+    # any table past its own box. Both are the same fault as the file table's, one level up.
+    if not m.get("findings"):
+        out.append("%dpx: no finding card was measured, so this run says nothing about the findings "
+                   "block" % width)
+    if m.get("cards_clipped"):
+        out.append("%dpx: %d finding card(s) hold content wider than the card (%s)"
+                   % (width, len(m["cards_clipped"]), ", ".join(m["cards_clipped"])))
+    if m.get("cells_clipped"):
+        out.append("%dpx: %d of %d cells across %d tables are wider than their own box (%s)"
+                   % (width, len(m["cells_clipped"]), m["cells_all"], m["tables"],
+                      ", ".join(m["cells_clipped"])))
+    # Evidence tables scroll inside their wrapper on a phone by design, and must not on a desktop,
+    # where there is room: measured 2026-12-10 at 1440, F01's evidence table was 1242px inside 1103.
+    if width > 700 and m.get("tables_scrolling"):
+        out.append("%dpx: %d table(s) need a sideways scroll at a width where the page has room for "
+                   "them" % (width, m["tables_scrolling"]))
+    if m["page_scroll"] > m["inner"] + 1:
+        out.append("%dpx: the document scrolls sideways, %d against %d"
+                   % (width, m["page_scroll"], m["inner"]))
     return out
 
 
@@ -182,7 +236,8 @@ def main(argv=None) -> int:
             return 1
         head = subprocess.run(["git", "-C", str(ROOT), "rev-parse", "HEAD"], capture_output=True,
                               encoding="utf-8", errors="replace").stdout.strip()
-        record = {"measured_at": subprocess.run(
+        record = {"capture": os.path.basename(str(CAPTURE_OVERRIDE["path"] or CAPTURE)),
+                  "measured_at": subprocess.run(
                       ["date", "-u", "+%Y-%m-%dT%H:%M:%SZ"], capture_output=True,
                       encoding="utf-8", errors="replace").stdout.strip(),
                   "head": head, "module": module_sha(), "widths": measured}
@@ -190,6 +245,8 @@ def main(argv=None) -> int:
         atomic_io.write_text(str(RECORD), json.dumps(record, indent=1, sort_keys=True) + "\n")
         print("recorded %d widths into %s" % (len(measured), RECORD.relative_to(ROOT)))
         return 0
+    if "--capture" in argv:
+        CAPTURE_OVERRIDE["path"] = argv[argv.index("--capture") + 1]
     if not CHROME:
         return check_record()
     problems = []
@@ -199,9 +256,10 @@ def main(argv=None) -> int:
         for problem in problems:
             print("FAIL " + problem)
         return 1
-    print("report file table: no cell past its box, the table fits its wrapper, the document does "
-          "not scroll sideways, and the digest matches the width - measured at %s"
-          % " and ".join("%dpx" % w for w in WIDTHS))
+    print("report layout: no cell past its box in %s, the tables fit their wrappers, the document "
+          "does not scroll sideways, and the digest matches the width - measured on %s at %s"
+          % ("every table", os.path.basename(str(CAPTURE_OVERRIDE["path"] or CAPTURE)),
+             " and ".join("%dpx" % w for w in WIDTHS)))
     return 0
 
 
