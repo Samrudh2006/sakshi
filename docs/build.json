@@ -1,5 +1,5 @@
 {
-  "commit": "c389fa00903a9a1ff968657e12588d2aef434427",
+  "commit": "9683961ffff3645bde44844bd18ad23d809b80fd",
   "files": {
     ".nojekyll": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "404.html": "64100af52a1aafe009f786b8dcd99230843467cd8bfb49662f08caf31a919ef9",
@@ -7,7 +7,7 @@
     "MEASUREMENTS.md": "1b13263b4ea68fceeeb1eef2bb0b9a582157e27a8c12f2e3ff82f17cc12c6f67",
     "METHOD.md": "ee61a7e810bf9a2c998250430f527a9568b60cb4347cd5a3ed17d3ebe45a8888",
     "NUMBERS.md": "d3ba0d57327069ab7dc6daf5daee732ae23552bdced24824233ffe87f4da6ced",
-    "PERFORMANCE.md": "a3b17bb03accac2de2ca230be911814a9430bc054406bc0d5d4ddf1e13647ea1",
+    "PERFORMANCE.md": "2edbb546f2ee92d3f1feb6e1e43c9e372f768f68671d4747d3f038c679860e4f",
     "PRIOR-ART.md": "514b1944c4c22804999ef252bcae79ade8c7c98ff42ca75ae4d2148618c6dc70",
     "SCORES.md": "4cdb6b0456f2dbd764cc10c10f4e195dc2de9ee8b2b358d5098dc106660ac58a",
     "banner.html": "bd19898535db496e9fc1b2a55142edeb452b299c3caf04ec7f44b2b80827e64e",
@@ -17,7 +17,7 @@
     "console.html": "64b9ab8be22723ff8bd304b72af8496df454e596bbac08067a4cbc337814e39f",
     "engine/__init__.py": "6486ab9aea7a1be4dfb3887cf99b52493dcf756ea3f6c81ced646681af0012ce",
     "engine/__main__.py": "e0930aeba5a3e2e2d94ca6c5fac4f72c0c4eb2be9bba283becf98e909091471c",
-    "engine/analyzer.py": "c5810ddd5d4eef6eea57748d1fe8ca9e0d0bc0fd8dca947c1ea6972b62844e2c",
+    "engine/analyzer.py": "80f975dbdcd0d5699154fd15521ca7948916b24794f8c23b563b7aebd53b55d3",
     "engine/capture.py": "8e6c2d56d5a92ff95e140b349730ca78babab927e61b33f0577592e4e53f4502",
     "engine/cli.py": "84156e1016ac313ff81902f3ba18b73ef334d697039d30e2287402e6a3ea9322",
     "engine/decode.py": "bbc5c46d82976775459633efc9e142cc0f71cbe744c36aefc08fcb3a89f4875a",
@@ -25,7 +25,7 @@
     "engine/export.py": "e5310a07a714cc706a6f91aa1805a4d1b3e70004a7b6af44a31d2229197d7301",
     "engine/ledger.py": "f15edbf411b92f81fb965d5bfabf65e0e742ae39d5b12018746a17ce40529bb1",
     "engine/proto.py": "e81ec23244b06be7b27ab5504ee414780bff130ee8fd620ea07ede52b7883c63",
-    "engine/report.py": "198e3e794dcef0aa3a9f7ccda161075dfb517d7125a8a504775fd66114af9bec",
+    "engine/report.py": "49afac769bba954b87765219eef3e7303baeacfe4961bac618c033febba2d865",
     "engine/streams.py": "f13e49ce68d8eb26774aad79c1fdb8fe9ee0f016f42b82004d02729e190feab1",
     "example-report.html": "eee46ea938a528ecc1dab46076f549d8a20fb4653e7ca2b6c5c646ee8cb104fa",
     "favicon.svg": "a31d79a15c7588610b223444368348892da9a3760e976b02e36a3530071e61e7",
@@ -50,7 +50,7 @@
     "img/sakshi-mech-1440.png": "4726a9b846bf17b83a43095ee830cbed74268b86aca0ef1dd96cb4bef0745e49",
     "img/sakshi-report-390.png": "8d81ca0b3e18d07256d3ed94aa21e46a99f1d1b2033cec62f575f7cec30fd77e",
     "img/sakshi-report.png": "6a0ea84999c4f9aa6c8bac704c8d76bce186a1bf13c63927b4ceab1505122100",
-    "index.html": "00a330cdb4c0174d789a2ce94a6844395a1de7d3038ac2c1b755090a4e7686e7",
+    "index.html": "d5a337b914c52d230e2f386c58fbe21c08f5b7ed51d55e5edd507c9143a0b049",
     "mech.js": "9160f9be7f4f3fd22b776b4d4fe0f124165182437a5a5713346f7b97f98b5733",
     "privacy.html": "53f4d618db2f876b78a31ed7604513a6996945c54a8cf11bb189261af6b78f78",
     "readme-claims.json": "381d4a45716883953640b3476c9837d9f5b92b7bf1fbda502236ec1943550d1e",
@@ -60,8 +60,8 @@
     "system.js": "d0a64ad44909dd63cbac9fd5429b072ccbddc3754836458679f6bcb490e4718a",
     "terms.html": "54676338ce4812943f779e214e7b019841618b7e344057a490a6f1a3bc99bbf7"
   },
-  "generated": "2027-01-02T13:17:42Z",
-  "note": "Each hash below is the byte-for-byte hash of the file this site serves, taken from the working tree that was committed with this record. Commit c389fa00903a9a1ff968657e12588d2aef434427 is an ancestor of the commit that carries this record and its tree holds every path listed here, which is what makes the provenance checkable; it does not hold the same bytes for the files that change touched. This record cannot name the commit that carries it - a file cannot contain its own commit's hash - and build.json itself is the one served file it does not hash.",
-  "short": "c389fa0",
-  "tree": "ede6d89377a0873b384c4e31bc7203fb0755e7a9"
+  "generated": "2027-01-02T13:37:45Z",
+  "note": "Each hash below is the byte-for-byte hash of the file this site serves, taken from the working tree that was committed with this record. Commit 9683961ffff3645bde44844bd18ad23d809b80fd is an ancestor of the commit that carries this record and its tree holds every path listed here, which is what makes the provenance checkable; it does not hold the same bytes for the files that change touched. This record cannot name the commit that carries it - a file cannot contain its own commit's hash - and build.json itself is the one served file it does not hash.",
+  "short": "9683961",
+  "tree": "8a65752080bcf1dcce9b3cda813fcf3423452db8"
 }
