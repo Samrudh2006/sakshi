@@ -20,7 +20,6 @@ import os
 import shutil
 import subprocess
 import sys
-import tempfile
 import time
 import unittest
 from unittest import mock
@@ -29,11 +28,13 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "scripts"))
 
 import land  # noqa: E402
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from temp_root import mkcase  # noqa: E402
 
 
 class ProgressRecordTests(unittest.TestCase):
     def setUp(self):
-        self.dir = tempfile.mkdtemp()
+        self.dir = mkcase()
         self.progress = os.path.join(self.dir, "progress.json")
         self.lock = os.path.join(self.dir, "land.lock")
         self.real_progress, self.real_lock = land.PROGRESS, land.LOCK
@@ -145,7 +146,7 @@ class TreeKeyTests(unittest.TestCase):
     """
 
     def setUp(self):
-        self.dir = tempfile.mkdtemp()
+        self.dir = mkcase()
         self.real_root = land.ROOT
         land.ROOT = self.dir
         for args in (["init", "-q"], ["config", "user.email", "a@b.c"],
@@ -200,7 +201,7 @@ class PushAfterCommitTests(unittest.TestCase):
     """
 
     def setUp(self):
-        self.dir = tempfile.mkdtemp()
+        self.dir = mkcase()
         self.origin = os.path.join(self.dir, "origin.git")
         self.work = os.path.join(self.dir, "work")
         subprocess.run(["git", "init", "--bare", "-q", self.origin], check=True)

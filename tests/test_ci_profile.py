@@ -13,8 +13,9 @@ import os
 import re
 import subprocess
 import sys
-import tempfile
 import unittest
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from temp_root import mkcase  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SCRIPT = os.path.join(ROOT, "scripts", "check_all.py")
@@ -32,7 +33,7 @@ def _config_with(exclusions):
     with open(CONFIG, encoding="utf-8") as fh:
         data = json.load(fh)
     data["ci_exclusions"] = exclusions
-    path = os.path.join(tempfile.mkdtemp(), "check_all.json")
+    path = os.path.join(mkcase(), "check_all.json")
     with open(path, "w", encoding="utf-8") as fh:
         json.dump(data, fh)
     return path

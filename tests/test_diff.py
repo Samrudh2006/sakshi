@@ -4,8 +4,9 @@ import json
 import os
 import subprocess
 import sys
-import tempfile
 import unittest
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from temp_root import mkcase  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -33,8 +34,8 @@ class DiffTests(unittest.TestCase):
         self.assertIn("hosts", result.stdout)
 
     def test_the_difference_is_symmetric(self):
-        forward = run("diff", MIXED, INJECTION, "--json", os.path.join(tempfile.mkdtemp(), "f.json"))
-        back_dir = tempfile.mkdtemp()
+        forward = run("diff", MIXED, INJECTION, "--json", os.path.join(mkcase(), "f.json"))
+        back_dir = mkcase()
         back = run("diff", INJECTION, MIXED, "--json", os.path.join(back_dir, "b.json"))
         self.assertEqual(forward.returncode, 0, forward.stderr)
         self.assertEqual(back.returncode, 0, back.stderr)
@@ -73,7 +74,7 @@ class DiffTests(unittest.TestCase):
     def test_the_coverage_line_is_the_same_finding_in_both_captures(self):
         select_operate = os.path.join(FIXTURES, "dnp3-select-operate.pcap")
         write = os.path.join(FIXTURES, "dnp3-write.pcap")
-        out = os.path.join(tempfile.mkdtemp(), "d.json")
+        out = os.path.join(mkcase(), "d.json")
         result = run("diff", "--json", out, select_operate, write)
         self.assertEqual(result.returncode, 0, result.stderr)
         payload = json.load(open(out, encoding="utf-8"))
@@ -97,7 +98,7 @@ class DiffDoesNotAlignPacketsTests(unittest.TestCase):
     """
 
     def test_the_diff_payload_has_no_packet_alignment(self):
-        out = os.path.join(tempfile.mkdtemp(), "d.json")
+        out = os.path.join(mkcase(), "d.json")
         result = run("diff", MIXED, INJECTION, "--json", out)
         self.assertEqual(result.returncode, 0, result.stderr)
         with open(out, encoding="utf-8") as fh:

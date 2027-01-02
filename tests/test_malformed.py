@@ -11,13 +11,14 @@ reconciles the bytes it did read".
 import os
 import pathlib
 import sys
-import tempfile
 import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 from sakshi.analyzer import Analysis      # noqa: E402
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from temp_root import mkcase  # noqa: E402
 
 PCAP_HEADER = bytes.fromhex("d4c3b2a1020004000000000000000000ffff000001000000")
 
@@ -34,7 +35,7 @@ CASES = {
 
 class MalformedInputTests(unittest.TestCase):
     def _run(self, blob):
-        directory = tempfile.mkdtemp()
+        directory = mkcase()
         path = os.path.join(directory, "case.pcap")
         with open(path, "wb") as fh:
             fh.write(blob)

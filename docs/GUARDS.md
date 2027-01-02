@@ -248,3 +248,13 @@ status, and the harness would report success over a damaged repository.
 The asymmetry decides it: 23 seconds out of a 200-second gate against silent corruption of the
 product is not a trade. If the gate time becomes a problem, the safe levers are the per-tree-state
 reuse, fewer commits per case, or accepting the time and budgeting `land.py` to fit.
+
+## A long test night that dies with "Too many links"
+
+A test run that fails with `cannot create directory '/tmp/...': Too many links`, or any `mkdtemp`
+error in that shape, is /tmp exhaustion and not the change under test: enough directories were
+created and never removed that the next command cannot start at all. The suite avoids it by making
+one temporary root per run (`tests/temp_root.py`, `_RUN_ROOT`) and one numbered directory per case
+under it, removed once when the process exits - so a case that calls `tempfile.mkdtemp()` directly
+is the thing to fix, not the machine. The guard harness is separate and already caches one sandbox
+per tree key (`scripts/check_guards_fail.py -> sandbox()`), not one per case.

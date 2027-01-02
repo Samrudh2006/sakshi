@@ -9,8 +9,10 @@ import json
 import pathlib
 import subprocess
 import sys
-import tempfile
 import unittest
+import os
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from temp_root import mkcase  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 COMMITTED = ROOT / "bench" / "results.json"
@@ -31,7 +33,7 @@ class AdoptResultsTests(unittest.TestCase):
     def test_a_run_covering_other_captures_is_refused(self):
         fresh = json.loads(COMMITTED.read_text(encoding="utf-8"))
         fresh["captures"] = fresh["captures"][:-1]
-        path = pathlib.Path(tempfile.mkdtemp()) / "results.json"
+        path = pathlib.Path(mkcase()) / "results.json"
         path.write_text(json.dumps(fresh), encoding="utf-8")
         before = COMMITTED.read_bytes()
         result = self.run_adopt(path)

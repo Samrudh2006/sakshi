@@ -21,6 +21,8 @@ from sakshi import capture, detect, ledger as L, proto, report  # noqa: E402
 from sakshi.analyzer import Analysis  # noqa: E402
 from sakshi.cli import main as cli_main  # noqa: E402
 from sakshi.export import FIELDS, conn_rows, conn_state, conn_tsv  # noqa: E402
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from temp_root import mkcase  # noqa: E402
 
 FIXTURES = os.path.join(HERE, "fixtures")
 MIXED = os.path.join(FIXTURES, "mixed-http-tls-dns.pcap")
@@ -391,7 +393,7 @@ class TestCli(unittest.TestCase):
         sentence - advice that cannot work for the thing it is attached to.
         """
         import subprocess as _sp
-        path = tempfile.mkdtemp()
+        path = mkcase()
         try:
             refused = _sp.run([sys.executable, "-m", "sakshi", "scan", path, "-o", os.devnull],
                               capture_output=True, encoding="utf-8", errors="replace", cwd=ROOT, timeout=30)
@@ -407,7 +409,7 @@ class TestCli(unittest.TestCase):
         import struct as _struct
         import subprocess as _sp
         from sakshi import capture as _capture
-        path = os.path.join(tempfile.mkdtemp(), "huge.pcap")
+        path = os.path.join(mkcase(), "huge.pcap")
         with open(path, "wb") as fh:
             fh.write(_struct.pack("<IHHiIII", 0xA1B2C3D4, 2, 4, 0, 0, 65535, 1))
         os.truncate(path, _capture.MAX_CAPTURE_BYTES + (8 << 20))
@@ -449,7 +451,7 @@ class TestCli(unittest.TestCase):
         import subprocess as _sp
         if not hasattr(os, "mkfifo"):
             self.skipTest("named pipes need os.mkfifo, which Windows does not have")
-        path = os.path.join(tempfile.mkdtemp(), "stream.pcap")
+        path = os.path.join(mkcase(), "stream.pcap")
         os.mkfifo(path)
         try:
             refused = _sp.run([sys.executable, "-m", "sakshi", "scan", path, "-o", os.devnull],
@@ -471,7 +473,7 @@ class TestCli(unittest.TestCase):
     def test_a_named_pipe_is_refused_instead_of_hanging(self):
         """open() on a FIFO blocks until a writer appears: a scan of one hung for ever, silently."""
         import subprocess as _sp
-        path = os.path.join(tempfile.mkdtemp(), "stream.pcap")
+        path = os.path.join(mkcase(), "stream.pcap")
         os.mkfifo(path)
         try:
             proc = _sp.run([sys.executable, "-m", "sakshi", "scan", path, "-o", os.devnull],
@@ -487,7 +489,7 @@ class TestCli(unittest.TestCase):
         import struct as _struct
         import subprocess as _sp
         from sakshi import capture as _capture
-        path = os.path.join(tempfile.mkdtemp(), "huge.pcap")
+        path = os.path.join(mkcase(), "huge.pcap")
         with open(path, "wb") as fh:
             fh.write(_struct.pack("<IHHiIII", 0xA1B2C3D4, 2, 4, 0, 0, 65535, 1))
         os.truncate(path, _capture.MAX_CAPTURE_BYTES + (64 << 20))
@@ -502,7 +504,7 @@ class TestCli(unittest.TestCase):
         """A global header and nothing else reconciles perfectly and tells a reader nothing."""
         import struct as _struct
         import subprocess as _sp
-        path = os.path.join(tempfile.mkdtemp(), "headeronly.pcap")
+        path = os.path.join(mkcase(), "headeronly.pcap")
         with open(path, "wb") as fh:
             fh.write(_struct.pack("<IHHiIII", 0xA1B2C3D4, 2, 4, 0, 0, 65535, 1))
         out = _sp.run([sys.executable, "-m", "sakshi", "scan", path, "-o", os.devnull],
@@ -513,7 +515,7 @@ class TestCli(unittest.TestCase):
         """Contradictory metadata: the file says at most 20 bytes a packet, the record claims 100."""
         import struct as _struct
         import subprocess as _sp
-        path = os.path.join(tempfile.mkdtemp(), "over-snaplen.pcap")
+        path = os.path.join(mkcase(), "over-snaplen.pcap")
         with open(path, "wb") as fh:
             fh.write(_struct.pack("<IHHiIII", 0xA1B2C3D4, 2, 4, 0, 0, 20, 1))
             fh.write(_struct.pack("<IIII", 1, 0, 100, 100) + b"\x00" * 100)
@@ -537,7 +539,7 @@ class TestCli(unittest.TestCase):
         import subprocess as _sp
         with open(os.path.join(FIXTURES, "modbus-write.pcap"), "rb") as fh:
             data = fh.read()[:200]
-        path = os.path.join(tempfile.mkdtemp(), "truncated.pcap")
+        path = os.path.join(mkcase(), "truncated.pcap")
         with open(path, "wb") as fh:
             fh.write(data)
         out = _sp.run([sys.executable, "-m", "sakshi", "scan", path, "-o", os.devnull],
@@ -594,7 +596,7 @@ class CarveTest(unittest.TestCase):
     SHA256 = "f3b759edea96954a9e688f116eb4c512d19a7c3e306a7e3605e4796c1ed1ca6a"
 
     def test_the_file_inside_a_headless_stream_is_carved(self):
-        folder = tempfile.mkdtemp()
+        folder = mkcase()
         js = os.path.join(folder, "report.json")
         result = subprocess.run([sys.executable, "-m", "sakshi", "scan", self.CAPTURE,
                                  "-o", os.path.join(folder, "r.html"), "--json", js],
@@ -616,7 +618,7 @@ class CarveTest(unittest.TestCase):
         headers inside it, with its own sha256, beside the parser's correct 1,508,939-byte file.
         The stream is framed, so it is not carved at all now.
         """
-        folder = tempfile.mkdtemp()
+        folder = mkcase()
         js = os.path.join(folder, "r.json")
         result = subprocess.run([sys.executable, "-m", "sakshi", "scan",
                                  os.path.join(FIXTURES, "smb2-session.pcap"),
@@ -655,7 +657,7 @@ class TimeLimitTest(unittest.TestCase):
     CAPTURE = os.path.join(FIXTURES, "mixed-http-tls-dns.pcap")
 
     def _run(self, *extra):
-        folder = tempfile.mkdtemp()
+        folder = mkcase()
         html = os.path.join(folder, "report.html")
         result = subprocess.run([sys.executable, "-m", "sakshi", "scan", self.CAPTURE,
                                  "-o", html] + list(extra),
@@ -697,7 +699,7 @@ class RedactionTest(unittest.TestCase):
     SECRET = "hunter2"
 
     def _run(self, *extra):
-        folder = tempfile.mkdtemp()
+        folder = mkcase()
         html = os.path.join(folder, "report.html")
         js = os.path.join(folder, "report.json")
         result = subprocess.run([sys.executable, "-m", "sakshi", "scan", self.CAPTURE,
@@ -1438,7 +1440,7 @@ class ShapeTest(unittest.TestCase):
     CAPTURE = os.path.join(FIXTURES, "unparsed-c2-shape.pcap")
 
     def _shape(self):
-        folder = tempfile.mkdtemp()
+        folder = mkcase()
         js = os.path.join(folder, "r.json")
         result = subprocess.run([sys.executable, "-m", "sakshi", "scan", self.CAPTURE,
                                  "-o", os.path.join(folder, "r.html"), "--json", js],

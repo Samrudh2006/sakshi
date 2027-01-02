@@ -15,9 +15,10 @@ import shutil
 import socketserver
 import subprocess
 import sys
-import tempfile
 import threading
 import unittest
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from temp_root import mkcase  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 GUARD = os.path.join(ROOT, "scripts", "check_live.py")
@@ -59,7 +60,7 @@ def older_page():
 
 class Served(unittest.TestCase):
     def serve(self, body):
-        directory = tempfile.mkdtemp()
+        directory = mkcase()
         with open(os.path.join(directory, "index.html"), "w", encoding="utf-8") as handle:
             handle.write(body)
         handler = lambda *a, **k: http.server.SimpleHTTPRequestHandler(*a, directory=directory, **k)

@@ -20,6 +20,8 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 from sakshi.analyzer import Analysis      # noqa: E402
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from temp_root import mkcase  # noqa: E402
 
 FIXTURES = ROOT / "tests" / "fixtures" / "formats"
 
@@ -95,7 +97,6 @@ class PcapngUnknownBlockTests(unittest.TestCase):
 
     def build(self):
         import struct
-        import tempfile
 
         def block(btype, body):
             total = 12 + len(body)
@@ -112,7 +113,7 @@ class PcapngUnknownBlockTests(unittest.TestCase):
         epb = block(6, struct.pack("<IIIII", 0, 0, 0, len(pkt), len(pkt)) + pkt
                     + b"\x00" * ((4 - len(pkt) % 4) % 4))
         secrets = block(0x0000000A, b"\x00" * 8 + b"TLS_KEY_LOG" + b"\x00" * 4)
-        path = os.path.join(tempfile.mkdtemp(), "secrets.pcapng")
+        path = os.path.join(mkcase(), "secrets.pcapng")
         with open(path, "wb") as fh:
             fh.write(shb + idb + epb + secrets)
         return path
@@ -139,7 +140,6 @@ class QuicStaysOpaqueTests(unittest.TestCase):
 
     def build(self):
         import struct
-        import tempfile
 
         def pcap(pkt):
             header = bytes.fromhex("d4c3b2a1020004000000000000000000ffff000001000000")
@@ -151,14 +151,13 @@ class QuicStaysOpaqueTests(unittest.TestCase):
         total = 20 + len(udp) + len(quic)
         ip = (b"\x45\x00" + struct.pack(">H", total) + b"\x00\x00\x00\x00\x40\x11\x00\x00"
               + bytes([10, 0, 0, 1]) + bytes([10, 0, 0, 2]))
-        path = os.path.join(tempfile.mkdtemp(), "quic.pcap")
+        path = os.path.join(mkcase(), "quic.pcap")
         with open(path, "wb") as fh:
             fh.write(pcap(eth + ip + udp + quic))
         return path
 
     def udp(self, payload):
         import struct
-        import tempfile
 
         def pcap(pkt):
             header = bytes.fromhex("d4c3b2a1020004000000000000000000ffff000001000000")
@@ -169,7 +168,7 @@ class QuicStaysOpaqueTests(unittest.TestCase):
         total = 20 + len(udp) + len(payload)
         ip = (b"\x45\x00" + struct.pack(">H", total) + b"\x00\x00\x00\x00\x40\x11\x00\x00"
               + bytes([10, 0, 0, 1]) + bytes([10, 0, 0, 2]))
-        path = os.path.join(tempfile.mkdtemp(), "udp.pcap")
+        path = os.path.join(mkcase(), "udp.pcap")
         with open(path, "wb") as fh:
             fh.write(pcap(eth + ip + udp + payload))
         return path
@@ -230,7 +229,6 @@ class CleartextOnATlsPortTests(unittest.TestCase):
 
     def capture(self, payload, dport):
         import struct
-        import tempfile
 
         def pcap(pkt):
             header = bytes.fromhex("d4c3b2a1020004000000000000000000ffff000001000000")
@@ -241,7 +239,7 @@ class CleartextOnATlsPortTests(unittest.TestCase):
         total = 20 + len(tcp) + len(payload)
         ip = (b"\x45\x00" + struct.pack(">H", total) + b"\x00\x00\x00\x00\x40\x06\x00\x00"
               + bytes([10, 0, 0, 1]) + bytes([10, 0, 0, 2]))
-        path = os.path.join(tempfile.mkdtemp(), "stream.pcap")
+        path = os.path.join(mkcase(), "stream.pcap")
         with open(path, "wb") as fh:
             fh.write(pcap(eth + ip + tcp + payload))
         return path
@@ -273,7 +271,6 @@ class SshOnAnyPortTests(unittest.TestCase):
 
     def capture(self, payload, dport):
         import struct
-        import tempfile
 
         def pcap(pkt):
             header = bytes.fromhex("d4c3b2a1020004000000000000000000ffff000001000000")
@@ -284,7 +281,7 @@ class SshOnAnyPortTests(unittest.TestCase):
         total = 20 + len(tcp) + len(payload)
         ip = (b"\x45\x00" + struct.pack(">H", total) + b"\x00\x00\x00\x00\x40\x06\x00\x00"
               + bytes([10, 0, 0, 1]) + bytes([10, 0, 0, 2]))
-        path = os.path.join(tempfile.mkdtemp(), "ssh.pcap")
+        path = os.path.join(mkcase(), "ssh.pcap")
         with open(path, "wb") as fh:
             fh.write(pcap(eth + ip + tcp + payload))
         return path
@@ -330,7 +327,6 @@ class ProtocolOnAForeignPortTests(unittest.TestCase):
         a comparison cannot pass because nothing happened.
         """
         import struct
-        import tempfile
 
         data = bytearray((self.CAPTURES / name).read_bytes())
         self.assertEqual(bytes(data[:4]), bytes.fromhex("d4c3b2a1"), "expected a pcap fixture")
@@ -352,7 +348,7 @@ class ProtocolOnAForeignPortTests(unittest.TestCase):
                     moved += 1
             offset = packet + incl_len
         self.assertGreater(moved, 0, "the rewrite must have moved packets in %s" % name)
-        path = os.path.join(tempfile.mkdtemp(), "moved.pcap")
+        path = os.path.join(mkcase(), "moved.pcap")
         with open(path, "wb") as fh:
             fh.write(bytes(data))
         return path
@@ -394,7 +390,6 @@ class TlsStaysOpaqueTests(unittest.TestCase):
 
     def capture(self):
         import struct
-        import tempfile
 
         def pcap(packets):
             header = bytes.fromhex("d4c3b2a1020004000000000000000000ffff000001000000")
@@ -411,7 +406,7 @@ class TlsStaysOpaqueTests(unittest.TestCase):
 
         hello = b"\x16\x03\x01\x00\x50" + b"\x00" * 80
         appdata = b"\x17\x03\x03\x00\x20" + b"\xaa" * 32
-        path = os.path.join(tempfile.mkdtemp(), "tls.pcap")
+        path = os.path.join(mkcase(), "tls.pcap")
         with open(path, "wb") as fh:
             fh.write(pcap([tcp(hello, 1), tcp(appdata, 1 + len(hello))]))
         return path
@@ -445,7 +440,6 @@ class EveryParserIsPortIndependentTests(unittest.TestCase):
 
     def rewrite_port(self, name, original_port, new_port=12345):
         import struct
-        import tempfile
 
         data = bytearray((self.CAPTURES / name).read_bytes())
         self.assertEqual(bytes(data[:4]), bytes.fromhex("d4c3b2a1"))
@@ -467,7 +461,7 @@ class EveryParserIsPortIndependentTests(unittest.TestCase):
                     moved += 1
             offset = packet + incl_len
         self.assertGreater(moved, 0, "the rewrite must have moved packets in %s" % name)
-        path = os.path.join(tempfile.mkdtemp(), "moved.pcap")
+        path = os.path.join(mkcase(), "moved.pcap")
         with open(path, "wb") as fh:
             fh.write(bytes(data))
         return path
@@ -523,7 +517,6 @@ class ModbusSniffRefusesWhatIsNotModbusTests(unittest.TestCase):
     def stream(self, payload):
         """A one-packet TCP stream on an unusual port, so only the sniff can classify it."""
         import struct
-        import tempfile
 
         def pcap(pkt):
             header = bytes.fromhex("d4c3b2a1020004000000000000000000ffff000001000000")
@@ -534,7 +527,7 @@ class ModbusSniffRefusesWhatIsNotModbusTests(unittest.TestCase):
         total = 20 + len(tcp) + len(payload)
         ip = (b"\x45\x00" + struct.pack(">H", total) + b"\x00\x00\x00\x00\x40\x06\x00\x00"
               + bytes([10, 0, 0, 1]) + bytes([10, 0, 0, 2]))
-        path = os.path.join(tempfile.mkdtemp(), "modbus.pcap")
+        path = os.path.join(mkcase(), "modbus.pcap")
         with open(path, "wb") as fh:
             fh.write(pcap(eth + ip + tcp + payload))
         return path
