@@ -258,6 +258,14 @@ def check(repo: str, ref: str = WORKTREE) -> tuple[list[str], int, int]:
         if not any(SOURCE_HEADER.search(h) for h in header):
             continue
         column = next(i for i, h in enumerate(header) if SOURCE_HEADER.search(h))
+        if len(cells) != len(header):
+            # A row with the wrong number of cells is not a row this guard can read, and skipping it
+            # silently is how a malformed table passes: measured 2027-01-02, one row lost its source
+            # cell to a bad edit and this guard reported "0 problems" while never examining it.
+            problems.append("MALFORMED %r: %d cell(s) against a %d-column header, so this row was "
+                            "not checked at all" % (cells[0].replace("*", "").strip(), len(cells),
+                                                    len(header)))
+            continue
         if column >= len(cells):
             continue
         label = cells[0].replace("*", "").strip()

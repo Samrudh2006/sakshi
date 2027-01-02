@@ -151,8 +151,13 @@ def main() -> int:
              "published URLs whose path a cleartext request carried")
         want(f"<b>{ut['path_in_body']}</b> inside a cleartext body",
              "published URLs whose path is written inside another cleartext payload")
-        want(f"<b>{ut['path_not_in_capture']}</b> whose path the capture never shows",
-             "published URLs whose path is nowhere in the capture")
+        # The path figure is no longer printed: it is a property of the capture, not of the tool, so it
+        # is stated as a boundary under Limits and the page must not carry it as a measurement. A removal
+        # needs a check as much as an addition, or the number comes back the next time someone edits.
+        checks += 1
+        if "whose path the capture never shows" in page:
+            failures.append("the page prints the URL path count as a figure again; it belongs in the "
+                            "Limits boundary, not in the measurement table")
         # The box travels with the figures, so the page names the one the file records and
         # goes red when the file is re-measured elsewhere rather than keeping a stale claim.
         absent = "\0"  # a value no page can carry, so a missing field is a failure, not a pass
