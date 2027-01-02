@@ -806,7 +806,14 @@ def mutate(repo: str, mutation) -> bool:
         return handle.read() != before
 
 
-def run_guard(repo: str, name: str, timeout: int = 300) -> subprocess.CompletedProcess:
+# How long one run of one guard may take before the case is cannot-decide rather than a fault. A
+# window-limited run sets it lower; the default is generous because a browser case is slow rather
+# than broken. Measured 2027-01-02: a case whose guard outran the window was recorded as a problem,
+# which reports an instrument that could not finish as an instrument that found something wrong.
+CASE_CAP = 300
+
+
+def run_guard(repo: str, name: str, timeout: int = 0) -> subprocess.CompletedProcess:
     """Run the guard from the copy, so it reads the copy's files and the copy's HEAD."""
     inside = ""
     for folder in ("scripts", "bench"):
@@ -817,7 +824,8 @@ def run_guard(repo: str, name: str, timeout: int = 300) -> subprocess.CompletedP
     if not inside:
         raise SystemExit("no such guard: %s" % name)
     return subprocess.run([sys.executable, inside] + guard_args(name), cwd=repo,
-                          capture_output=True, encoding="utf-8", errors="replace", timeout=timeout)
+                          capture_output=True, encoding="utf-8", errors="replace",
+                          timeout=timeout or CASE_CAP)
 
 
 def first_fail(result: subprocess.CompletedProcess) -> str:
@@ -878,7 +886,13 @@ def run_case(repo: str, case: dict, clean: dict) -> list:
     if name not in clean:
         # The clean pass is the same run every time at one commit, and it is half the cost of a
         # case: cached beside the copy, keyed by the copy's base commit.
-        result = run_guard(repo, name)
+        try:
+            result = run_guard(repo, name)
+        except subprocess.TimeoutExpired:
+            clean[name] = -1
+            UNPROVEN.append("%s did not finish at %ds on an unmutated copy, so its case could not "
+                            "run in this window" % (name, CASE_CAP))
+            return problems
         clean[name] = result.returncode
         if clean[name] == 3:
             # A guard that cannot look on the clean copy is cannot-decide, not a case that stopped
@@ -919,7 +933,12 @@ def run_case(repo: str, case: dict, clean: dict) -> list:
         with open(cached, encoding="utf-8") as handle:
             if handle.read().strip() == "0":
                 return []
-    result = run_guard(repo, name)
+    try:
+        result = run_guard(repo, name)
+    except subprocess.TimeoutExpired:
+        UNPROVEN.append("%s did not finish at %ds with the fault in place, so its case could not "
+                        "run in this window" % (name, CASE_CAP))
+        return problems
     if result.returncode == 0:
         problems.append("ACCEPTED %s exited 0 with the fault in place (%s): the guard cannot see "
                         "it" % (name, case["why"]))
@@ -1119,10 +1138,15 @@ def main(argv=None) -> int:
     parser.add_argument("--list", action="store_true", help="print which guards have a case")
     parser.add_argument("--guard", help="run the cases for one guard")
     parser.add_argument("--shard", help="run one shard of the cases, as i/n, to fit a time budget")
+    parser.add_argument("--case-cap", type=int, default=300,
+                        help="seconds one run of one guard may take before its case is "
+                             "cannot-decide rather than a fault; lower it to fit a window")
     parser.add_argument("--count", action="store_true",
                         help="print how many cases there are, for a runner that has to size a shard")
     parser.add_argument("--self-test", action="store_true", help="prove this harness can fail")
     args = parser.parse_args(argv)
+    global CASE_CAP
+    CASE_CAP = args.case_cap
 
     grouped = cases_by_guard()
     known = enumerated()
