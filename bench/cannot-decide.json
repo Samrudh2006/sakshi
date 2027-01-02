@@ -9,7 +9,8 @@
   "no-browser",
   "no-network",
   "no-git",
-  "no-corpus"
+  "no-corpus",
+  "slow"
  ],
  "skipped_conditions": {},
  "guards": [
@@ -1541,494 +1542,6 @@
    "cannot_decide_line": ""
   },
   {
-   "condition": "no-git",
-   "guard": "check_all.py",
-   "rc": null,
-   "timed_out": true,
-   "first_line": "Command '['bash', '-c', 'python3 scripts/check_all.py']' timed out after 20 seconds",
-   "cannot_decide_line": ""
-  },
-  {
-   "condition": "no-git",
-   "guard": "check_assets.py",
-   "rc": 0,
-   "timed_out": false,
-   "first_line": "7 pages scanned under ., 38 local references, 0 missing",
-   "cannot_decide_line": ""
-  },
-  {
-   "condition": "no-git",
-   "guard": "check_blind_chart.py",
-   "rc": 0,
-   "timed_out": false,
-   "first_line": "blind chart matches bench/results.json: unread 203,894, encrypted 74,235,028 bytes",
-   "cannot_decide_line": ""
-  },
-  {
-   "condition": "no-git",
-   "guard": "check_build_json.py",
-   "rc": 3,
-   "timed_out": false,
-   "first_line": "CANNOT CHECK: this tree has no git history to read (fatal: not a git repository (or any of the parent directories): .git), so nothing could be checked. Run it in a clone with its history: `git fetch -",
-   "cannot_decide_line": "CANNOT CHECK: this tree has no git history to read (fatal: not a git repository (or any of the parent directories): .git), so nothing could be checked. Run it in a clone with its history: `git fetch -"
-  },
-  {
-   "condition": "no-git",
-   "guard": "check_build_stamp.py",
-   "rc": 3,
-   "timed_out": false,
-   "first_line": "CANNOT CHECK: this tree has no git history to read (fatal: not a git repository (or any of the parent directories): .git), so nothing could be checked. Run it in a clone with its history: `git fetch -",
-   "cannot_decide_line": "CANNOT CHECK: this tree has no git history to read (fatal: not a git repository (or any of the parent directories): .git), so nothing could be checked. Run it in a clone with its history: `git fetch -"
-  },
-  {
-   "condition": "no-git",
-   "guard": "check_bypasses.py",
-   "rc": 0,
-   "timed_out": false,
-   "first_line": "bypasses: 0 declared, every one naming a real commit, a real gate, a reason that names it and a replacement check that exists",
-   "cannot_decide_line": ""
-  },
-  {
-   "condition": "no-git",
-   "guard": "check_checkout_bytes.py",
-   "rc": 0,
-   "timed_out": false,
-   "first_line": "228 tracked text file(s), none with a CRLF, and .gitattributes pins '* -text'",
-   "cannot_decide_line": ""
-  },
-  {
-   "condition": "no-git",
-   "guard": "check_ci_parity.py",
-   "rc": 0,
-   "timed_out": false,
-   "first_line": "CI runs 3 check(s); the runner runs 2 itself, 0 through a guard, 0 through a test; 1 declared; 0 unproven",
-   "cannot_decide_line": ""
-  },
-  {
-   "condition": "no-git",
-   "guard": "check_cited_sources.py",
-   "rc": 3,
-   "timed_out": false,
-   "first_line": "CANNOT CHECK: this tree has no git index to read (fatal: not a git repository (or any of the parent directories): .git), so nothing could be checked. Run it in a clone with its history: `git fetch --u",
-   "cannot_decide_line": "CANNOT CHECK: this tree has no git index to read (fatal: not a git repository (or any of the parent directories): .git), so nothing could be checked. Run it in a clone with its history: `git fetch --u"
-  },
-  {
-   "condition": "no-git",
-   "guard": "check_commit_identity.py",
-   "rc": 3,
-   "timed_out": false,
-   "first_line": "CANNOT CHECK: this tree has no history git can read (fatal: not a git repository (or any of the parent directories): .git), so no commit could be checked. Run it in a clone with its history: `git fetc",
-   "cannot_decide_line": "CANNOT CHECK: this tree has no history git can read (fatal: not a git repository (or any of the parent directories): .git), so no commit could be checked. Run it in a clone with its history: `git fetc"
-  },
-  {
-   "condition": "no-git",
-   "guard": "check_compare_numbers.py",
-   "rc": 0,
-   "timed_out": false,
-   "first_line": "compare: 28 capture row(s) and the totals on the page match compare-results.json exactly",
-   "cannot_decide_line": ""
-  },
-  {
-   "condition": "no-git",
-   "guard": "check_compare_table_rendered.py",
-   "rc": 0,
-   "timed_out": false,
-   "first_line": "compare tables: 28 capture row(s) plus totals, and 8 published-answer row(s), are exactly what the measurement files produce",
-   "cannot_decide_line": ""
-  },
-  {
-   "condition": "no-git",
-   "guard": "check_console_counter.py",
-   "rc": 0,
-   "timed_out": false,
-   "first_line": "console counter: 5 assertion(s) over docs/console.html, counting findings and naming the informational lines",
-   "cannot_decide_line": ""
-  },
-  {
-   "condition": "no-git",
-   "guard": "check_console_figures.py",
-   "rc": 0,
-   "timed_out": false,
-   "first_line": "console block matches the recorded run: 20 number(s), every one on both sides, including packets 155",
-   "cannot_decide_line": ""
-  },
-  {
-   "condition": "no-git",
-   "guard": "check_console_samples.py",
-   "rc": 0,
-   "timed_out": false,
-   "first_line": "console samples match the fixtures byte for byte (13 captures), and the analyser comes from ./engine/",
-   "cannot_decide_line": ""
-  },
-  {
-   "condition": "no-git",
-   "guard": "check_decoder_equivalence.py",
-   "rc": 0,
-   "timed_out": false,
-   "first_line": "decoder equivalence: 2 capture(s) byte-identical to the baseline (json and html digests, packets, findings, files, flows)",
-   "cannot_decide_line": ""
-  },
-  {
-   "condition": "no-git",
-   "guard": "check_engine_sync.py",
-   "rc": 0,
-   "timed_out": false,
-   "first_line": "docs/engine/ matches sakshi/ by content (12 modules), the page loads it, and .nojekyll is in place",
-   "cannot_decide_line": ""
-  },
-  {
-   "condition": "no-git",
-   "guard": "check_figures_record.py",
-   "rc": 0,
-   "timed_out": false,
-   "first_line": "ok   27 figure(s), every one with a note; 4 name a hub row",
-   "cannot_decide_line": ""
-  },
-  {
-   "condition": "no-git",
-   "guard": "check_flag_returns.py",
-   "rc": 0,
-   "timed_out": false,
-   "first_line": "36 flag-gated early return(s), each declared with the reason it returns and none of them switching off another flag's work",
-   "cannot_decide_line": ""
-  },
-  {
-   "condition": "no-git",
-   "guard": "check_format_fixtures.py",
-   "rc": 0,
-   "timed_out": false,
-   "first_line": "format fixtures match the generator: 18 files, by content, and the page states 18 fixture captures",
-   "cannot_decide_line": ""
-  },
-  {
-   "condition": "no-git",
-   "guard": "check_ground_truth_labels.py",
-   "rc": 0,
-   "timed_out": false,
-   "first_line": "ground truth: 10 published file hashes across 5 exercises, every one labelled in its notes; 10 records carry their section or location; 5 unlabelled 64-hex strings refused",
-   "cannot_decide_line": ""
-  },
-  {
-   "condition": "no-git",
-   "guard": "check_guards_fail.py",
-   "rc": 1,
-   "timed_out": false,
-   "first_line": "note  no shallow clone available (fatal: '/tmp/sakshi-no-git-no5m8pao/tree' does not appear to be a git repository",
-   "cannot_decide_line": ""
-  },
-  {
-   "condition": "no-git",
-   "guard": "check_industrial_corpus.py",
-   "rc": 0,
-   "timed_out": false,
-   "first_line": "industrial corpus reproduces: 9 captures, 2885 packets, 153520 bytes, reconciled True",
-   "cannot_decide_line": ""
-  },
-  {
-   "condition": "no-git",
-   "guard": "check_input_dependence.py",
-   "rc": 0,
-   "timed_out": false,
-   "first_line": "smb2-session-head           187 packets  inspected 90.78%  unread  4.62%  reconciled yes  4 findings",
-   "cannot_decide_line": ""
-  },
-  {
-   "condition": "no-git",
-   "guard": "check_inspected_credit.py",
-   "rc": 0,
-   "timed_out": false,
-   "first_line": "inspected credit: 18 fixtures, 1943499 inspected bytes, every class as recorded",
-   "cannot_decide_line": ""
-  },
-  {
-   "condition": "no-git",
-   "guard": "check_limits_backed.py",
-   "rc": 0,
-   "timed_out": false,
-   "first_line": "limits: 9 claims, 9 held, 0 untested (max 0)",
-   "cannot_decide_line": ""
-  },
-  {
-   "condition": "no-git",
-   "guard": "check_live.py",
-   "rc": 0,
-   "timed_out": false,
-   "first_line": "the served page matches this checkout (987 figures compared)",
-   "cannot_decide_line": ""
-  },
-  {
-   "condition": "no-git",
-   "guard": "check_malformed_claim.py",
-   "rc": 0,
-   "timed_out": false,
-   "first_line": "malformed-input claim matches the tests: 7 cases",
-   "cannot_decide_line": ""
-  },
-  {
-   "condition": "no-git",
-   "guard": "check_mech_chart.py",
-   "rc": 0,
-   "timed_out": false,
-   "first_line": "mech chart matches bench/results.json: 8 captures, 21 findings",
-   "cannot_decide_line": ""
-  },
-  {
-   "condition": "no-git",
-   "guard": "check_memory_claim.py",
-   "rc": 0,
-   "timed_out": false,
-   "first_line": "memory claim matches bench/results.json on the page and in the README: 122 MB peak on a 50.5 MB capture, 2.54 times the file",
-   "cannot_decide_line": ""
-  },
-  {
-   "condition": "no-git",
-   "guard": "check_method_thresholds.py",
-   "rc": 0,
-   "timed_out": false,
-   "first_line": "method: 21 published thresholds, each the number sakshi/detect.py applies",
-   "cannot_decide_line": ""
-  },
-  {
-   "condition": "no-git",
-   "guard": "check_numbers.py",
-   "rc": 0,
-   "timed_out": false,
-   "first_line": "docs/NUMBERS.md matches its register: 19 record(s) and 10 question(s) enumerated, 20 file(s) in bench/ scanned of which 1 is the register itself, every record file named, and 131 line(s) of the page i",
-   "cannot_decide_line": ""
-  },
-  {
-   "condition": "no-git",
-   "guard": "check_page.py",
-   "rc": 0,
-   "timed_out": false,
-   "first_line": "page numbers match the committed bench (129 checks)",
-   "cannot_decide_line": ""
-  },
-  {
-   "condition": "no-git",
-   "guard": "check_page_budget.py",
-   "rc": 0,
-   "timed_out": false,
-   "first_line": "the report page is inside every budget: 3 capture(s) measured, widest 2026-12-10-Macfinger-ClickFix-sends-DowntheDRAIN-infostealer.pcap is 101,782 bytes (13,146 gzipped), 2,791 elements in 13 tables, ",
-   "cannot_decide_line": ""
-  },
-  {
-   "condition": "no-git",
-   "guard": "check_page_complete.py",
-   "rc": 0,
-   "timed_out": false,
-   "first_line": "ok   3 page(s) complete and above their floor, 2 JSON file(s) parse, 7 named writer(s) routed through atomic_io, 26 write site(s) scanned (26 excused in place)",
-   "cannot_decide_line": ""
-  },
-  {
-   "condition": "no-git",
-   "guard": "check_page_stamp.py",
-   "rc": 0,
-   "timed_out": false,
-   "first_line": "2 page source(s): one net delay declared once and used once, no delay in the header, and the net reveals only what is on screen",
-   "cannot_decide_line": ""
-  },
-  {
-   "condition": "no-git",
-   "guard": "check_palette.py",
-   "rc": null,
-   "timed_out": true,
-   "first_line": "Command '['bash', '-c', 'python3 scripts/check_palette.py']' timed out after 20 seconds",
-   "cannot_decide_line": ""
-  },
-  {
-   "condition": "no-git",
-   "guard": "check_performance_doc.py",
-   "rc": 0,
-   "timed_out": false,
-   "first_line": "docs/PERFORMANCE.md matches its records: 58 line(s) rendered from 3 capture(s) in phase-profile.json and 3 in page-profile.json, identical character for character",
-   "cannot_decide_line": ""
-  },
-  {
-   "condition": "no-git",
-   "guard": "check_protocol_accounting.py",
-   "rc": 0,
-   "timed_out": false,
-   "first_line": "protocol accounting reconciles on every fixture; 3 protocol(s) named",
-   "cannot_decide_line": ""
-  },
-  {
-   "condition": "no-git",
-   "guard": "check_protocol_claims.py",
-   "rc": 0,
-   "timed_out": false,
-   "first_line": "re-measured: 45 numbers across 10 coverage cards all match the captures they name",
-   "cannot_decide_line": ""
-  },
-  {
-   "condition": "no-git",
-   "guard": "check_protocol_table.py",
-   "rc": 0,
-   "timed_out": false,
-   "first_line": "the protocol table matches a fresh scan of the captures it names",
-   "cannot_decide_line": ""
-  },
-  {
-   "condition": "no-git",
-   "guard": "check_readme_render.py",
-   "rc": 0,
-   "timed_out": false,
-   "first_line": "8 images (1 local, 7 remote), 277 table lines scanned, 1 live links",
-   "cannot_decide_line": ""
-  },
-  {
-   "condition": "no-git",
-   "guard": "check_readme_row_numbers.py",
-   "rc": 3,
-   "timed_out": false,
-   "first_line": "skip  tree: git show HEAD:README.md failed in /tmp/sakshi-no-git-no5m8pao/tree: fatal: not a git repository (or any of the parent directories): .git",
-   "cannot_decide_line": ""
-  },
-  {
-   "condition": "no-git",
-   "guard": "check_records_carry_content.py",
-   "rc": 0,
-   "timed_out": false,
-   "first_line": "records: 596 across 10 parser/fixture pairs, every one carries decoded content",
-   "cannot_decide_line": ""
-  },
-  {
-   "condition": "no-git",
-   "guard": "check_refusal_instructions.py",
-   "rc": 0,
-   "timed_out": false,
-   "first_line": "instructs capture.py:304  ' - pass - to read a stream on stdin'",
-   "cannot_decide_line": ""
-  },
-  {
-   "condition": "no-git",
-   "guard": "check_rendered_sizes.py",
-   "rc": 0,
-   "timed_out": false,
-   "first_line": "  4 drawing(s) hidden at 1440px by a responsive rule: narrow-only",
-   "cannot_decide_line": ""
-  },
-  {
-   "condition": "no-git",
-   "guard": "check_report_layout.py",
-   "rc": 0,
-   "timed_out": false,
-   "first_line": "report layout: no cell past its box in every table, the tables fit their wrappers, the document does not scroll sideways, and the digest matches the width - measured on smb2-session.pcap at 1440px and",
-   "cannot_decide_line": ""
-  },
-  {
-   "condition": "no-git",
-   "guard": "check_section_ownership.py",
-   "rc": 0,
-   "timed_out": false,
-   "first_line": "8 section(s): 7 checked by check_page, 1 owned by a gate that exists and runs (compared -> scripts/check_compare_numbers.py)",
-   "cannot_decide_line": ""
-  },
-  {
-   "condition": "no-git",
-   "guard": "check_sections.py",
-   "rc": 0,
-   "timed_out": false,
-   "first_line": "sections carry the drawings the page claims: 14 check(s) over 4 named section(s), 8 header block(s), the phone-width source and 2 build markers",
-   "cannot_decide_line": ""
-  },
-  {
-   "condition": "no-git",
-   "guard": "check_self_test.py",
-   "rc": 0,
-   "timed_out": false,
-   "first_line": "     72 -> check_console_figures.py",
-   "cannot_decide_line": ""
-  },
-  {
-   "condition": "no-git",
-   "guard": "check_silent_skips.py",
-   "rc": 0,
-   "timed_out": false,
-   "first_line": "36 skip-shaped branch(es): 36 return 3 (cannot decide) and 0 still return 0; each is registered with a reason and a route it runs on instead",
-   "cannot_decide_line": ""
-  },
-  {
-   "condition": "no-git",
-   "guard": "check_speed_claims.py",
-   "rc": 0,
-   "timed_out": false,
-   "first_line": "speed claims match bench/speed.json: 8.6 MB, 10,172 packets, 0.14 s, 73,180 packets/s, 47.6 MB, 39,565 packets, 0.45 s, 87,148 packets/s on AMD EPYC 9655P 96-Core Processor x1 - bytes, packets, second",
-   "cannot_decide_line": ""
-  },
-  {
-   "condition": "no-git",
-   "guard": "check_staged.py",
-   "rc": 3,
-   "timed_out": false,
-   "first_line": "CANNOT CHECK: this tree has no git index to read (fatal: not a git repository (or any of the parent directories): .git), so nothing could be checked. Run it in a clone with its history: `git fetch --u",
-   "cannot_decide_line": "CANNOT CHECK: this tree has no git index to read (fatal: not a git repository (or any of the parent directories): .git), so nothing could be checked. Run it in a clone with its history: `git fetch --u"
-  },
-  {
-   "condition": "no-git",
-   "guard": "check_svg_claims.py",
-   "rc": 3,
-   "timed_out": false,
-   "first_line": "  - CANNOT CHECK tree: no origin/main to read the figures at (fatal: not a git repository (or any of the parent directories): .git), so nothing can own a drawn number. Clone the repository with its hi",
-   "cannot_decide_line": "  - CANNOT CHECK tree: no origin/main to read the figures at (fatal: not a git repository (or any of the parent directories): .git), so nothing can own a drawn number. Clone the repository with its hi"
-  },
-  {
-   "condition": "no-git",
-   "guard": "check_test_count_moves.py",
-   "rc": 3,
-   "timed_out": false,
-   "first_line": "CANNOT CHECK: could not read the test files at HEAD and at HEAD~1, so the count cannot be compared with anything",
-   "cannot_decide_line": "CANNOT CHECK: could not read the test files at HEAD and at HEAD~1, so the count cannot be compared with anything"
-  },
-  {
-   "condition": "no-git",
-   "guard": "check_test_parity.py",
-   "rc": null,
-   "timed_out": true,
-   "first_line": "Command '['bash', '-c', 'python3 scripts/check_test_parity.py']' timed out after 20 seconds",
-   "cannot_decide_line": ""
-  },
-  {
-   "condition": "no-git",
-   "guard": "check_test_temp_root.py",
-   "rc": 0,
-   "timed_out": false,
-   "first_line": "ok    no test module makes its own temporary directory; every case lives under the run root",
-   "cannot_decide_line": ""
-  },
-  {
-   "condition": "no-git",
-   "guard": "check_url_recall.py",
-   "rc": 0,
-   "timed_out": false,
-   "first_line": "url-recall: OK - 49 published URLs, 49 hosts in the capture, 46 named by a parsed section, 3 listed only as a flow endpoint, 0 named nowhere",
-   "cannot_decide_line": ""
-  },
-  {
-   "condition": "no-git",
-   "guard": "check_workflow_scripts.py",
-   "rc": 0,
-   "timed_out": false,
-   "first_line": "5 run: bodies parse as shell (0 single-quoted container script(s) checked for an early closing quote): the clone commits as him, so the identity guard has something to read, Run the CLI on a real capt",
-   "cannot_decide_line": ""
-  },
-  {
-   "condition": "no-git",
-   "guard": "check_workflow_timeouts.py",
-   "rc": 0,
-   "timed_out": false,
-   "first_line": "1 step(s) with inner timeouts: each sums below its own outer cap by at least 120 s",
-   "cannot_decide_line": ""
-  },
-  {
-   "condition": "no-git",
-   "guard": "check_worktree_matches_index.py",
-   "rc": 3,
-   "timed_out": false,
-   "first_line": "CANNOT CHECK: this tree has no git index to read (fatal: not a git repository (or any of the parent directories): .git), so nothing could be checked. Run it in a clone with its history: `git fetch --u",
-   "cannot_decide_line": "CANNOT CHECK: this tree has no git index to read (fatal: not a git repository (or any of the parent directories): .git), so nothing could be checked. Run it in a clone with its history: `git fetch --u"
-  },
-  {
    "condition": "no-corpus",
    "guard": "check_all.py",
    "rc": null,
@@ -2515,6 +2028,559 @@
    "timed_out": false,
    "first_line": "all 294 tracked files git calls clean match the blobs the index holds (0 with visible edits skipped)",
    "cannot_decide_line": ""
+  },
+  {
+   "condition": "no-git",
+   "guard": "check_all.py",
+   "rc": null,
+   "timed_out": true,
+   "first_line": "Command '['bash', '-c', 'python3 scripts/check_all.py']' timed out after 20 seconds",
+   "cannot_decide_line": ""
+  },
+  {
+   "condition": "no-git",
+   "guard": "check_assets.py",
+   "rc": 0,
+   "timed_out": false,
+   "first_line": "7 pages scanned under ., 38 local references, 0 missing",
+   "cannot_decide_line": ""
+  },
+  {
+   "condition": "no-git",
+   "guard": "check_blind_chart.py",
+   "rc": 0,
+   "timed_out": false,
+   "first_line": "blind chart matches bench/results.json: unread 203,894, encrypted 74,235,028 bytes",
+   "cannot_decide_line": ""
+  },
+  {
+   "condition": "no-git",
+   "guard": "check_build_json.py",
+   "rc": 3,
+   "timed_out": false,
+   "first_line": "CANNOT CHECK: this tree has no git history to read (fatal: not a git repository (or any of the parent directories): .git), so nothing could be checked. Run it in a clone with its history: `git fetch -",
+   "cannot_decide_line": "CANNOT CHECK: this tree has no git history to read (fatal: not a git repository (or any of the parent directories): .git), so nothing could be checked. Run it in a clone with its history: `git fetch -"
+  },
+  {
+   "condition": "no-git",
+   "guard": "check_build_stamp.py",
+   "rc": 3,
+   "timed_out": false,
+   "first_line": "CANNOT CHECK: this tree has no git history to read (fatal: not a git repository (or any of the parent directories): .git), so nothing could be checked. Run it in a clone with its history: `git fetch -",
+   "cannot_decide_line": "CANNOT CHECK: this tree has no git history to read (fatal: not a git repository (or any of the parent directories): .git), so nothing could be checked. Run it in a clone with its history: `git fetch -"
+  },
+  {
+   "condition": "no-git",
+   "guard": "check_bypasses.py",
+   "rc": 0,
+   "timed_out": false,
+   "first_line": "bypasses: 0 declared, every one naming a real commit, a real gate, a reason that names it and a replacement check that exists",
+   "cannot_decide_line": ""
+  },
+  {
+   "condition": "no-git",
+   "guard": "check_checkout_bytes.py",
+   "rc": 0,
+   "timed_out": false,
+   "first_line": "228 tracked text file(s), none with a CRLF, and .gitattributes pins '* -text'",
+   "cannot_decide_line": ""
+  },
+  {
+   "condition": "no-git",
+   "guard": "check_ci_parity.py",
+   "rc": 0,
+   "timed_out": false,
+   "first_line": "CI runs 3 check(s); the runner runs 2 itself, 0 through a guard, 0 through a test; 1 declared; 0 unproven",
+   "cannot_decide_line": ""
+  },
+  {
+   "condition": "no-git",
+   "guard": "check_cited_sources.py",
+   "rc": 3,
+   "timed_out": false,
+   "first_line": "CANNOT CHECK: this tree has no git index to read (fatal: not a git repository (or any of the parent directories): .git), so nothing could be checked. Run it in a clone with its history: `git fetch --u",
+   "cannot_decide_line": "CANNOT CHECK: this tree has no git index to read (fatal: not a git repository (or any of the parent directories): .git), so nothing could be checked. Run it in a clone with its history: `git fetch --u"
+  },
+  {
+   "condition": "no-git",
+   "guard": "check_commit_identity.py",
+   "rc": 3,
+   "timed_out": false,
+   "first_line": "CANNOT CHECK: this tree has no history git can read (fatal: not a git repository (or any of the parent directories): .git), so no commit could be checked. Run it in a clone with its history: `git fetc",
+   "cannot_decide_line": "CANNOT CHECK: this tree has no history git can read (fatal: not a git repository (or any of the parent directories): .git), so no commit could be checked. Run it in a clone with its history: `git fetc"
+  },
+  {
+   "condition": "no-git",
+   "guard": "check_compare_numbers.py",
+   "rc": 0,
+   "timed_out": false,
+   "first_line": "compare: 28 capture row(s) and the totals on the page match compare-results.json exactly",
+   "cannot_decide_line": ""
+  },
+  {
+   "condition": "no-git",
+   "guard": "check_compare_table_rendered.py",
+   "rc": 0,
+   "timed_out": false,
+   "first_line": "compare tables: 28 capture row(s) plus totals, and 8 published-answer row(s), are exactly what the measurement files produce",
+   "cannot_decide_line": ""
+  },
+  {
+   "condition": "no-git",
+   "guard": "check_console_counter.py",
+   "rc": 0,
+   "timed_out": false,
+   "first_line": "console counter: 5 assertion(s) over docs/console.html, counting findings and naming the informational lines",
+   "cannot_decide_line": ""
+  },
+  {
+   "condition": "no-git",
+   "guard": "check_console_figures.py",
+   "rc": 0,
+   "timed_out": false,
+   "first_line": "console block matches the recorded run: 20 number(s), every one on both sides, including packets 155",
+   "cannot_decide_line": ""
+  },
+  {
+   "condition": "no-git",
+   "guard": "check_console_samples.py",
+   "rc": 0,
+   "timed_out": false,
+   "first_line": "console samples match the fixtures byte for byte (13 captures), and the analyser comes from ./engine/",
+   "cannot_decide_line": ""
+  },
+  {
+   "condition": "no-git",
+   "guard": "check_decoder_equivalence.py",
+   "rc": 0,
+   "timed_out": false,
+   "first_line": "decoder equivalence: 2 capture(s) byte-identical to the baseline (json and html digests, packets, findings, files, flows)",
+   "cannot_decide_line": ""
+  },
+  {
+   "condition": "no-git",
+   "guard": "check_engine_sync.py",
+   "rc": 0,
+   "timed_out": false,
+   "first_line": "docs/engine/ matches sakshi/ by content (12 modules), the page loads it, and .nojekyll is in place",
+   "cannot_decide_line": ""
+  },
+  {
+   "condition": "no-git",
+   "guard": "check_figures_record.py",
+   "rc": 0,
+   "timed_out": false,
+   "first_line": "ok   27 figure(s), every one with a note; 4 name a hub row",
+   "cannot_decide_line": ""
+  },
+  {
+   "condition": "no-git",
+   "guard": "check_flag_returns.py",
+   "rc": 0,
+   "timed_out": false,
+   "first_line": "36 flag-gated early return(s), each declared with the reason it returns and none of them switching off another flag's work",
+   "cannot_decide_line": ""
+  },
+  {
+   "condition": "no-git",
+   "guard": "check_format_fixtures.py",
+   "rc": 0,
+   "timed_out": false,
+   "first_line": "format fixtures match the generator: 18 files, by content, and the page states 18 fixture captures",
+   "cannot_decide_line": ""
+  },
+  {
+   "condition": "no-git",
+   "guard": "check_ground_truth_labels.py",
+   "rc": 0,
+   "timed_out": false,
+   "first_line": "ground truth: 10 published file hashes across 5 exercises, every one labelled in its notes; 10 records carry their section or location; 5 unlabelled 64-hex strings refused",
+   "cannot_decide_line": ""
+  },
+  {
+   "condition": "no-git",
+   "guard": "check_guards_fail.py",
+   "rc": 1,
+   "timed_out": false,
+   "first_line": "note  no shallow clone available (fatal: '/tmp/sakshi-no-git-xs57sylw/tree' does not appear to be a git repository",
+   "cannot_decide_line": ""
+  },
+  {
+   "condition": "no-git",
+   "guard": "check_industrial_corpus.py",
+   "rc": 0,
+   "timed_out": false,
+   "first_line": "industrial corpus reproduces: 9 captures, 2885 packets, 153520 bytes, reconciled True",
+   "cannot_decide_line": ""
+  },
+  {
+   "condition": "no-git",
+   "guard": "check_input_dependence.py",
+   "rc": 0,
+   "timed_out": false,
+   "first_line": "smb2-session-head           187 packets  inspected 90.78%  unread  4.62%  reconciled yes  4 findings",
+   "cannot_decide_line": ""
+  },
+  {
+   "condition": "no-git",
+   "guard": "check_inspected_credit.py",
+   "rc": 0,
+   "timed_out": false,
+   "first_line": "inspected credit: 18 fixtures, 1943499 inspected bytes, every class as recorded",
+   "cannot_decide_line": ""
+  },
+  {
+   "condition": "no-git",
+   "guard": "check_limits_backed.py",
+   "rc": 0,
+   "timed_out": false,
+   "first_line": "limits: 9 claims, 9 held, 0 untested (max 0)",
+   "cannot_decide_line": ""
+  },
+  {
+   "condition": "no-git",
+   "guard": "check_live.py",
+   "rc": 0,
+   "timed_out": false,
+   "first_line": "the served page matches this checkout (987 figures compared)",
+   "cannot_decide_line": ""
+  },
+  {
+   "condition": "no-git",
+   "guard": "check_malformed_claim.py",
+   "rc": 0,
+   "timed_out": false,
+   "first_line": "malformed-input claim matches the tests: 7 cases",
+   "cannot_decide_line": ""
+  },
+  {
+   "condition": "no-git",
+   "guard": "check_mech_chart.py",
+   "rc": 0,
+   "timed_out": false,
+   "first_line": "mech chart matches bench/results.json: 8 captures, 21 findings",
+   "cannot_decide_line": ""
+  },
+  {
+   "condition": "no-git",
+   "guard": "check_memory_claim.py",
+   "rc": 0,
+   "timed_out": false,
+   "first_line": "memory claim matches bench/results.json on the page and in the README: 122 MB peak on a 50.5 MB capture, 2.54 times the file",
+   "cannot_decide_line": ""
+  },
+  {
+   "condition": "no-git",
+   "guard": "check_method_thresholds.py",
+   "rc": 0,
+   "timed_out": false,
+   "first_line": "method: 21 published thresholds, each the number sakshi/detect.py applies",
+   "cannot_decide_line": ""
+  },
+  {
+   "condition": "no-git",
+   "guard": "check_numbers.py",
+   "rc": 0,
+   "timed_out": false,
+   "first_line": "docs/NUMBERS.md matches its register: 19 record(s) and 10 question(s) enumerated, 20 file(s) in bench/ scanned of which 1 is the register itself, every record file named, and 129 line(s) of the page i",
+   "cannot_decide_line": ""
+  },
+  {
+   "condition": "no-git",
+   "guard": "check_page.py",
+   "rc": 0,
+   "timed_out": false,
+   "first_line": "page numbers match the committed bench (129 checks)",
+   "cannot_decide_line": ""
+  },
+  {
+   "condition": "no-git",
+   "guard": "check_page_budget.py",
+   "rc": 0,
+   "timed_out": false,
+   "first_line": "the report page is inside every budget: 3 capture(s) measured, widest 2026-12-10-Macfinger-ClickFix-sends-DowntheDRAIN-infostealer.pcap is 101,782 bytes (13,146 gzipped), 2,791 elements in 13 tables, ",
+   "cannot_decide_line": ""
+  },
+  {
+   "condition": "no-git",
+   "guard": "check_page_complete.py",
+   "rc": 0,
+   "timed_out": false,
+   "first_line": "ok   3 page(s) complete and above their floor, 2 JSON file(s) parse, 7 named writer(s) routed through atomic_io, 26 write site(s) scanned (26 excused in place)",
+   "cannot_decide_line": ""
+  },
+  {
+   "condition": "no-git",
+   "guard": "check_page_stamp.py",
+   "rc": 0,
+   "timed_out": false,
+   "first_line": "2 page source(s): one net delay declared once and used once, no delay in the header, and the net reveals only what is on screen",
+   "cannot_decide_line": ""
+  },
+  {
+   "condition": "no-git",
+   "guard": "check_palette.py",
+   "rc": null,
+   "timed_out": true,
+   "first_line": "Command '['bash', '-c', 'python3 scripts/check_palette.py']' timed out after 20 seconds",
+   "cannot_decide_line": ""
+  },
+  {
+   "condition": "no-git",
+   "guard": "check_performance_doc.py",
+   "rc": 0,
+   "timed_out": false,
+   "first_line": "docs/PERFORMANCE.md matches its records: 58 line(s) rendered from 3 capture(s) in phase-profile.json and 3 in page-profile.json, identical character for character",
+   "cannot_decide_line": ""
+  },
+  {
+   "condition": "no-git",
+   "guard": "check_protocol_accounting.py",
+   "rc": 0,
+   "timed_out": false,
+   "first_line": "protocol accounting reconciles on every fixture; 3 protocol(s) named",
+   "cannot_decide_line": ""
+  },
+  {
+   "condition": "no-git",
+   "guard": "check_protocol_claims.py",
+   "rc": 0,
+   "timed_out": false,
+   "first_line": "re-measured: 45 numbers across 10 coverage cards all match the captures they name",
+   "cannot_decide_line": ""
+  },
+  {
+   "condition": "no-git",
+   "guard": "check_protocol_table.py",
+   "rc": 0,
+   "timed_out": false,
+   "first_line": "the protocol table matches a fresh scan of the captures it names",
+   "cannot_decide_line": ""
+  },
+  {
+   "condition": "no-git",
+   "guard": "check_readme_render.py",
+   "rc": 0,
+   "timed_out": false,
+   "first_line": "8 images (1 local, 7 remote), 277 table lines scanned, 1 live links",
+   "cannot_decide_line": ""
+  },
+  {
+   "condition": "no-git",
+   "guard": "check_readme_row_numbers.py",
+   "rc": 3,
+   "timed_out": false,
+   "first_line": "skip  tree: git show HEAD:README.md failed in /tmp/sakshi-no-git-xs57sylw/tree: fatal: not a git repository (or any of the parent directories): .git",
+   "cannot_decide_line": ""
+  },
+  {
+   "condition": "no-git",
+   "guard": "check_records_carry_content.py",
+   "rc": 0,
+   "timed_out": false,
+   "first_line": "records: 596 across 10 parser/fixture pairs, every one carries decoded content",
+   "cannot_decide_line": ""
+  },
+  {
+   "condition": "no-git",
+   "guard": "check_refusal_instructions.py",
+   "rc": 0,
+   "timed_out": false,
+   "first_line": "instructs capture.py:304  ' - pass - to read a stream on stdin'",
+   "cannot_decide_line": ""
+  },
+  {
+   "condition": "no-git",
+   "guard": "check_rendered_sizes.py",
+   "rc": 0,
+   "timed_out": false,
+   "first_line": "  4 drawing(s) hidden at 1440px by a responsive rule: narrow-only",
+   "cannot_decide_line": ""
+  },
+  {
+   "condition": "no-git",
+   "guard": "check_report_layout.py",
+   "rc": null,
+   "timed_out": true,
+   "first_line": "Command '['bash', '-c', 'python3 scripts/check_report_layout.py']' timed out after 20 seconds",
+   "cannot_decide_line": ""
+  },
+  {
+   "condition": "no-git",
+   "guard": "check_section_ownership.py",
+   "rc": 0,
+   "timed_out": false,
+   "first_line": "8 section(s): 7 checked by check_page, 1 owned by a gate that exists and runs (compared -> scripts/check_compare_numbers.py)",
+   "cannot_decide_line": ""
+  },
+  {
+   "condition": "no-git",
+   "guard": "check_sections.py",
+   "rc": 0,
+   "timed_out": false,
+   "first_line": "sections carry the drawings the page claims: 14 check(s) over 4 named section(s), 8 header block(s), the phone-width source and 2 build markers",
+   "cannot_decide_line": ""
+  },
+  {
+   "condition": "no-git",
+   "guard": "check_self_test.py",
+   "rc": 0,
+   "timed_out": false,
+   "first_line": "     72 -> check_console_figures.py",
+   "cannot_decide_line": ""
+  },
+  {
+   "condition": "no-git",
+   "guard": "check_silent_skips.py",
+   "rc": 0,
+   "timed_out": false,
+   "first_line": "36 skip-shaped branch(es): 36 return 3 (cannot decide) and 0 still return 0; each is registered with a reason and a route it runs on instead",
+   "cannot_decide_line": ""
+  },
+  {
+   "condition": "no-git",
+   "guard": "check_speed_claims.py",
+   "rc": 0,
+   "timed_out": false,
+   "first_line": "speed claims match bench/speed.json: 8.6 MB, 10,172 packets, 0.14 s, 73,180 packets/s, 47.6 MB, 39,565 packets, 0.45 s, 87,148 packets/s on AMD EPYC 9655P 96-Core Processor x1 - bytes, packets, second",
+   "cannot_decide_line": ""
+  },
+  {
+   "condition": "no-git",
+   "guard": "check_staged.py",
+   "rc": 3,
+   "timed_out": false,
+   "first_line": "CANNOT CHECK: this tree has no git index to read (fatal: not a git repository (or any of the parent directories): .git), so nothing could be checked. Run it in a clone with its history: `git fetch --u",
+   "cannot_decide_line": "CANNOT CHECK: this tree has no git index to read (fatal: not a git repository (or any of the parent directories): .git), so nothing could be checked. Run it in a clone with its history: `git fetch --u"
+  },
+  {
+   "condition": "no-git",
+   "guard": "check_svg_claims.py",
+   "rc": 3,
+   "timed_out": false,
+   "first_line": "  - CANNOT CHECK tree: no origin/main to read the figures at (fatal: not a git repository (or any of the parent directories): .git), so nothing can own a drawn number. Clone the repository with its hi",
+   "cannot_decide_line": "  - CANNOT CHECK tree: no origin/main to read the figures at (fatal: not a git repository (or any of the parent directories): .git), so nothing can own a drawn number. Clone the repository with its hi"
+  },
+  {
+   "condition": "no-git",
+   "guard": "check_test_count_moves.py",
+   "rc": 3,
+   "timed_out": false,
+   "first_line": "CANNOT CHECK: could not read the test files at HEAD and at HEAD~1, so the count cannot be compared with anything",
+   "cannot_decide_line": "CANNOT CHECK: could not read the test files at HEAD and at HEAD~1, so the count cannot be compared with anything"
+  },
+  {
+   "condition": "no-git",
+   "guard": "check_test_parity.py",
+   "rc": 3,
+   "timed_out": false,
+   "first_line": "CANNOT CHECK: the committed build record names commit 86bb3e5 and this history does not contain it (the suite's record control cannot run against a truncated or synthetic history), so nothing could be",
+   "cannot_decide_line": "CANNOT CHECK: the committed build record names commit 86bb3e5 and this history does not contain it (the suite's record control cannot run against a truncated or synthetic history), so nothing could be"
+  },
+  {
+   "condition": "no-git",
+   "guard": "check_test_temp_root.py",
+   "rc": 0,
+   "timed_out": false,
+   "first_line": "ok    no test module makes its own temporary directory; every case lives under the run root",
+   "cannot_decide_line": ""
+  },
+  {
+   "condition": "no-git",
+   "guard": "check_url_recall.py",
+   "rc": 0,
+   "timed_out": false,
+   "first_line": "url-recall: OK - 49 published URLs, 49 hosts in the capture, 46 named by a parsed section, 3 listed only as a flow endpoint, 0 named nowhere",
+   "cannot_decide_line": ""
+  },
+  {
+   "condition": "no-git",
+   "guard": "check_workflow_scripts.py",
+   "rc": 0,
+   "timed_out": false,
+   "first_line": "5 run: bodies parse as shell (0 single-quoted container script(s) checked for an early closing quote): the clone commits as him, so the identity guard has something to read, Run the CLI on a real capt",
+   "cannot_decide_line": ""
+  },
+  {
+   "condition": "no-git",
+   "guard": "check_workflow_timeouts.py",
+   "rc": 0,
+   "timed_out": false,
+   "first_line": "1 step(s) with inner timeouts: each sums below its own outer cap by at least 120 s",
+   "cannot_decide_line": ""
+  },
+  {
+   "condition": "no-git",
+   "guard": "check_worktree_matches_index.py",
+   "rc": 3,
+   "timed_out": false,
+   "first_line": "CANNOT CHECK: this tree has no git index to read (fatal: not a git repository (or any of the parent directories): .git), so nothing could be checked. Run it in a clone with its history: `git fetch --u",
+   "cannot_decide_line": "CANNOT CHECK: this tree has no git index to read (fatal: not a git repository (or any of the parent directories): .git), so nothing could be checked. Run it in a clone with its history: `git fetch --u"
+  },
+  {
+   "condition": "slow",
+   "guard": "check_all.py",
+   "rc": null,
+   "timed_out": true,
+   "first_line": "Command '['bash', '-c', 'python3 scripts/check_all.py']' timed out after 60 seconds",
+   "cannot_decide_line": ""
+  },
+  {
+   "condition": "slow",
+   "guard": "check_commit_identity.py",
+   "rc": 0,
+   "timed_out": false,
+   "first_line": "every one of the 403 commits in this history is Venkata Satya Samrudh Dwivedula <samrudhdwivedula12@gmail.com> as author and committer, and HEAD carries no co-author trailer",
+   "cannot_decide_line": ""
+  },
+  {
+   "condition": "slow",
+   "guard": "check_guards_fail.py",
+   "rc": 1,
+   "timed_out": false,
+   "first_line": "ok   build_build_json rejected: a served file is appended to and the record is not regenerated, which is the state a landing leaves when it edits a page after the record was written: the site still lo",
+   "cannot_decide_line": ""
+  },
+  {
+   "condition": "slow",
+   "guard": "check_palette.py",
+   "rc": null,
+   "timed_out": true,
+   "first_line": "Command '['bash', '-c', 'python3 scripts/check_palette.py']' timed out after 60 seconds",
+   "cannot_decide_line": ""
+  },
+  {
+   "condition": "slow",
+   "guard": "check_rendered_sizes.py",
+   "rc": 0,
+   "timed_out": false,
+   "first_line": "  4 drawing(s) hidden at 1440px by a responsive rule: narrow-only",
+   "cannot_decide_line": ""
+  },
+  {
+   "condition": "slow",
+   "guard": "check_report_layout.py",
+   "rc": 0,
+   "timed_out": false,
+   "first_line": "report layout: no cell past its box in every table, the tables fit their wrappers, the document does not scroll sideways, and the digest matches the width - measured on smb2-session.pcap at 1440px and",
+   "cannot_decide_line": ""
+  },
+  {
+   "condition": "slow",
+   "guard": "check_staged.py",
+   "rc": 0,
+   "timed_out": false,
+   "first_line": "294 tracked file(s) examined, each identical to its index blob",
+   "cannot_decide_line": ""
+  },
+  {
+   "condition": "slow",
+   "guard": "check_test_parity.py",
+   "rc": null,
+   "timed_out": true,
+   "first_line": "Command '['bash', '-c', 'python3 scripts/check_test_parity.py']' timed out after 60 seconds",
+   "cannot_decide_line": ""
   }
- ]
+ ],
+ "slow_cap_seconds": 60
 }
