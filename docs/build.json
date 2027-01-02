@@ -1,9 +1,9 @@
 {
-  "commit": "84a670cc7114b324afb04f884f23a56342b9d63d",
+  "commit": "ce572540458f6a84bec23aea4d47f4a95872a296",
   "files": {
     ".nojekyll": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "404.html": "64100af52a1aafe009f786b8dcd99230843467cd8bfb49662f08caf31a919ef9",
-    "GUARDS.md": "4f3edcf777bfab0e5799ceb9c698bfae79b42ec44ab7f76a8ab871c1fb2438af",
+    "GUARDS.md": "f4380d402c6828a5996c8bb3a379717f5d8d0d2724039dc858589d94343f6dbf",
     "MEASUREMENTS.md": "607320c66062b893b3a06286e8ba442e456b513df2b3071053fe3466ff97a48c",
     "METHOD.md": "ee61a7e810bf9a2c998250430f527a9568b60cb4347cd5a3ed17d3ebe45a8888",
     "PERFORMANCE.md": "9bd098a2f42f88d25c653a112f7917feb9a4ca71630734dcefb4fd78a6fd14d1",
@@ -59,8 +59,8 @@
     "system.js": "d0a64ad44909dd63cbac9fd5429b072ccbddc3754836458679f6bcb490e4718a",
     "terms.html": "54676338ce4812943f779e214e7b019841618b7e344057a490a6f1a3bc99bbf7"
   },
-  "generated": "2027-01-02T01:01:08Z",
-  "note": "Each hash below is the byte-for-byte hash of the file this site serves, taken from the working tree that was committed with this record. Commit 84a670cc7114b324afb04f884f23a56342b9d63d is an ancestor of the commit that carries this record and its tree holds every path listed here, which is what makes the provenance checkable; it does not hold the same bytes for the files that change touched. This record cannot name the commit that carries it - a file cannot contain its own commit's hash - and build.json itself is the one served file it does not hash.",
-  "short": "84a670c",
-  "tree": "36d5741dd9a7df5bd45d93b0e694353caa43adcf"
+  "generated": "2027-01-02T01:59:21Z",
+  "note": "Each hash below is the byte-for-byte hash of the file this site serves, taken from the working tree that was committed with this record. Commit ce572540458f6a84bec23aea4d47f4a95872a296 is an ancestor of the commit that carries this record and its tree holds every path listed here, which is what makes the provenance checkable; it does not hold the same bytes for the files that change touched. This record cannot name the commit that carries it - a file cannot contain its own commit's hash - and build.json itself is the one served file it does not hash.",
+  "short": "ce57254",
+  "tree": "4b166ebc3d41fdd43098e276d6caeffbfdc6165f"
 }
