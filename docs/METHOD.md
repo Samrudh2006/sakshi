@@ -34,6 +34,17 @@ the headline "uninspected" number counts only `gap` bytes.
 snaplen truncation (`origlen > caplen`) and TCP gaps (sequence space the capture never contained,
 counted as `stream_gap_bytes`). Neither is ever added to `inspected`.
 
+**A direction nothing read is described, even when the other side parsed.** A capture that
+starts mid-download has its request line in one direction and the file in the other, and the
+byte-level shape and the magic-to-trailer carve are decided per direction rather than per
+stream, so the side that carried the file is described instead of left with a reason and no
+measurement. On `id1-cn_packet-injection.pcap` that side is a 30,720-byte response body: entropy
+6.88 bits per byte over the whole window, one 18-byte block repeated 107 times from offset 1443
+at stride 1. A shape is a lead and claims no inspected bytes; across all 28 corpus captures the
+change moves no byte between the classes. The size of this gain is shown on one capture only,
+because it is the only capture in the corpus with a large one-sided silent direction: the same
+path is exercised by the repository fixture and, at one byte, by `2026-08-10-traffic.pcap`.
+
 **Resource limits are reported, not hidden.** Stream buffers are capped per direction and in total;
 when a cap bites, the bytes are reported as `stream_buffer_cap`. When the TLS/HTTP parser stops at
 its parse limit, the remainder is `stream_analysis_limit`. When a parser raises, the stream's bytes

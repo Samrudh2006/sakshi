@@ -641,6 +641,10 @@ def shape(buf):
         counts[byte] = counts.get(byte, 0) + 1
     total = float(len(data))
     entropy = -sum((count / total) * math.log(count / total, 2) for count in counts.values())
+    # A buffer of one repeated byte sums to -0.0, which is a sign on a number that has no
+    # direction: report the zero an analyst can read.
+    if entropy == 0:
+        entropy = 0.0
     blocks = {}
     for index in range(0, len(data) - SHAPE_BLOCK + 1):
         blocks.setdefault(data[index:index + SHAPE_BLOCK], []).append(index)

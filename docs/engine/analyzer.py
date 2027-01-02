@@ -762,14 +762,23 @@ class Analysis(object):
         # well as the byte count. Framed transports are named out because their payload carries
         # the transport's own headers, and a magic-to-trailer carve through them yields a
         # corrupt file with a sha256 of its own.
-        no_parser_read = parsed_a + parsed_b == 0 and app in (None, "unknown", "http")
-        if no_parser_read:
+        # The question is per direction, not per stream. A capture that starts mid-download
+        # still has a request line on the side that came first, so the stream reads as parsed
+        # while the other direction - the one carrying the file - was read by nothing at all.
+        # That side is exactly as blind as a stream nobody could frame, so it gets the same
+        # shape and the same carve. The app test still names framed transports out.
+        silent = [(side, buf) for side, buf, parsed in
+                  (("client", client_buf, parsed_a), ("server", server_buf, parsed_b))
+                  if parsed == 0 and len(buf) > 0]
+        if silent and app in (None, "unknown", "http"):
             # Say what the bytes look like, and say plainly that nothing was parsed: a shape is
             # a lead, a guess dressed as a parse is a wrong one.
+            shapes = dict((side, proto.shape(buf)) for side, buf in silent)
             record["shape"] = {
                 "no_parser": "no parser; byte-level shape only",
-                "client": proto.shape(client_buf),
-                "server": proto.shape(server_buf),
+                "silent_sides": [side for side, _ in silent],
+                "client": shapes.get("client"),
+                "server": shapes.get("server"),
             }
             # A stream whose start is missing has no request line to parse, and its body can still
             # be a file. Carve by magic, bounded by the format's own trailer, and report the
@@ -781,7 +790,7 @@ class Analysis(object):
             # a sha256 of its own. A parser that read the stream knows where the file is; the
             # carve is for the streams nobody could frame.
             known = {f.get("sha256") for f in self.files}
-            for side, buf in (("client", client_buf), ("server", server_buf)):
+            for side, buf in silent:
                 for hit in proto.carve(buf):
                     if hit["sha256"] in known:
                         continue

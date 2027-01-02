@@ -1429,7 +1429,7 @@ class TestKerberos(unittest.TestCase):
 
 
 class ShapeTest(unittest.TestCase):
-    """A stream no parser reads gets its byte-level shape, and nothing claimed beyond it.
+    """A direction no parser reads gets its byte-level shape, and nothing claimed beyond it.
 
     The fixture is the reassembler's own buffers from a public C2 capture, one direction each,
     so the numbers asserted here are measured on the bytes the tool holds. Every figure carries
@@ -1466,6 +1466,40 @@ class ShapeTest(unittest.TestCase):
         self.assertEqual(server["entropy_bits_per_byte"], 4.86)
         self.assertEqual(server["block_repeats"], 24)
         self.assertEqual(server["block_first_offsets"][:3], [19, 38, 57])
+
+    def test_the_shape_names_the_sides_nothing_read(self):
+        """A stream nobody framed is silent on both sides, and the shape says so."""
+        self.assertEqual(self._shape()["silent_sides"], ["client", "server"])
+
+    def test_a_direction_no_parser_read_is_shaped_when_the_other_side_parsed(self):
+        """The request line parsed; the body the other direction carried was read by nothing.
+
+        A capture that starts mid-download reads as a parsed stream, and the side holding the
+        file is exactly as blind as a stream nobody could frame. This fixture is the capture
+        whose server direction carries 30,720 bytes of a JPEG whose head was never captured:
+        before this rule the largest unread block in the file had no evidence at all, because
+        its sibling direction's request line counted as "a parser read this stream".
+        """
+        from sakshi.analyzer import Analysis
+        analysis = Analysis(os.path.join(FIXTURES, "http-injection.pcap"))
+        analysis.run()
+        shaped = [r for r in analysis.stream_records if r.get("shape")]
+        self.assertEqual(len(shaped), 1, "only the stream with a silent direction is shaped")
+        shape = shaped[0]["shape"]
+        self.assertEqual(shape["silent_sides"], ["server"])
+        self.assertIsNone(shape["client"])
+        self.assertEqual(shape["server"]["bytes"], 30720)
+        self.assertEqual(shape["server"]["entropy_bits_per_byte"], 6.88)
+        self.assertEqual(shape["server"]["block_repeats"], 107)
+        self.assertEqual(shape["server"]["block_first_offsets"][:2], [1443, 1444])
+        self.assertEqual(shape["server"]["block_stride"], 1)
+
+    def test_a_uniform_buffer_reports_zero_entropy_without_a_negative_zero(self):
+        """A sign on a number with no direction is a wart an analyst has to read past."""
+        from sakshi import proto
+        shape = proto.shape(b"\x41" * 32)
+        self.assertEqual(shape["entropy_bits_per_byte"], 0.0)
+        self.assertNotIn("-0.0", json.dumps(shape))
 
     def test_a_parsed_stream_carries_no_shape(self):
         """A stream a parser read is not described as unparsed."""
