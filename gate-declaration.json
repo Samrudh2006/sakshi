@@ -1,0 +1,472 @@
+{
+  "repository": "sakshi",
+  "fast_gate_version": "1.3",
+  "measured_on": "2027-01-02, this box, each guard run on its own with the arguments check_all passes",
+  "budget_seconds": 30,
+  "note": "The fast gate is what a lane runs before pushing. A guard is in it because it catches a mistake a lane is likely to make, not because it is quick; the slow and browser-driven guards stay in the full gate and are named here with their cost.",
+  "fast_total_seconds": 5.42,
+  "guards": [
+    {
+      "guard": "scripts/check_bypasses.py",
+      "cost_seconds": 0.02,
+      "reference_machine": "this box, 2027-01-02",
+      "fast": true,
+      "why_fast": "catches a gate bypass that is not declared with its reason"
+    },
+    {
+      "guard": "scripts/check_compare_numbers.py",
+      "cost_seconds": 0.02,
+      "reference_machine": "this box, 2027-01-02",
+      "fast": true,
+      "why_fast": "catches the comparison table differing from the measurement"
+    },
+    {
+      "guard": "scripts/check_console_counter.py",
+      "cost_seconds": 0.02,
+      "reference_machine": "this box, 2027-01-02",
+      "fast": true,
+      "why_fast": "catches a console finding counter that does not count findings"
+    },
+    {
+      "guard": "scripts/check_console_figures.py",
+      "cost_seconds": 0.02,
+      "reference_machine": "this box, 2027-01-02",
+      "fast": true,
+      "why_fast": "catches the console block carrying a number the recorded run did not print"
+    },
+    {
+      "guard": "scripts/check_engine_sync.py",
+      "cost_seconds": 0.02,
+      "reference_machine": "this box, 2027-01-02",
+      "fast": true,
+      "why_fast": "catches the page running a copy of the engine that is not this commit's"
+    },
+    {
+      "guard": "scripts/check_figures_record.py",
+      "cost_seconds": 0.02,
+      "reference_machine": "this box, 2027-01-02",
+      "fast": true,
+      "why_fast": "catches a published figure without the conditions a reader needs"
+    },
+    {
+      "guard": "scripts/check_flag_returns.py",
+      "cost_seconds": 0.02,
+      "reference_machine": "this box, 2027-01-02",
+      "fast": false,
+      "why_not": "not chosen: the fast gate's --check probe reads the file's text and this script mentions --check only in prose, so it would be handed an argument it does not accept"
+    },
+    {
+      "guard": "scripts/check_format_fixtures.py",
+      "cost_seconds": 0.02,
+      "reference_machine": "this box, 2027-01-02",
+      "fast": true,
+      "why_fast": "catches committed fixtures differing from what the generator writes"
+    },
+    {
+      "guard": "scripts/check_ground_truth_labels.py",
+      "cost_seconds": 0.02,
+      "reference_machine": "this box, 2027-01-02",
+      "fast": true,
+      "why_fast": "catches a published hash that the exercise notes do not label as one"
+    },
+    {
+      "guard": "scripts/check_limits_backed.py",
+      "cost_seconds": 0.02,
+      "reference_machine": "this box, 2027-01-02",
+      "fast": true,
+      "why_fast": "catches a limit in the README that names no test or guard behind it"
+    },
+    {
+      "guard": "scripts/check_memory_claim.py",
+      "cost_seconds": 0.02,
+      "reference_machine": "this box, 2027-01-02",
+      "fast": true,
+      "why_fast": "catches the page's memory claim differing from the measurement"
+    },
+    {
+      "guard": "scripts/check_method_thresholds.py",
+      "cost_seconds": 0.02,
+      "reference_machine": "this box, 2027-01-02",
+      "fast": true,
+      "why_fast": "catches a published threshold that is not the number the code applies"
+    },
+    {
+      "guard": "scripts/check_page_budget.py",
+      "cost_seconds": 0.02,
+      "reference_machine": "this box, 2027-01-02",
+      "fast": true,
+      "why_fast": "catches the report page's cost drifting from its budget"
+    },
+    {
+      "guard": "scripts/check_page_stamp.py",
+      "cost_seconds": 0.02,
+      "reference_machine": "this box, 2027-01-02",
+      "fast": true,
+      "why_fast": "catches the page's own reveal script running before the page it belongs to"
+    },
+    {
+      "guard": "scripts/check_sections.py",
+      "cost_seconds": 0.02,
+      "reference_machine": "this box, 2027-01-02",
+      "fast": true,
+      "why_fast": "catches a section that claims a drawing it no longer carries"
+    },
+    {
+      "guard": "scripts/check_speed_claims.py",
+      "cost_seconds": 0.02,
+      "reference_machine": "this box, 2027-01-02",
+      "fast": true,
+      "why_fast": "catches a stated speed that the measurement does not support"
+    },
+    {
+      "guard": "scripts/check_url_recall.py",
+      "cost_seconds": 0.02,
+      "reference_machine": "this box, 2027-01-02",
+      "fast": true,
+      "why_fast": "catches a published URL count that does not add up"
+    },
+    {
+      "guard": "scripts/check_workflow_timeouts.py",
+      "cost_seconds": 0.02,
+      "reference_machine": "this box, 2027-01-02",
+      "fast": true,
+      "why_fast": "catches a step whose inner timeouts exceed its own cap"
+    },
+    {
+      "guard": "scripts/render_figures.py",
+      "cost_seconds": 0.02,
+      "reference_machine": "this box, 2027-01-02",
+      "fast": false,
+      "why_not": "a writer, not a check: it regenerates figures rather than refusing a wrong one"
+    },
+    {
+      "guard": "scripts/render_mech_chart.py",
+      "cost_seconds": 0.02,
+      "reference_machine": "this box, 2027-01-02",
+      "fast": false,
+      "why_not": "a writer, not a check: it draws the mechanisms chart"
+    },
+    {
+      "guard": "scripts/render_numbers.py",
+      "cost_seconds": 0.02,
+      "reference_machine": "this box, 2027-01-02",
+      "fast": false,
+      "why_not": "a writer, not a check: it renders docs/NUMBERS.md"
+    },
+    {
+      "guard": "scripts/check_all.py",
+      "cost_seconds": 0.03,
+      "reference_machine": "this box, 2027-01-02",
+      "fast": false,
+      "why_not": "it is the full gate; running it inside a fast gate is the problem"
+    },
+    {
+      "guard": "scripts/check_assets.py",
+      "cost_seconds": 0.03,
+      "reference_machine": "this box, 2027-01-02",
+      "fast": true,
+      "why_fast": "catches a page that asks for a file the repository does not carry"
+    },
+    {
+      "guard": "scripts/check_blind_chart.py",
+      "cost_seconds": 0.03,
+      "reference_machine": "this box, 2027-01-02",
+      "fast": true,
+      "why_fast": "catches the blind-spot chart drifting from bench/results.json"
+    },
+    {
+      "guard": "scripts/check_build_stamp.py",
+      "cost_seconds": 0.03,
+      "reference_machine": "this box, 2027-01-02",
+      "fast": true,
+      "why_fast": "catches a build stamp that does not describe the page being served"
+    },
+    {
+      "guard": "scripts/check_checkout_bytes.py",
+      "cost_seconds": 0.03,
+      "reference_machine": "this box, 2027-01-02",
+      "fast": true,
+      "why_fast": "catches a CRLF in a tracked file, which makes its hash platform dependent"
+    },
+    {
+      "guard": "scripts/check_ci_parity.py",
+      "cost_seconds": 0.03,
+      "reference_machine": "this box, 2027-01-02",
+      "fast": false,
+      "why_not": "not chosen: it reads the workflow files, which a lane does not change"
+    },
+    {
+      "guard": "scripts/check_console_samples.py",
+      "cost_seconds": 0.03,
+      "reference_machine": "this box, 2027-01-02",
+      "fast": true,
+      "why_fast": "catches the console's samples differing from the captures the tests run"
+    },
+    {
+      "guard": "scripts/check_guards_fail.py",
+      "cost_seconds": 0.03,
+      "reference_machine": "this box, 2027-01-02",
+      "fast": false,
+      "why_not": "not chosen: it proves every guard rejects a planted fault, which the full gate runs"
+    },
+    {
+      "guard": "scripts/check_mech_chart.py",
+      "cost_seconds": 0.03,
+      "reference_machine": "this box, 2027-01-02",
+      "fast": true,
+      "why_fast": "catches the mechanisms chart drifting from bench/results.json"
+    },
+    {
+      "guard": "scripts/check_numbers.py",
+      "cost_seconds": 0.03,
+      "reference_machine": "this box, 2027-01-02",
+      "fast": true,
+      "why_fast": "catches docs/NUMBERS.md drifting from the register that renders it"
+    },
+    {
+      "guard": "scripts/check_page.py",
+      "cost_seconds": 0.03,
+      "reference_machine": "this box, 2027-01-02",
+      "fast": true,
+      "why_fast": "catches a page stating a number its own record does not carry - the mistake lanes make most"
+    },
+    {
+      "guard": "scripts/check_section_ownership.py",
+      "cost_seconds": 0.03,
+      "reference_machine": "this box, 2027-01-02",
+      "fast": true,
+      "why_fast": "catches a section owned by no gate, or by one that is not live"
+    },
+    {
+      "guard": "scripts/check_workflow_scripts.py",
+      "cost_seconds": 0.03,
+      "reference_machine": "this box, 2027-01-02",
+      "fast": true,
+      "why_fast": "catches a workflow run body bash cannot parse"
+    },
+    {
+      "guard": "scripts/render_blind_chart.py",
+      "cost_seconds": 0.03,
+      "reference_machine": "this box, 2027-01-02",
+      "fast": false,
+      "why_not": "a writer, not a check: it draws the blind-spot chart"
+    },
+    {
+      "guard": "scripts/check_compare_table_rendered.py",
+      "cost_seconds": 0.04,
+      "reference_machine": "this box, 2027-01-02",
+      "fast": true,
+      "why_fast": "catches a comparison table typed by hand instead of generated"
+    },
+    {
+      "guard": "scripts/check_malformed_claim.py",
+      "cost_seconds": 0.04,
+      "reference_machine": "this box, 2027-01-02",
+      "fast": true,
+      "why_fast": "catches the page's malformed-input count drifting from the tests"
+    },
+    {
+      "guard": "scripts/check_svg_claims.py",
+      "cost_seconds": 0.04,
+      "reference_machine": "this box, 2027-01-02",
+      "fast": true,
+      "why_fast": "catches a number inside an svg that its source does not state"
+    },
+    {
+      "guard": "scripts/check_cited_sources.py",
+      "cost_seconds": 0.06,
+      "reference_machine": "this box, 2027-01-02",
+      "fast": true,
+      "why_fast": "catches a citation that points at a path nobody tracks"
+    },
+    {
+      "guard": "scripts/check_readme_row_numbers.py",
+      "cost_seconds": 0.06,
+      "reference_machine": "this box, 2027-01-02",
+      "fast": false,
+      "why_not": "it says of itself that it is a report rather than a guard: its resolver is still naive, so a hit is not a verdict"
+    },
+    {
+      "guard": "scripts/check_records_carry_content.py",
+      "cost_seconds": 0.08,
+      "reference_machine": "this box, 2027-01-02",
+      "fast": true,
+      "why_fast": "catches a parser turning a frame into a record that decoded nothing"
+    },
+    {
+      "guard": "scripts/check_test_temp_root.py",
+      "cost_seconds": 0.08,
+      "reference_machine": "this box, 2027-01-02",
+      "fast": true,
+      "why_fast": "catches a test module making its own temporary directory"
+    },
+    {
+      "guard": "scripts/check_performance_doc.py",
+      "cost_seconds": 0.1,
+      "reference_machine": "this box, 2027-01-02",
+      "fast": true,
+      "why_fast": "catches docs/PERFORMANCE.md drifting from the records that render it"
+    },
+    {
+      "guard": "scripts/check_live.py",
+      "cost_seconds": 0.11,
+      "reference_machine": "this box, 2027-01-02",
+      "fast": false,
+      "why_not": "needs the deployed site, which does not exist until after a push"
+    },
+    {
+      "guard": "scripts/check_protocol_accounting.py",
+      "cost_seconds": 0.11,
+      "reference_machine": "this box, 2027-01-02",
+      "fast": true,
+      "why_fast": "catches bytes not fully attributed to a protocol"
+    },
+    {
+      "guard": "scripts/check_decoder_equivalence.py",
+      "cost_seconds": 0.13,
+      "reference_machine": "this box, 2027-01-02",
+      "fast": true,
+      "why_fast": "catches a decoder change that alters output"
+    },
+    {
+      "guard": "scripts/check_test_count_moves.py",
+      "cost_seconds": 0.13,
+      "reference_machine": "this box, 2027-01-02",
+      "fast": true,
+      "why_fast": "catches a test count that dropped without a reason in the commit"
+    },
+    {
+      "guard": "scripts/check_refusal_instructions.py",
+      "cost_seconds": 0.14,
+      "reference_machine": "this box, 2027-01-02",
+      "fast": true,
+      "why_fast": "catches a refusal instruction no test executes"
+    },
+    {
+      "guard": "scripts/check_worktree_matches_index.py",
+      "cost_seconds": 0.14,
+      "reference_machine": "this box, 2027-01-02",
+      "fast": true,
+      "why_fast": "catches an edit git will not stage - the shape that ships yesterday's page"
+    },
+    {
+      "guard": "scripts/check_inspected_credit.py",
+      "cost_seconds": 0.15,
+      "reference_machine": "this box, 2027-01-02",
+      "fast": true,
+      "why_fast": "catches a parser crediting more than the fixture's inspected column"
+    },
+    {
+      "guard": "scripts/build_build_json.py",
+      "cost_seconds": 0.16,
+      "reference_machine": "this box, 2027-01-02",
+      "fast": false,
+      "why_not": "a writer, not a check: it writes docs/build.json"
+    },
+    {
+      "guard": "scripts/check_build_json.py",
+      "cost_seconds": 0.17,
+      "reference_machine": "this box, 2027-01-02",
+      "fast": true,
+      "why_fast": "catches a build record that does not describe the files it serves"
+    },
+    {
+      "guard": "scripts/check_protocol_claims.py",
+      "cost_seconds": 0.18,
+      "reference_machine": "this box, 2027-01-02",
+      "fast": true,
+      "why_fast": "catches a number on the coverage card that the captures do not measure"
+    },
+    {
+      "guard": "scripts/check_protocol_table.py",
+      "cost_seconds": 0.18,
+      "reference_machine": "this box, 2027-01-02",
+      "fast": true,
+      "why_fast": "catches a coverage table that is not what the captures measure"
+    },
+    {
+      "guard": "scripts/check_silent_skips.py",
+      "cost_seconds": 0.24,
+      "reference_machine": "this box, 2027-01-02",
+      "fast": true,
+      "why_fast": "catches a branch that prints a skip and returns zero"
+    },
+    {
+      "guard": "scripts/check_page_complete.py",
+      "cost_seconds": 0.39,
+      "reference_machine": "this box, 2027-01-02",
+      "fast": true,
+      "why_fast": "catches a page written only part way"
+    },
+    {
+      "guard": "scripts/check_input_dependence.py",
+      "cost_seconds": 0.58,
+      "reference_machine": "this box, 2027-01-02",
+      "fast": true,
+      "why_fast": "catches a result that is not a function of the input, or a page that will not take one"
+    },
+    {
+      "guard": "scripts/check_readme_render.py",
+      "cost_seconds": 0.59,
+      "reference_machine": "this box, 2027-01-02",
+      "fast": false,
+      "why_not": "it answers live links over the network; a lane cannot rely on it"
+    },
+    {
+      "guard": "scripts/check_commit_identity.py",
+      "cost_seconds": 0.68,
+      "reference_machine": "this box, 2027-01-02",
+      "fast": true,
+      "why_fast": "catches a commit that is not his, before it leaves the box"
+    },
+    {
+      "guard": "scripts/check_self_test.py",
+      "cost_seconds": 0.95,
+      "reference_machine": "this box, 2027-01-02",
+      "fast": false,
+      "why_not": "it runs check_all's own self-test, which the full gate runs"
+    },
+    {
+      "guard": "scripts/check_staged.py",
+      "cost_seconds": 1.12,
+      "reference_machine": "this box, 2027-01-02",
+      "fast": true,
+      "why_fast": "the same check against the index, which is what a commit carries"
+    },
+    {
+      "guard": "scripts/check_industrial_corpus.py",
+      "cost_seconds": 1.2,
+      "reference_machine": "this box, 2027-01-02",
+      "fast": false,
+      "why_not": "it re-measures the industrial corpus; a measurement rather than a lane mistake"
+    },
+    {
+      "guard": "scripts/check_report_layout.py",
+      "cost_seconds": 2.2,
+      "reference_machine": "this box, 2027-01-02",
+      "fast": false,
+      "why_not": "2.2s and it measures the rendered report layout in a browser"
+    },
+    {
+      "guard": "scripts/check_rendered_sizes.py",
+      "cost_seconds": 3.2,
+      "reference_machine": "this box, 2027-01-02",
+      "fast": false,
+      "why_not": "3.2s and it drives a browser"
+    },
+    {
+      "guard": "scripts/check_test_parity.py",
+      "cost_seconds": 8.3,
+      "reference_machine": "this box, 2027-01-02",
+      "fast": false,
+      "why_not": "8.3s; it compares the two test runners, which a lane does not change"
+    },
+    {
+      "guard": "scripts/check_palette.py",
+      "cost_seconds": 45.0,
+      "reference_machine": "this box, 2027-01-02",
+      "fast": false,
+      "why_not": "45s and it did not finish in that cap; it drives a browser"
+    }
+  ]
+}
