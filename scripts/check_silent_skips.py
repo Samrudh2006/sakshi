@@ -32,7 +32,17 @@ What this cannot do: it proves a branch is registered, not that its reason is ho
 limitation" would pass. The reason is therefore required to name a route - a script path that
 exists in this repository, or one of the words below - so an entry has to say where the check does
 run instead. That is the same shape as check_all's ci_exclusions, and it is checked rather than
-trusted. Whether the named route is adequate is a judgment no checker here makes. Another lane ported a guard whose single
+trusted. Whether the named route is adequate is a judgment no checker here makes.
+
+A route word is itself checked, because a word is a claim about where the check runs and a claim
+nobody tests is the defect this file exists for. "ci" and "post-deploy" must be run by a workflow
+that fires on push or pull_request, either by name or through `check_all --profile ci`; "nightly"
+must be run by a workflow that fires on a schedule. A `run:` line counts, a mention does not:
+nightly.yml named check_readme_row_numbers inside an echo in a failure handler, and two entries
+routed there while no scheduled workflow ran either guard - measured 2027-01-02, and both now route
+to ci because check_all runs them in the build. "manual" is the one word no machine can confirm, so
+it is counted against MAX_MANUAL and printed with the rest: a route that cannot be verified has to
+be chosen rather than accumulated. Another lane ported a guard whose single
 literal occurred nowhere in its repository: it examined zero branches and read exactly like
 coverage. Every run here prints how many branches it examined, and zero exits 1.
 """
@@ -60,7 +70,57 @@ REGISTER = os.path.join(SCRIPTS, "silent_skips.json")
 ROUTE_WORDS = {"ci", "nightly", "post-deploy", "manual"}
 
 
-def runs_somewhere(route: str) -> tuple:
+WORKFLOWS = os.path.join(ROOT, ".github", "workflows")
+# A route word is a claim about where the check runs. "manual" is the one word no machine can
+# confirm, so it is counted and held by a ceiling rather than accepted: the direction is recorded
+# in a commit, which is what makes it a decision rather than an excuse.
+MAX_MANUAL = 15
+ROUTE_KINDS = ("ci", "nightly", "post-deploy", "manual")
+
+
+def workflow_texts() -> dict:
+    """name -> text for every workflow file in this repository."""
+    out = {}
+    if os.path.isdir(WORKFLOWS):
+        for name in sorted(os.listdir(WORKFLOWS)):
+            if name.endswith((".yml", ".yaml")):
+                with open(os.path.join(WORKFLOWS, name), encoding="utf-8", errors="replace") as fh:
+                    out[name] = fh.read()
+    return out
+
+
+def fires_on(text: str, when: str) -> bool:
+    """Does this workflow fire on push/pull_request ("ci") or on a schedule ("nightly")?"""
+    if when == "ci":
+        return "pull_request" in text or bool(re.search(r"^\s*push:", text, re.M))
+    return bool(re.search(r"^\s*schedule:", text, re.M))
+
+
+def runs_in_a_workflow(owner: str, when: str) -> tuple:
+    """(ok, why): does a workflow that fires on `when` actually run this guard's own file?
+
+    A `run:` line, not a mention. nightly.yml names check_readme_row_numbers inside an echo in a
+    failure handler, which reads like a route and executes nothing. Measured 2027-01-02: two
+    register entries named "nightly" for guards no scheduled workflow runs at all.
+    """
+    wanted = "scripts/" + owner
+    scanned = []
+    for name, text in workflow_texts().items():
+        if not fires_on(text, when):
+            continue
+        scanned.append(name)
+        for line in text.splitlines():
+            stripped = line.strip()
+            if stripped.startswith("#") or "echo " in stripped:
+                continue
+            if wanted in stripped:
+                return True, ""
+    return False, ("which no workflow firing on %s runs - scanned %s"
+                   % ("push or pull_request" if when == "ci" else "a schedule",
+                      ", ".join(scanned) or "no workflow files"))
+
+
+def runs_somewhere(route: str, owner: str = "") -> tuple:
     """(ok, why) for a route: it has to be something that actually runs.
 
     Existence was the whole test, and a path that exists is a token, not a property: naming
@@ -72,7 +132,22 @@ def runs_somewhere(route: str) -> tuple:
     hardening changed no entry and closes the shape for the next one.
     """
     if route in ROUTE_WORDS:
-        return True, ""
+        if route == "manual":
+            return True, ""
+        when = "ci" if route in ("ci", "post-deploy") else "schedule"
+        ok, why = runs_in_a_workflow(owner, when)
+        if ok:
+            return True, ""
+        if route in ("ci", "post-deploy"):
+            # A gate the build runs through check_all is run by CI even when ci.yml never names it:
+            # check_all --profile ci is the step, and this is the profile it executes.
+            path = "scripts/" + owner
+            gates = {os.path.relpath(p, ROOT).replace(os.sep, "/").replace("\\", "/")
+                     for p, _ in check_all.guards()}
+            excluded = {str(k).replace(os.sep, "/") for k in check_all.ci_exclusions()}
+            if path in gates and path not in excluded:
+                return True, ""
+        return False, why
     # A register key is a string, so it is compared as one: os.path.relpath answers with backslashes
     # on Windows, and the register holds forward slashes. Comparing them unnormalised passed on Linux
     # and macOS and called a real gate "a route that does not run" on both Windows legs of CI at
@@ -225,7 +300,7 @@ def main(argv=None) -> int:
         if not route:
             unreasoned.append(key)
             continue
-        ok, why = runs_somewhere(route)
+        ok, why = runs_somewhere(route, key.split(" :: ")[0])
         if not ok:
             bad_route.append((key, route, why))
     values = {key_of(s, w, h): v for s, w, h, _, v in found}
@@ -244,9 +319,21 @@ def main(argv=None) -> int:
               "that does not run"
               % (len(unregistered), len(stale), len(unreasoned), len(bad_route)), file=sys.stderr)
         return 1
+    kinds = {}
+    for key in sorted(keys & set(register)):
+        entry = register[key]
+        route = str(entry.get("route", "")).strip() if isinstance(entry, dict) else ""
+        kinds[route] = kinds.get(route, 0) + 1
+    manual = kinds.get("manual", 0)
+    if manual > MAX_MANUAL:
+        print("SILENT SKIP: %d entries route to manual against a ceiling of %d - a route no machine "
+              "confirms has to be chosen, not accumulated" % (manual, MAX_MANUAL), file=sys.stderr)
+        return 1
     print("%d skip-shaped branch(es): %d return 3 (cannot decide) and %d still return 0; each is "
           "registered with a reason and a route it runs on instead"
           % (len(keys), len(deciding), len(passing)))
+    print("routes: %s (%d manual of a ceiling of %d, the only word no workflow can confirm)"
+          % (", ".join("%d %s" % (n, r) for r, n in sorted(kinds.items())), manual, MAX_MANUAL))
     if passing:
         print("SILENT SKIP: %d branch(es) print a skip and still exit 0: %s"
               % (len(passing), ", ".join(passing[:4])), file=sys.stderr)
