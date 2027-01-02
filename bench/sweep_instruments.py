@@ -133,7 +133,23 @@ def main(argv=None):
     # cap that fits them. Raising the cap for all 305 runs would make the sweep take longer than the
     # thing it guards, which is a sweep nobody runs.
     if "slow" in wanted:
-        slow_guards = sorted({r["guard"] for r in rows if r["timed_out"]})
+        # The guards to re-run come from this run's baseline when it has one, and otherwise from the
+        # record on disk: a slow run on its own is the normal case, and it has to know what did not
+        # finish without being told twice.
+        baseline_rows = [r for r in rows if r["condition"] == "baseline"]
+        if not baseline_rows:
+            for source in (args.out, os.path.join(ROOT, "bench", "cannot-decide.json")):
+                if not os.path.exists(source):
+                    continue
+                try:
+                    candidate = [r for r in json.load(open(source, encoding="utf-8"))["rows"]
+                                 if r["condition"] == "baseline"]
+                except (ValueError, KeyError):
+                    candidate = []
+                if candidate:
+                    baseline_rows = candidate
+                    break
+        slow_guards = sorted({r["guard"] for r in baseline_rows if r["timed_out"]})
         print("slow condition: %d guard(s) that did not finish in %ds" % (len(slow_guards), args.cap),
               flush=True)
         with concurrent.futures.ThreadPoolExecutor(max_workers=min(8, max(1, len(slow_guards)))) as pool:
