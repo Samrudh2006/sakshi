@@ -85,6 +85,11 @@ class BatchedSweep(unittest.TestCase):
         self.assertIn("'stdin-paths': 1", last, last)
         self.assertNotIn("'per-path'", last, last)
 
+    @unittest.skipIf(os.name == "nt",
+                     "Windows cannot create a file whose name holds a newline (open() answers "
+                     "Errno 22), so the --stdin-paths fallback has no input to exercise on that "
+                     "platform. The fallback itself is unchanged by this skip; what is lost here is "
+                     "the proof of it on Windows, and that is stated rather than passed over.")
     def test_a_path_the_batch_cannot_carry_falls_back_and_is_still_checked(self):
         # git stores a name with a newline in it; --stdin-paths reads one path per line, so the
         # batch cannot express it. The guard must fall back rather than skip the path.
