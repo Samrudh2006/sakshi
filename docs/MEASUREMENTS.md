@@ -110,8 +110,8 @@ The notes publish full URLs as well as domains, and a URL is two observables: a 
 | published URLs | 49 |
 | whose host is in the capture | 49 |
 | whose whole URL is in the capture in cleartext | 5 |
-| named by a parsed section | **46** |
-| listed only as a conversation endpoint | 3 |
+| named by a parsed section | **49** |
+| listed only as a conversation endpoint | 0 |
 | named nowhere | 0 |
 | whose host is not in the capture at all | 0 |
 
@@ -123,9 +123,9 @@ The notes publish full URLs as well as domains, and a URL is two observables: a 
 | `2026-11-13-CleaFake-pushes-ACR-Amatera-Stealer-on-Windows.pcap` | 13 | 13 | 1 | 13 | 0 |
 | `2026-11-16-Unidentified-ClickFix-pushes-NetSupport-RAT.pcap` | 13 | 13 | 0 | 13 | 0 |
 | `2026-12-01-DowntheDRAIN-infostealer-from-Macfinger-ClickFix-campaign.pcap` | 3 | 3 | 1 | 3 | 0 |
-| `2026-12-10-Macfinger-ClickFix-sends-DowntheDRAIN-infostealer.pcap` | 14 | 14 | 3 | 11 | 3 |
+| `2026-12-10-Macfinger-ClickFix-sends-DowntheDRAIN-infostealer.pcap` | 14 | 14 | 3 | 14 | 0 |
 
-Measured on AMD EPYC 9655P 96-Core Processor, 1 core(s), Python 3.10.12, with `scripts/check_url_recall.py` refusing a file where a URL whose host is in the capture is recorded as named nowhere, or where a total is not the sum of its own records.
+Measured on AMD EPYC 9654 96-Core Processor, 1 core(s), Python 3.10.12, with `scripts/check_url_recall.py` refusing a file where a URL whose host is in the capture is recorded as named nowhere, or where a total is not the sum of its own records.
 
 ### Carved file hashes
 

@@ -285,8 +285,8 @@ CASES = [
          why="a record is renamed in the register, which is how a measurement drops off the page that "
              "says it lists every measurement: the register still parses, the page still renders, and "
              "the file is now named nowhere",
-         mutation=("replace", "bench/register.json", '"bench/findings-dump.json"',
-                   '"bench/findings-dump-old.json"')),
+         mutation=("replace", "bench/register.json", '"bench/speed.json"',
+                   '"bench/speed-old.json"')),
     dict(guard="check_page_budget",
          why="the page starts fetching something it did not fetch before: the record still parses, "
              "every timing in it is still under its ceiling, and the one property that makes the "

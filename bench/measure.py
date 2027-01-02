@@ -157,6 +157,21 @@ def capture_path(name: str, directory: str) -> str:
     return os.path.join(directory, name) if directory else name
 
 
+def _host_only(value):
+    """A host as it is written, with a trailing port removed.
+
+    An HTTP Host header carries the port when it is not the scheme's default - `83.141.88.113:8133`
+    is what the malware sent - while a published URL's host is the address alone. Comparing the two
+    without this was the whole difference between "the report parsed this request" and "the report
+    only listed the address as a conversation endpoint": measured 2026-12-10, three URLs on one
+    host, parsed by the tool and credited to nothing. Bracketed IPv6 keeps its address intact.
+    """
+    text = str(value).strip().lower()
+    if text.startswith("["):
+        return (text.split("]")[0] + "]").rstrip(".") if "]" in text else text
+    return text.split(":")[0].rstrip(".") if text.count(":") == 1 else text.rstrip(".")
+
+
 def _is_ipish(text):
     parts = text.split(".")
     return len(parts) == 4 and all(p.isdigit() for p in parts)
@@ -180,6 +195,10 @@ def surface(a):
     for h in a.http:
         if h.get("host"):
             names.add(h["host"].lower().rstrip("."))
+            # The host as the report names it and the host as a URL writes it: a Host header with a
+            # non-default port must count as naming the address, or a parsed request is scored as
+            # one the report never read.
+            names.add(_host_only(h["host"]))
         target = h.get("target") or ""
         if "://" in target:
             names.add(target.split("://", 1)[1].split("/")[0].lower())
@@ -187,12 +206,17 @@ def surface(a):
         url = f.get("url") or ""
         if url:
             names.add(url.split("/")[0].lower().rstrip("."))
+            names.add(_host_only(url.split("/")[0]))
     findings = build_findings(a)
     for f in findings:
         for row in f.rows:
             for cell in row:
                 text = str(cell).lower()
                 names.add(text)
+                # A cell can be a host written with its port; only a cell shaped like one is
+                # stripped, so an arbitrary string with a colon in it does not become a name.
+                if text and " " not in text and "." in text:
+                    names.add(_host_only(text))
                 if _is_ipish(text):
                     ips.add(text)
         ev = f.evidence or {}

@@ -110,12 +110,12 @@
   },
   {
    "name": "Published URLs named by a parsed section",
-   "value": "46",
+   "value": "49",
    "file": "bench/url-recall.json",
    "keys": [
     "totals.surfaced_in_parsed_section"
    ],
-   "computed": 46,
+   "computed": 49,
    "format": "int",
    "note": "named with evidence - a DNS question, a server name, an HTTP host or target, a carved file, a finding row",
    "hub_name": null,
@@ -123,12 +123,12 @@
   },
   {
    "name": "Published URLs listed only as a conversation endpoint",
-   "value": "3",
+   "value": "0",
    "file": "bench/url-recall.json",
    "keys": [
     "totals.surfaced_as_flow_endpoint_only"
    ],
-   "computed": 3,
+   "computed": 0,
    "format": "int",
    "note": "one address, 83.141.88.113:8133, in the 2026-12-10 capture: the report lists the conversations and has parsed nothing on them, because those paths never appear in the capture. A weaker claim than the figure above, and a different one",
    "hub_name": null,

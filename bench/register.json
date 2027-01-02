@@ -284,20 +284,6 @@
       "feeds": "docs/GUARDS.md"
     },
     {
-      "record": "bench/findings-dump.json",
-      "measures": "the findings text for six captures, dumped so the wording of a finding could be read outside the report",
-      "unit": "text",
-      "covers": "six captures",
-      "does_not_cover": "nothing reads it today: no guard and no renderer opens this file, so it is the one record here that can go stale without anything noticing",
-      "figure": {
-        "path": "",
-        "format": "count",
-        "suffix": " captures dumped"
-      },
-      "held_by": [],
-      "feeds": "nothing at present"
-    },
-    {
       "record": "bench/bypasses.json",
       "measures": "every gate a landing skipped: the commit it could not run against, the gates, the reason, what was checked instead, and when",
       "unit": "entries",

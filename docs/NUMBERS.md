@@ -1,6 +1,6 @@
 # Every number this project publishes
 
-This page is a register, not a highlight reel. Each of the 19 records in `bench/` is listed with what it measures, what it does not cover, the figure it holds now, and the guard that holds it. `scripts/render_numbers.py` renders this page from `bench/register.json` and the records themselves, so every number below is read out of the file it came from; `scripts/check_numbers.py` fails when the page stops matching them, and when a record exists that this register does not name.
+This page is a register, not a highlight reel. Each of the 18 records in `bench/` is listed with what it measures, what it does not cover, the figure it holds now, and the guard that holds it. `scripts/render_numbers.py` renders this page from `bench/register.json` and the records themselves, so every number below is read out of the file it came from; `scripts/check_numbers.py` fails when the page stops matching them, and when a record exists that this register does not name.
 
 A record with an empty guard column is a record nothing checks. That column is printed empty on purpose: a measurement nobody verifies is worth knowing about, and hiding it would make this page a claim rather than an account.
 
@@ -23,7 +23,6 @@ A record with an empty guard column is a record nothing checks. That column is p
 | `bench/url-recall.json` | for every URL in the published answer files: whether its host appears in the capture at all, and whether the tool named it, named it only as a flow endpoint, or named it nowhere | URLs, counts by outcome | 49 published URLs accounted for |
 | `bench/report-layout.json` | the report's file table and findings block measured against their own boxes at 1440 and at 390: cells clipped, wrapper overflow, the digest form, tables that need a sideways scroll | pixels, element counts | 2 widths measured |
 | `bench/rendered-sizes.json` | the rendered box of every drawing on the landing page, at both widths, against a legibility floor | pixels | 2 widths measured |
-| `bench/findings-dump.json` | the findings text for six captures, dumped so the wording of a finding could be read outside the report | text | 6 captures dumped |
 | `bench/bypasses.json` | every gate a landing skipped: the commit it could not run against, the gates, the reason, what was checked instead, and when | entries | 0 bypass(es) recorded |
 | `bench/ground-truth/mta-2026.json` | the published answer for each capture: indicators, domains, IPs and hashes, each labelled observable or refused, with the source it came from | indicators, domains, hashes | 5 published answer file(s) |
 | `bench/cannot-decide.json` | what every guard returns when each of its external instruments is taken away: no browser, no network, no git history, no corpus, against the same guard run with nothing removed | exit codes per guard per condition | 61 guard(s) swept |
@@ -47,7 +46,6 @@ A record with an empty guard column is a record nothing checks. That column is p
 | `bench/url-recall.json` | the captures with published answer files | URLs whose host never appears in the capture: they cannot be found by any tool, and the record counts them as not in the capture rather than as a miss, so the two directions stay apart | `scripts/check_url_recall.py` |
 | `bench/report-layout.json` | one fixture with the most findings and evidence rows among those that carry carved files | the widest real capture's findings block, which is a different page: the page profile measures that one for cost, and the layout record is about one deliberately hard fixture | `scripts/check_report_layout.py` |
 | `bench/rendered-sizes.json` | docs/index.html | whether a drawing is correct or useful: it measures that it is big enough to read, which is the fault that got past every static check | `scripts/check_rendered_sizes.py` |
-| `bench/findings-dump.json` | six captures | nothing reads it today: no guard and no renderer opens this file, so it is the one record here that can go stale without anything noticing | nothing |
 | `bench/bypasses.json` | every bypass taken through scripts/land.py | a bypass taken without land.py: a commit made with --no-verify leaves no trace, which is why GUARDS.md names that as a person's job rather than a checker's | `scripts/check_bypasses.py` |
 | `bench/ground-truth/mta-2026.json` | the captures published by malware-traffic-analysis.net that this corpus uses | indicators a capture does not contain: a hash or domain the publisher lists but the traffic never carried is refused with a reason rather than counted as a miss | `scripts/check_ground_truth_labels.py`, `scripts/check_url_recall.py` |
 | `bench/cannot-decide.json` | every guard in scripts/, in five conditions, on the machine named in the record | a guard that returns the same code with and without the instrument is not proved to need it or not to need it; and a condition this machine cannot run is recorded as skipped rather than assumed | `scripts/check_numbers.py` |
@@ -71,7 +69,7 @@ A reader who arrives with a question rather than a record should start here. Eac
 
 ## Records nothing holds
 
-12 of the 19 records are read by a guard, or by a renderer a guard compares. The rest are listed here with what each one is and is not:
+12 of the 18 records are read by a guard, or by a renderer a guard compares. The rest are listed here with what each one is and is not:
 
 * `bench/captures.json` - which public captures the corpus is made of, where each was downloaded from, and the sha256 this project measured it with. Whether the publisher still serves the same bytes: that is answered by the nightly re-fetch, which re-downloads and re-hashes, not by this file
 * `bench/results-kerberos.json` - byte accounting on the kerberos captures. Indicators or a peer comparison; these files exist so the page's protocol table is drawn from measured runs rather than typed
@@ -79,7 +77,6 @@ A reader who arrives with a question rather than a record should start here. Eac
 * `bench/results-smb.json` - byte accounting on the smb2 captures. Indicators or a peer comparison; drawn into the page's protocol table, not re-measured by any guard
 * `bench/compare-results.xeon-6975p.json` - the same comparison run on a second CPU, kept to show the framing figures are not an artefact of one machine. Anything the first file does not: it is a second reading of the same question, and no guard compares the two
 * `bench/browser-path.json` - the console page end to end in a browser: upload to verdict per capture, page load time, and the bytes and requests the page transfers. The analysis engine's own speed, which is measured elsewhere; and no guard re-measures it, so it is a record of a past run rather than a standing claim
-* `bench/findings-dump.json` - the findings text for six captures, dumped so the wording of a finding could be read outside the report. Nothing reads it today: no guard and no renderer opens this file, so it is the one record here that can go stale without anything noticing
 
 A record in this last list is not a defect on its own: some of them are inputs a person reads once, and one of them is a second machine's answer kept for comparison. The defect would be leaving it off the list, which is what `scripts/check_numbers.py` exists to prevent - it refuses a `bench/` record that no entry here names.
 

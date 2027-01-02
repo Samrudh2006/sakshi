@@ -2,7 +2,7 @@
   "environment": {
     "python": "3.10.12",
     "platform": "Linux-7.3.4-x86_64-with-glibc2.35",
-    "cpu_model": "AMD EPYC 9655P 96-Core Processor",
+    "cpu_model": "AMD EPYC 9654 96-Core Processor",
     "cpu_count": 1
   },
   "rule": "A URL is observable when its host appears in the capture bytes (or the whole URL does); a URL whose host never appears cannot be found by any tool and is counted as not_in_capture rather than as a miss. Of the observable ones, surfaced_in_parsed_section counts the hosts a parsed section named (DNS, TLS, HTTP, carved file, finding row, by the same suffix rule as the domain count), surfaced_as_flow_endpoint_only counts the hosts the report lists only as a conversation endpoint, and not_named counts the rest. The three are kept apart because they are different claims: parsed, listed, and absent.",
@@ -424,8 +424,8 @@
         "urls": 14,
         "host_in_capture": 14,
         "full_url_in_capture": 3,
-        "surfaced_in_parsed_section": 11,
-        "surfaced_as_flow_endpoint_only": 3,
+        "surfaced_in_parsed_section": 14,
+        "surfaced_as_flow_endpoint_only": 0,
         "not_named": 0,
         "not_in_capture": 0
       },
@@ -466,9 +466,9 @@
           "seen": "host only: the path is not in the capture",
           "host_in_capture": true,
           "full_url_in_capture": false,
-          "surfaced_in_parsed_section": false,
-          "surfaced_as_flow_endpoint_only": true,
-          "where": "flow endpoint only"
+          "surfaced_in_parsed_section": true,
+          "surfaced_as_flow_endpoint_only": false,
+          "where": "parsed section"
         },
         {
           "url": "http://83.141.88.113:8133/api/remote-desktop/control",
@@ -476,9 +476,9 @@
           "seen": "host only: the path is not in the capture",
           "host_in_capture": true,
           "full_url_in_capture": false,
-          "surfaced_in_parsed_section": false,
-          "surfaced_as_flow_endpoint_only": true,
-          "where": "flow endpoint only"
+          "surfaced_in_parsed_section": true,
+          "surfaced_as_flow_endpoint_only": false,
+          "where": "parsed section"
         },
         {
           "url": "http://83.141.88.113:8133/api/t",
@@ -486,9 +486,9 @@
           "seen": "host only: the path is not in the capture",
           "host_in_capture": true,
           "full_url_in_capture": false,
-          "surfaced_in_parsed_section": false,
-          "surfaced_as_flow_endpoint_only": true,
-          "where": "flow endpoint only"
+          "surfaced_in_parsed_section": true,
+          "surfaced_as_flow_endpoint_only": false,
+          "where": "parsed section"
         },
         {
           "url": "https://fern-moss-fiofkayn.pro",
@@ -578,8 +578,8 @@
     "urls": 49,
     "host_in_capture": 49,
     "full_url_in_capture": 5,
-    "surfaced_in_parsed_section": 46,
-    "surfaced_as_flow_endpoint_only": 3,
+    "surfaced_in_parsed_section": 49,
+    "surfaced_as_flow_endpoint_only": 0,
     "not_named": 0,
     "not_in_capture": 0
   }
