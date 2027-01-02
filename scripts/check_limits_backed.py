@@ -90,8 +90,18 @@ def problems(readme: str, tests: str) -> list:
         return ["the limits section has no bullets"]
     if len(table) < len(claims):
         out.append("%d limits but %d rows in the evidence table" % (len(claims), len(table)))
+    kinds = {"gap": 0, "boundary": 0}
     untested = 0
     for limit, evidence in table:
+        # Two kinds of limit, and a row must say which: a boundary is a property of a passive
+        # capture or of this tool's stance, and a gap is work not done yet. They are answered
+        # differently, so a table that does not say which is a table a reader has to guess at.
+        found = [word for word in kinds if word in limit.lower()]
+        if len(found) != 1:
+            out.append("%r says %s, so a reader cannot tell a boundary from a gap"
+                       % (limit.strip()[:70], "neither kind" if not found else "both kinds"))
+        else:
+            kinds[found[0]] += 1
         cell = evidence.strip()
         if cell.lower().startswith("untested"):
             # An untested row says what a test would have to do. Its text may name a file
@@ -124,8 +134,11 @@ def problems(readme: str, tests: str) -> list:
 def counts(readme: str) -> str:
     table = rows(readme) or []
     untested = sum(1 for _l, e in table if e.strip().lower().startswith("untested"))
-    return "limits: %d claims, %d held, %d untested (max %d)" % (
-        len(limits(readme)), len(table) - untested, untested, MAX_UNTESTED)
+    gaps = sum(1 for limit, _e in table if "gap" in limit.lower())
+    boundaries = sum(1 for limit, _e in table if "boundary" in limit.lower())
+    return ("limits: %d claims, %d held, %d untested (max %d), %d gap(s) and %d boundary(ies)"
+            % (len(limits(readme)), len(table) - untested, untested, MAX_UNTESTED,
+               gaps, boundaries))
 
 
 def self_test(readme: str, tests: str) -> int:

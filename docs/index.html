@@ -1081,7 +1081,7 @@ nav .src{position:static;top:auto;right:auto;width:auto;border-top:0;margin:0;
         <li><b>QUIC is not parsed.</b> Initial packets are counted as encrypted, named, and not inspected.</li>
         <li><b>SMB stops at its headers, and RDP stops at its handshake.</b> SMB1 and SMB2 framing, the negotiate dialects, the NTLMSSP account fields, shares and file names are read, and the bodies behind SMB2 reads and writes are carved and hashed and joined by offset into one file per id and direction, with reads placed by pairing each response with its request; a hole between two offsets is reported as missing bytes. RDP is read through the X.224 exchange: the account offered in the cookie and the security requested. What follows is encrypted by design and is counted as encrypted, not inspected.</li>
         <li><b>TLS stays opaque.</b> pcapng decryption-secrets blocks are not read, so a supplied key does not make TLS readable.</li>
-        <li><b>No streaming mode.</b> The reader holds a capture in memory: the largest measured file, 50.5 MB, peaked at 122 MB of resident memory, 2.5 times the file, so a capture larger than the machine's memory is not handled yet. Two captures can be compared with <span class="mono">sakshi diff</span>, which reports what appeared and what went and how coverage moved; it does not align packets across the two files.</li>
+        <li><b>No streaming mode.</b> The reader holds a capture in memory: the largest measured file, 50.5 MB, peaked at 122 MB of resident memory, 2.5 times the file, so a capture that would not fit is refused before it is read: past 1 GiB always, and under that whenever its estimated peak is larger than the memory free at that moment, naming the file size, the estimate and the free memory instead of failing part way through. Two captures can be compared with <span class="mono">sakshi diff</span>, which reports what appeared and what went and how coverage moved; it does not align packets across the two files.</li>
       </ul>
     </div>
       <p class="src"><b>scope</b>docs/METHOD.md: every threshold and weight is written down there</p>
@@ -1092,7 +1092,7 @@ nav .src{position:static;top:auto;right:auto;width:auto;border-top:0;margin:0;
   <p>sakshi 0.1.0 &middot; MIT &middot; Python 3.8+ &middot; standard library only</p>
   <p><a href="https://github.com/Samrudh2006/sakshi">github.com/Samrudh2006/sakshi</a> &middot; corpus credit: malware-traffic-analysis.net and Netresec</p>
   <p><a href="privacy.html">Privacy</a> &middot; <a href="terms.html">Terms</a> &middot; <a href="sitemap.xml">Sitemap</a></p>
-  <p class="build"><!--build:start-->page build <a href="https://github.com/Samrudh2006/sakshi/commit/1e181ad778c4fc7bc6178b05287dd97d687687f6">main@1e181ad</a> &middot; content <span class="mono">ad17270a66a1</span><!--build:end--></p>
+  <p class="build"><!--build:start-->page build <a href="https://github.com/Samrudh2006/sakshi/commit/3de6930a2341b7de4ea6e5413e04f2c0f4d02592">main@3de6930</a> &middot; content <span class="mono">13bcf959a316</span><!--build:end--></p>
   <!--buildrecord:start--><p class="build-record" id="build-line" aria-live="polite">build record loading</p><!--buildrecord:end-->
 </div></footer>
 <script>

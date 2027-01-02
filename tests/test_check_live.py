@@ -11,6 +11,7 @@ URL, and that half is proved every time it runs green against the live page.
 """
 import http.server
 import os
+import re
 import shutil
 import socketserver
 import subprocess
@@ -48,12 +49,25 @@ def disk_page():
         return handle.read()
 
 
+def figures(text):
+    """The numbers a page states, so a candidate is judged on its figures rather than its prose."""
+    return re.findall(r"\d[\d,.]*", text)
+
+
 def older_page():
-    """A committed version of docs/index.html whose content differs from HEAD's."""
-    head = disk_page()
+    """A committed page whose figures differ from HEAD's.
+
+    Two things this must not do, both measured on 2027-01-02. It must not compare against the file
+    on disk, because an uncommitted edit then makes HEAD itself look like an older revision and the
+    guard correctly answers "no figure changed" - exit 3 - while the test demands a stale verdict.
+    And it must not settle for a page whose text differs only in prose: a commit that rewords a
+    sentence changes the page and changes no figure, so the served page really is current and
+    cannot-decide is the honest answer. The fixture picks a revision whose figures moved.
+    """
+    head = figures(git("show", "HEAD:docs/index.html").stdout)
     for rev in git("log", "--format=%h", "-20", "--", "docs/index.html").stdout.split():
         text = git("show", "%s:docs/index.html" % rev).stdout
-        if text and text != head:
+        if text and figures(text) != head:
             return rev, text
     return None, None
 

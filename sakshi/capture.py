@@ -20,6 +20,56 @@ PCAPNG_MAGIC = 0x0A0D0D0A
 # zeros was killed with no message at all; the ceiling is the measured bound of this reader.
 MAX_CAPTURE_BYTES = 1 << 30
 
+# Peak resident memory per byte of file, measured rather than guessed: the largest capture in the
+# corpus is 50.5 MB and peaked at 122 MB of resident memory, 2.5 times the file
+# (bench/results.json -> captures[].peak_rss_kb). The reader builds every packet object before it
+# parses them, so the ratio is a property of this design, not of one file.
+MEMORY_RATIO = 2.5
+
+
+def memory_estimate(file_size, ratio=MEMORY_RATIO):
+    """What this reader will need to hold a capture of this size, in bytes."""
+    return int(file_size * ratio)
+
+
+def available_memory_bytes():
+    """MemAvailable from /proc/meminfo, or None where the kernel does not report it."""
+    try:
+        with open("/proc/meminfo", encoding="ascii", errors="replace") as handle:
+            for line in handle:
+                if line.startswith("MemAvailable:"):
+                    return int(line.split()[1]) * 1024
+    except (OSError, ValueError, IndexError):
+        return None
+    return None
+
+
+def memory_refusal(file_size, available=None, ratio=MEMORY_RATIO):
+    """(refuse, message): why this scan should not start, before it reads a byte.
+
+    Two different reasons, said differently because they are different facts. A file past the
+    ceiling is refused whatever the machine: that is the measured bound of this reader. A file
+    under the ceiling whose estimated peak is larger than the memory free right now is refused
+    too, and that refusal names the estimate, the free memory and the ratio, so a reader can see
+    that the number came from a measurement and not from a rule of thumb. When the kernel does not
+    report free memory the second check cannot run, and the message says so rather than guessing.
+    """
+    estimate = memory_estimate(file_size, ratio)
+    if file_size > MAX_CAPTURE_BYTES:
+        return True, ("this file is %.1f GiB; a scan holds the capture in memory and reads at most "
+                      "%.1f GiB. Holding it would need about %.1f GiB at the measured %.1f times "
+                      "the file, so it is refused before it is read rather than part way through"
+                      % (file_size / float(1 << 30), MAX_CAPTURE_BYTES / float(1 << 30),
+                         estimate / float(1 << 30), ratio))
+    if available is not None and estimate > available:
+        return True, ("this file is %.1f MiB and a scan holds it in memory: about %.1f MiB at the "
+                      "measured %.1f times the file, and this machine has %.1f MiB free. Refused "
+                      "before it is read rather than part way through; free some memory, or scan "
+                      "it on a machine with more"
+                      % (file_size / float(1 << 20), estimate / float(1 << 20), ratio,
+                         available / float(1 << 20)))
+    return False, ""
+
 LINKTYPE_NAMES = {
     0: "NULL",
     1: "ETHERNET",
@@ -304,10 +354,9 @@ def read_capture(path, stats=None):
         route = (" - pass - to read a stream on stdin" if stat.S_ISFIFO(st.st_mode) else "")
         stats.note_error(0, "this path is %s; a scan reads a whole file%s" % (kind, route), 0)
         return stats, iter(())
-    if stats.file_size > MAX_CAPTURE_BYTES:
-        stats.note_error(0, "this file is %.1f GiB; a scan holds the capture in memory and "
-                            "reads at most %.1f GiB" % (stats.file_size / float(1 << 30),
-                                                        MAX_CAPTURE_BYTES / float(1 << 30)), 0)
+    refuse, why = memory_refusal(stats.file_size, available_memory_bytes())
+    if refuse:
+        stats.note_error(0, why, 0)
         return stats, iter(())
     try:
         fh = open(path, "rb")
