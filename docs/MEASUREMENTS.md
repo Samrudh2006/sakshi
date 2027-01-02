@@ -115,15 +115,26 @@ The notes publish full URLs as well as domains, and a URL is two observables: a 
 | named nowhere | 0 |
 | whose host is not in the capture at all | 0 |
 
+The path is the other half of a URL, and it is measured the same way - kept apart rather than added up. Four kinds, and they partition the published set:
+
+| what the capture shows of the path | URLs |
+| --- | ---: |
+| a root path: the host is the whole observable | 15 |
+| the path carried by a parsed cleartext request | 10 |
+| the path written inside another cleartext payload | 1 |
+| the path nowhere in the capture | 23 |
+
+So of the 34 URLs that have a path to show, 11 have it in the capture and 23 do not. A path the capture never shows is inside TLS, which no passive tool can open: it is counted as unsupported by the capture rather than as a miss, and the count says so instead of folding it into a figure that reads better. A path of three characters or fewer is never counted as seen in a body, because a string that short is not evidence of anything.
+
 "Named by a parsed section" means a DNS question, a TLS server name or certificate, an HTTP host or target, a carved file URL, or a finding row - the same rule as the domain count above. "Listed only as a conversation endpoint" is the weaker claim: the report shows the address as the far end of a conversation and has parsed nothing on it, which is all a capture can support when the URL's path never appears in it.
 
-| capture | published URLs | host in the capture | whole URL | named by a parsed section | listed as an endpoint |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| `2026-08-10-traffic.pcap` | 6 | 6 | 0 | 6 | 0 |
-| `2026-11-13-CleaFake-pushes-ACR-Amatera-Stealer-on-Windows.pcap` | 13 | 13 | 1 | 13 | 0 |
-| `2026-11-16-Unidentified-ClickFix-pushes-NetSupport-RAT.pcap` | 13 | 13 | 0 | 13 | 0 |
-| `2026-12-01-DowntheDRAIN-infostealer-from-Macfinger-ClickFix-campaign.pcap` | 3 | 3 | 1 | 3 | 0 |
-| `2026-12-10-Macfinger-ClickFix-sends-DowntheDRAIN-infostealer.pcap` | 14 | 14 | 3 | 14 | 0 |
+| capture | published URLs | host in the capture | whole URL | named by a parsed section | listed as an endpoint | path shown | path not in the capture |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `2026-08-10-traffic.pcap` | 6 | 6 | 0 | 6 | 0 | 0 | 5 |
+| `2026-11-13-CleaFake-pushes-ACR-Amatera-Stealer-on-Windows.pcap` | 13 | 13 | 1 | 13 | 0 | 2 | 3 |
+| `2026-11-16-Unidentified-ClickFix-pushes-NetSupport-RAT.pcap` | 13 | 13 | 0 | 13 | 0 | 1 | 10 |
+| `2026-12-01-DowntheDRAIN-infostealer-from-Macfinger-ClickFix-campaign.pcap` | 3 | 3 | 1 | 3 | 0 | 1 | 0 |
+| `2026-12-10-Macfinger-ClickFix-sends-DowntheDRAIN-infostealer.pcap` | 14 | 14 | 3 | 14 | 0 | 7 | 5 |
 
 Measured on AMD EPYC 9654 96-Core Processor, 1 core(s), Python 3.10.12, with `scripts/check_url_recall.py` refusing a file where a URL whose host is in the capture is recorded as named nowhere, or where a total is not the sum of its own records.
 

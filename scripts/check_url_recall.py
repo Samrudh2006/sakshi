@@ -37,8 +37,16 @@ RECALL = os.path.join(ROOT, "bench", "url-recall.json")
 TRUTH = os.path.join(ROOT, "bench", "ground-truth", "mta-2026.json")
 
 WHERE = {"parsed section", "flow endpoint only", "not named"}
+# The path is a separate observable from the host, and these are its only values. A path that is
+# not in the capture is the one case where the capture cannot show it at all; the other three say
+# how it was shown, and none of them is decryption.
+PATH_KINDS = {"root path: the host is the whole observable",
+              "path seen as a request target",
+              "path seen inside a cleartext body",
+              "path not in the capture"}
 COUNTED = ("urls", "host_in_capture", "full_url_in_capture", "surfaced_in_parsed_section",
-           "surfaced_as_flow_endpoint_only", "not_named", "not_in_capture")
+           "surfaced_as_flow_endpoint_only", "not_named", "not_in_capture",
+           "root_path", "path_as_request", "path_in_body", "path_not_in_capture")
 
 
 def load(path):
@@ -83,6 +91,25 @@ def check(recall, truth):
                 problems.append("%s: %r is named nowhere but where=%r" % (name, url, where))
             if where == "not named" and (parsed or flow):
                 problems.append("%s: %r says not named while a flag says it was" % (name, url))
+            kind = record.get("path_kind")
+            if kind not in PATH_KINDS:
+                problems.append("%s: %r has path_kind=%r, which is not one of %s"
+                                % (name, url, kind, sorted(PATH_KINDS)))
+            else:
+                seen_path = record.get("path_in_capture")
+                if not isinstance(seen_path, bool):
+                    problems.append("%s: %r does not carry path_in_capture as true/false"
+                                    % (name, url))
+                elif seen_path != (kind != "path not in the capture"):
+                    problems.append("%s: %r says path_in_capture=%r with path_kind=%r"
+                                    % (name, url, seen_path, kind))
+                path = record.get("path")
+                if kind.startswith("root path") and path != "/":
+                    problems.append("%s: %r is called a root path and its path is %r"
+                                    % (name, url, path))
+                if path != "/" and kind.startswith("root path"):
+                    problems.append("%s: %r has path %r and is called a root path"
+                                    % (name, url, path))
             # The claim the page makes: an observable host is named. A URL the capture cannot
             # show at all is not a miss, and that is the only exemption.
             if record.get("host_in_capture") and where == "not named":
@@ -97,6 +124,15 @@ def check(recall, truth):
                         "smaller than the published set" % (url,))
     for url in extra:
         problems.append("%r is scored but is not a published URL" % (url,))
+
+    # The four path kinds are a partition of the published set: every URL is in exactly one, so a
+    # URL that quietly leaves the count is caught here rather than by a reader adding up a page.
+    kinds = {}
+    for record in records:
+        kinds[record.get("path_kind")] = kinds.get(record.get("path_kind"), 0) + 1
+    if sum(kinds.values()) != len(records):
+        problems.append("the path kinds cover %d of %d recorded URLs"
+                        % (sum(kinds.values()), len(records)))
 
     totals = {}
     for key in COUNTED:
@@ -144,6 +180,39 @@ def main():
             print("url-recall self-test: FAIL - a URL recorded as in the capture and named nowhere "
                   "was accepted, so this check cannot see the fault it exists for")
             return 1
+        # The path dimension, planted two ways: a flag that disagrees with its kind, and a kind that
+        # moves a URL out of the partition so the four counts no longer add up to the set. Each is a
+        # way the printed figure could improve without a single URL changing.
+        path_faults = []
+        for kind_fault in ("flag", "partition"):
+            doctored = json.loads(json.dumps(recall))
+            planted_record = None
+            for capture in doctored.get("captures", []):
+                for record in capture.get("urls", []):
+                    if record.get("path_kind") == "path seen as a request target":
+                        planted_record = record
+                        break
+                if planted_record:
+                    break
+            if planted_record is None:
+                print("url-recall self-test: no record with a path seen as a request target, so the "
+                      "path fault cannot be planted")
+                return 3
+            if kind_fault == "flag":
+                planted_record["path_in_capture"] = False
+                expect = "says path_in_capture"
+            else:
+                # A root-path URL relabelled as seen in a body: the kind and the path disagree, and
+                # the four kinds no longer partition the set.
+                planted_record["path_kind"] = "root path: the host is the whole observable"
+                expect = "root path"
+            faults, _totals = check(doctored, truth)
+            if not any(expect in problem for problem in faults):
+                print("url-recall self-test: FAIL - a planted path fault (%s) was accepted, so the "
+                      "path rule cannot see it" % kind_fault)
+                return 1
+            path_faults.append(kind_fault)
+
         clean, _totals = check(recall, truth)
         if clean:
             print("url-recall self-test: FAIL - the unmutated file is rejected, so a rejection is "
@@ -151,7 +220,8 @@ def main():
             for problem in clean:
                 print("  " + problem)
             return 1
-        print("url-recall self-test: OK - a planted miss is rejected and the real file passes")
+        print("url-recall self-test: OK - a planted miss is rejected, a planted path fault is "
+              "rejected both ways (%s), and the real file passes" % ", ".join(path_faults))
         return 0
 
     problems, totals = check(recall, truth)
@@ -166,6 +236,12 @@ def main():
           "section, %d listed only as a flow endpoint, %d named nowhere"
           % (totals["urls"], totals["host_in_capture"], totals["surfaced_in_parsed_section"],
              totals["surfaced_as_flow_endpoint_only"], totals["not_named"]))
+    print("url-recall: paths - %d root path, %d carried by a parsed request, %d inside a cleartext "
+          "body, %d not in the capture (sum %d of %d)"
+          % (totals["root_path"], totals["path_as_request"], totals["path_in_body"],
+             totals["path_not_in_capture"],
+             totals["root_path"] + totals["path_as_request"] + totals["path_in_body"]
+             + totals["path_not_in_capture"], totals["urls"]))
     return 0
 
 

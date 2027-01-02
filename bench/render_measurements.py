@@ -169,19 +169,37 @@ else:
     L.append("| named nowhere | %d |" % ut["not_named"])
     L.append("| whose host is not in the capture at all | %d |" % ut["not_in_capture"])
     L.append("")
+    L.append("The path is the other half of a URL, and it is measured the same way - kept apart "
+             "rather than added up. Four kinds, and they partition the published set:\n")
+    L.append("| what the capture shows of the path | URLs |")
+    L.append("| --- | ---: |")
+    L.append("| a root path: the host is the whole observable | %d |" % ut["root_path"])
+    L.append("| the path carried by a parsed cleartext request | %d |" % ut["path_as_request"])
+    L.append("| the path written inside another cleartext payload | %d |" % ut["path_in_body"])
+    L.append("| the path nowhere in the capture | %d |" % ut["path_not_in_capture"])
+    L.append("")
+    L.append("So of the %d URLs that have a path to show, %d have it in the capture and %d do not. "
+             "A path the capture never shows is inside TLS, which no passive tool can open: it is "
+             "counted as unsupported by the capture rather than as a miss, and the count says so "
+             "instead of folding it into a figure that reads better. A path of three characters or "
+             "fewer is never counted as seen in a body, because a string that short is not "
+             "evidence of anything.\n"
+             % (ut["urls"] - ut["root_path"], ut["path_as_request"] + ut["path_in_body"],
+                ut["path_not_in_capture"]))
     L.append("\"Named by a parsed section\" means a DNS question, a TLS server name or certificate, an "
              "HTTP host or target, a carved file URL, or a finding row - the same rule as the domain "
              "count above. \"Listed only as a conversation endpoint\" is the weaker claim: the report "
              "shows the address as the far end of a conversation and has parsed nothing on it, which "
              "is all a capture can support when the URL's path never appears in it.\n")
     L.append("| capture | published URLs | host in the capture | whole URL | named by a parsed "
-             "section | listed as an endpoint |")
-    L.append("| --- | ---: | ---: | ---: | ---: | ---: |")
+             "section | listed as an endpoint | path shown | path not in the capture |")
+    L.append("| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |")
     for c in urls["captures"]:
         k = c["counts"]
-        L.append("| `%s` | %d | %d | %d | %d | %d |"
+        L.append("| `%s` | %d | %d | %d | %d | %d | %d | %d |"
                  % (c["capture"], k["urls"], k["host_in_capture"], k["full_url_in_capture"],
-                    k["surfaced_in_parsed_section"], k["surfaced_as_flow_endpoint_only"]))
+                    k["surfaced_in_parsed_section"], k["surfaced_as_flow_endpoint_only"],
+                    k["path_as_request"] + k["path_in_body"], k["path_not_in_capture"]))
     L.append("")
     L.append("Measured on %s, %s core(s), Python %s, with `scripts/check_url_recall.py` refusing a "
              "file where a URL whose host is in the capture is recorded as named nowhere, or where "

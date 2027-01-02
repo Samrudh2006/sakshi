@@ -5,7 +5,7 @@
     "cpu_model": "AMD EPYC 9654 96-Core Processor",
     "cpu_count": 1
   },
-  "rule": "A URL is observable when its host appears in the capture bytes (or the whole URL does); a URL whose host never appears cannot be found by any tool and is counted as not_in_capture rather than as a miss. Of the observable ones, surfaced_in_parsed_section counts the hosts a parsed section named (DNS, TLS, HTTP, carved file, finding row, by the same suffix rule as the domain count), surfaced_as_flow_endpoint_only counts the hosts the report lists only as a conversation endpoint, and not_named counts the rest. The three are kept apart because they are different claims: parsed, listed, and absent.",
+  "rule": "A URL is observable when its host appears in the capture bytes (or the whole URL does); a URL whose host never appears cannot be found by any tool and is counted as not_in_capture rather than as a miss. Of the observable ones, surfaced_in_parsed_section counts the hosts a parsed section named (DNS, TLS, HTTP, carved file, finding row, by the same suffix rule as the domain count), surfaced_as_flow_endpoint_only counts the hosts the report lists only as a conversation endpoint, and not_named counts the rest. The three are kept apart because they are different claims: parsed, listed, and absent. The path is recorded the same way and kept apart from the host: path_as_request is a parsed cleartext request carrying this host and this path, path_in_body is the path string inside some other cleartext payload, root_path is a URL whose path is / and has nothing beyond the host to show, and path_not_in_capture is the only case where the capture cannot show the path at all. None of these is decryption.",
   "captures": [
     {
       "capture": "2026-08-10-traffic.pcap",
@@ -17,15 +17,22 @@
         "surfaced_in_parsed_section": 6,
         "surfaced_as_flow_endpoint_only": 0,
         "not_named": 0,
-        "not_in_capture": 0
+        "not_in_capture": 0,
+        "root_path": 1,
+        "path_as_request": 0,
+        "path_in_body": 0,
+        "path_not_in_capture": 5
       },
       "urls": [
         {
           "url": "https://applicationsformacos.co/?suv=KwapUQDM0dLqEY97COgPol8HcbnNGuvS13eIrVzf&JxucpTUVDR8YKQvLSrB2gNOG4PlnFH5mAhXbk7d0EMe=MFxEhcrVJObv1HXkfAnWz6TYImN",
           "host": "applicationsformacos.co",
+          "path": "/?suv=KwapUQDM0dLqEY97COgPol8HcbnNGuvS13eIrVzf&JxucpTUVDR8YKQvLSrB2gNOG4PlnFH5mAhXbk7d0EMe=MFxEhcrVJObv1HXkfAnWz6TYImN",
           "seen": "host only: the path is not in the capture",
           "host_in_capture": true,
           "full_url_in_capture": false,
+          "path_kind": "path not in the capture",
+          "path_in_capture": false,
           "surfaced_in_parsed_section": true,
           "surfaced_as_flow_endpoint_only": false,
           "where": "parsed section"
@@ -33,9 +40,12 @@
         {
           "url": "https://freeprosoftzs.info/dl",
           "host": "freeprosoftzs.info",
+          "path": "/dl",
           "seen": "host only: the path is not in the capture",
           "host_in_capture": true,
           "full_url_in_capture": false,
+          "path_kind": "path not in the capture",
+          "path_in_capture": false,
           "surfaced_in_parsed_section": true,
           "surfaced_as_flow_endpoint_only": false,
           "where": "parsed section"
@@ -43,9 +53,12 @@
         {
           "url": "https://newlycrack.com/",
           "host": "newlycrack.com",
+          "path": "/",
           "seen": "host only: the path is not in the capture",
           "host_in_capture": true,
           "full_url_in_capture": false,
+          "path_kind": "root path: the host is the whole observable",
+          "path_in_capture": true,
           "surfaced_in_parsed_section": true,
           "surfaced_as_flow_endpoint_only": false,
           "where": "parsed section"
@@ -53,9 +66,12 @@
         {
           "url": "https://pc4soft.com/?h=2f9548d041648a8030c040ae0e1e530b&z=304",
           "host": "pc4soft.com",
+          "path": "/?h=2f9548d041648a8030c040ae0e1e530b&z=304",
           "seen": "host only: the path is not in the capture",
           "host_in_capture": true,
           "full_url_in_capture": false,
+          "path_kind": "path not in the capture",
+          "path_in_capture": false,
           "surfaced_in_parsed_section": true,
           "surfaced_as_flow_endpoint_only": false,
           "where": "parsed section"
@@ -63,9 +79,12 @@
         {
           "url": "https://pcvision.org/?v=304&s=e97c56dfe11e7c7c3e324de55e1c2c1e010cf662910d5826d79045bbbd05c8ac",
           "host": "pcvision.org",
+          "path": "/?v=304&s=e97c56dfe11e7c7c3e324de55e1c2c1e010cf662910d5826d79045bbbd05c8ac",
           "seen": "host only: the path is not in the capture",
           "host_in_capture": true,
           "full_url_in_capture": false,
+          "path_kind": "path not in the capture",
+          "path_in_capture": false,
           "surfaced_in_parsed_section": true,
           "surfaced_as_flow_endpoint_only": false,
           "where": "parsed section"
@@ -73,9 +92,12 @@
         {
           "url": "https://rupatch.com/download/",
           "host": "rupatch.com",
+          "path": "/download/",
           "seen": "host only: the path is not in the capture",
           "host_in_capture": true,
           "full_url_in_capture": false,
+          "path_kind": "path not in the capture",
+          "path_in_capture": false,
           "surfaced_in_parsed_section": true,
           "surfaced_as_flow_endpoint_only": false,
           "where": "parsed section"
@@ -92,15 +114,22 @@
         "surfaced_in_parsed_section": 13,
         "surfaced_as_flow_endpoint_only": 0,
         "not_named": 0,
-        "not_in_capture": 0
+        "not_in_capture": 0,
+        "root_path": 8,
+        "path_as_request": 2,
+        "path_in_body": 0,
+        "path_not_in_capture": 3
       },
       "urls": [
         {
           "url": "http://gitlab.com/amber-ffa-f15a6b/c5fa-4bda-b3e2-5f9c4914c525/-/raw/main/9be-4304-aca5-58755806e515",
           "host": "gitlab.com",
+          "path": "/amber-ffa-f15a6b/c5fa-4bda-b3e2-5f9c4914c525/-/raw/main/9be-4304-aca5-58755806e515",
           "seen": "host only: the path is not in the capture",
           "host_in_capture": true,
           "full_url_in_capture": false,
+          "path_kind": "path seen as a request target",
+          "path_in_capture": true,
           "surfaced_in_parsed_section": true,
           "surfaced_as_flow_endpoint_only": false,
           "where": "parsed section"
@@ -108,9 +137,12 @@
         {
           "url": "https://bnb-testnet.api.onfinality.io/public",
           "host": "bnb-testnet.api.onfinality.io",
+          "path": "/public",
           "seen": "host only: the path is not in the capture",
           "host_in_capture": true,
           "full_url_in_capture": false,
+          "path_kind": "path not in the capture",
+          "path_in_capture": false,
           "surfaced_in_parsed_section": true,
           "surfaced_as_flow_endpoint_only": false,
           "where": "parsed section"
@@ -118,9 +150,12 @@
         {
           "url": "https://bsc-testnet-dataseed.bnbchain.org/",
           "host": "bsc-testnet-dataseed.bnbchain.org",
+          "path": "/",
           "seen": "host only: the path is not in the capture",
           "host_in_capture": true,
           "full_url_in_capture": false,
+          "path_kind": "root path: the host is the whole observable",
+          "path_in_capture": true,
           "surfaced_in_parsed_section": true,
           "surfaced_as_flow_endpoint_only": false,
           "where": "parsed section"
@@ -128,9 +163,12 @@
         {
           "url": "https://bsc-testnet-rpc.publicnode.com/",
           "host": "bsc-testnet-rpc.publicnode.com",
+          "path": "/",
           "seen": "host only: the path is not in the capture",
           "host_in_capture": true,
           "full_url_in_capture": false,
+          "path_kind": "root path: the host is the whole observable",
+          "path_in_capture": true,
           "surfaced_in_parsed_section": true,
           "surfaced_as_flow_endpoint_only": false,
           "where": "parsed section"
@@ -138,9 +176,12 @@
         {
           "url": "https://bsc-testnet.drpc.org/",
           "host": "bsc-testnet.drpc.org",
+          "path": "/",
           "seen": "host only: the path is not in the capture",
           "host_in_capture": true,
           "full_url_in_capture": false,
+          "path_kind": "root path: the host is the whole observable",
+          "path_in_capture": true,
           "surfaced_in_parsed_section": true,
           "surfaced_as_flow_endpoint_only": false,
           "where": "parsed section"
@@ -148,9 +189,12 @@
         {
           "url": "https://d8815f-0edc4e94-b0180ec9a046a1e0b.palegrove.cc/install.ps1",
           "host": "d8815f-0edc4e94-b0180ec9a046a1e0b.palegrove.cc",
+          "path": "/install.ps1",
           "seen": "host only: the path is not in the capture",
           "host_in_capture": true,
           "full_url_in_capture": false,
+          "path_kind": "path not in the capture",
+          "path_in_capture": false,
           "surfaced_in_parsed_section": true,
           "surfaced_as_flow_endpoint_only": false,
           "where": "parsed section"
@@ -158,9 +202,12 @@
         {
           "url": "https://data-seed-prebsc-1-s1.binance.org:8545/",
           "host": "data-seed-prebsc-1-s1.binance.org",
+          "path": "/",
           "seen": "host only: the path is not in the capture",
           "host_in_capture": true,
           "full_url_in_capture": false,
+          "path_kind": "root path: the host is the whole observable",
+          "path_in_capture": true,
           "surfaced_in_parsed_section": true,
           "surfaced_as_flow_endpoint_only": false,
           "where": "parsed section"
@@ -168,9 +215,12 @@
         {
           "url": "https://data-seed-prebsc-1-s1.bnbchain.org:8545/",
           "host": "data-seed-prebsc-1-s1.bnbchain.org",
+          "path": "/",
           "seen": "host only: the path is not in the capture",
           "host_in_capture": true,
           "full_url_in_capture": false,
+          "path_kind": "root path: the host is the whole observable",
+          "path_in_capture": true,
           "surfaced_in_parsed_section": true,
           "surfaced_as_flow_endpoint_only": false,
           "where": "parsed section"
@@ -178,9 +228,12 @@
         {
           "url": "https://data-seed-prebsc-2-s1.binance.org:8545/",
           "host": "data-seed-prebsc-2-s1.binance.org",
+          "path": "/",
           "seen": "host only: the path is not in the capture",
           "host_in_capture": true,
           "full_url_in_capture": false,
+          "path_kind": "root path: the host is the whole observable",
+          "path_in_capture": true,
           "surfaced_in_parsed_section": true,
           "surfaced_as_flow_endpoint_only": false,
           "where": "parsed section"
@@ -188,9 +241,12 @@
         {
           "url": "https://data-seed-prebsc-2-s2.binance.org:8545/",
           "host": "data-seed-prebsc-2-s2.binance.org",
+          "path": "/",
           "seen": "host only: the path is not in the capture",
           "host_in_capture": true,
           "full_url_in_capture": false,
+          "path_kind": "root path: the host is the whole observable",
+          "path_in_capture": true,
           "surfaced_in_parsed_section": true,
           "surfaced_as_flow_endpoint_only": false,
           "where": "parsed section"
@@ -198,9 +254,12 @@
         {
           "url": "https://essentialmbandc.com/",
           "host": "essentialmbandc.com",
+          "path": "/",
           "seen": "host only: the path is not in the capture",
           "host_in_capture": true,
           "full_url_in_capture": false,
+          "path_kind": "root path: the host is the whole observable",
+          "path_in_capture": true,
           "surfaced_in_parsed_section": true,
           "surfaced_as_flow_endpoint_only": false,
           "where": "parsed section"
@@ -208,9 +267,12 @@
         {
           "url": "https://gitlab.com/amber-ffa-f15a6b/c5fa-4bda-b3e2-5f9c4914c525/-/raw/main/9be-4304-aca5-58755806e515",
           "host": "gitlab.com",
+          "path": "/amber-ffa-f15a6b/c5fa-4bda-b3e2-5f9c4914c525/-/raw/main/9be-4304-aca5-58755806e515",
           "seen": "whole url in the capture",
           "host_in_capture": true,
           "full_url_in_capture": true,
+          "path_kind": "path seen as a request target",
+          "path_in_capture": true,
           "surfaced_in_parsed_section": true,
           "surfaced_as_flow_endpoint_only": false,
           "where": "parsed section"
@@ -218,9 +280,12 @@
         {
           "url": "https://ip-info.ff.avast.com/v2/info",
           "host": "ip-info.ff.avast.com",
+          "path": "/v2/info",
           "seen": "host only: the path is not in the capture",
           "host_in_capture": true,
           "full_url_in_capture": false,
+          "path_kind": "path not in the capture",
+          "path_in_capture": false,
           "surfaced_in_parsed_section": true,
           "surfaced_as_flow_endpoint_only": false,
           "where": "parsed section"
@@ -237,15 +302,22 @@
         "surfaced_in_parsed_section": 13,
         "surfaced_as_flow_endpoint_only": 0,
         "not_named": 0,
-        "not_in_capture": 0
+        "not_in_capture": 0,
+        "root_path": 2,
+        "path_as_request": 1,
+        "path_in_body": 0,
+        "path_not_in_capture": 10
       },
       "urls": [
         {
           "url": "http://94.26.0.162/0909.mp4",
           "host": "94.26.0.162",
+          "path": "/0909.mp4",
           "seen": "host only: the path is not in the capture",
           "host_in_capture": true,
           "full_url_in_capture": false,
+          "path_kind": "path seen as a request target",
+          "path_in_capture": true,
           "surfaced_in_parsed_section": true,
           "surfaced_as_flow_endpoint_only": false,
           "where": "parsed section"
@@ -253,9 +325,12 @@
         {
           "url": "http://anycheckgocap.com/",
           "host": "anycheckgocap.com",
+          "path": "/",
           "seen": "host only: the path is not in the capture",
           "host_in_capture": true,
           "full_url_in_capture": false,
+          "path_kind": "root path: the host is the whole observable",
+          "path_in_capture": true,
           "surfaced_in_parsed_section": true,
           "surfaced_as_flow_endpoint_only": false,
           "where": "parsed section"
@@ -263,9 +338,12 @@
         {
           "url": "https://adsmanagerast.pro/change.php?click=1&data=%7B%22host%22%3A%22crownherliving.com%22%2C%22now%22%3A1794866286311%7D",
           "host": "adsmanagerast.pro",
+          "path": "/change.php?click=1&data=%7B%22host%22%3A%22crownherliving.com%22%2C%22now%22%3A1794866286311%7D",
           "seen": "host only: the path is not in the capture",
           "host_in_capture": true,
           "full_url_in_capture": false,
+          "path_kind": "path not in the capture",
+          "path_in_capture": false,
           "surfaced_in_parsed_section": true,
           "surfaced_as_flow_endpoint_only": false,
           "where": "parsed section"
@@ -273,9 +351,12 @@
         {
           "url": "https://adsmanagerast.pro/change.php?click=1&data=%7B%22host%22%3A%22crownherliving.com%22%2C%22now%22%3A1794866293232%7D",
           "host": "adsmanagerast.pro",
+          "path": "/change.php?click=1&data=%7B%22host%22%3A%22crownherliving.com%22%2C%22now%22%3A1794866293232%7D",
           "seen": "host only: the path is not in the capture",
           "host_in_capture": true,
           "full_url_in_capture": false,
+          "path_kind": "path not in the capture",
+          "path_in_capture": false,
           "surfaced_in_parsed_section": true,
           "surfaced_as_flow_endpoint_only": false,
           "where": "parsed section"
@@ -283,9 +364,12 @@
         {
           "url": "https://adsmanagerast.pro/change.php?data=%7B%22host%22%3A%22crownherliving.com%22%2C%22now%22%3A1794866263578%7D",
           "host": "adsmanagerast.pro",
+          "path": "/change.php?data=%7B%22host%22%3A%22crownherliving.com%22%2C%22now%22%3A1794866263578%7D",
           "seen": "host only: the path is not in the capture",
           "host_in_capture": true,
           "full_url_in_capture": false,
+          "path_kind": "path not in the capture",
+          "path_in_capture": false,
           "surfaced_in_parsed_section": true,
           "surfaced_as_flow_endpoint_only": false,
           "where": "parsed section"
@@ -293,9 +377,12 @@
         {
           "url": "https://adsmanagerast.pro/change.php?data=%7B%22host%22%3A%22crownherliving.com%22%2C%22now%22%3A1794866263969%7D",
           "host": "adsmanagerast.pro",
+          "path": "/change.php?data=%7B%22host%22%3A%22crownherliving.com%22%2C%22now%22%3A1794866263969%7D",
           "seen": "host only: the path is not in the capture",
           "host_in_capture": true,
           "full_url_in_capture": false,
+          "path_kind": "path not in the capture",
+          "path_in_capture": false,
           "surfaced_in_parsed_section": true,
           "surfaced_as_flow_endpoint_only": false,
           "where": "parsed section"
@@ -303,9 +390,12 @@
         {
           "url": "https://adsmanagerast.pro/change.php?fp=1&_=1794866263578",
           "host": "adsmanagerast.pro",
+          "path": "/change.php?fp=1&_=1794866263578",
           "seen": "host only: the path is not in the capture",
           "host_in_capture": true,
           "full_url_in_capture": false,
+          "path_kind": "path not in the capture",
+          "path_in_capture": false,
           "surfaced_in_parsed_section": true,
           "surfaced_as_flow_endpoint_only": false,
           "where": "parsed section"
@@ -313,9 +403,12 @@
         {
           "url": "https://adsmanagerast.pro/change.php?fp=1&_=1794866263969",
           "host": "adsmanagerast.pro",
+          "path": "/change.php?fp=1&_=1794866263969",
           "seen": "host only: the path is not in the capture",
           "host_in_capture": true,
           "full_url_in_capture": false,
+          "path_kind": "path not in the capture",
+          "path_in_capture": false,
           "surfaced_in_parsed_section": true,
           "surfaced_as_flow_endpoint_only": false,
           "where": "parsed section"
@@ -323,9 +416,12 @@
         {
           "url": "https://adsmanagerast.pro/change.php?page=",
           "host": "adsmanagerast.pro",
+          "path": "/change.php?page=",
           "seen": "host only: the path is not in the capture",
           "host_in_capture": true,
           "full_url_in_capture": false,
+          "path_kind": "path not in the capture",
+          "path_in_capture": false,
           "surfaced_in_parsed_section": true,
           "surfaced_as_flow_endpoint_only": false,
           "where": "parsed section"
@@ -333,9 +429,12 @@
         {
           "url": "https://adsmanagertgo.click/kyc2.js",
           "host": "adsmanagertgo.click",
+          "path": "/kyc2.js",
           "seen": "host only: the path is not in the capture",
           "host_in_capture": true,
           "full_url_in_capture": false,
+          "path_kind": "path not in the capture",
+          "path_in_capture": false,
           "surfaced_in_parsed_section": true,
           "surfaced_as_flow_endpoint_only": false,
           "where": "parsed section"
@@ -343,9 +442,12 @@
         {
           "url": "https://crownherliving.com/",
           "host": "crownherliving.com",
+          "path": "/",
           "seen": "host only: the path is not in the capture",
           "host_in_capture": true,
           "full_url_in_capture": false,
+          "path_kind": "root path: the host is the whole observable",
+          "path_in_capture": true,
           "surfaced_in_parsed_section": true,
           "surfaced_as_flow_endpoint_only": false,
           "where": "parsed section"
@@ -353,9 +455,12 @@
         {
           "url": "https://wuntred.com/H9E84s?ts=1794866263",
           "host": "wuntred.com",
+          "path": "/H9E84s?ts=1794866263",
           "seen": "host only: the path is not in the capture",
           "host_in_capture": true,
           "full_url_in_capture": false,
+          "path_kind": "path not in the capture",
+          "path_in_capture": false,
           "surfaced_in_parsed_section": true,
           "surfaced_as_flow_endpoint_only": false,
           "where": "parsed section"
@@ -363,9 +468,12 @@
         {
           "url": "https://wuntred.com/H9E84s?ver=1.0",
           "host": "wuntred.com",
+          "path": "/H9E84s?ver=1.0",
           "seen": "host only: the path is not in the capture",
           "host_in_capture": true,
           "full_url_in_capture": false,
+          "path_kind": "path not in the capture",
+          "path_in_capture": false,
           "surfaced_in_parsed_section": true,
           "surfaced_as_flow_endpoint_only": false,
           "where": "parsed section"
@@ -382,15 +490,22 @@
         "surfaced_in_parsed_section": 3,
         "surfaced_as_flow_endpoint_only": 0,
         "not_named": 0,
-        "not_in_capture": 0
+        "not_in_capture": 0,
+        "root_path": 2,
+        "path_as_request": 1,
+        "path_in_body": 0,
+        "path_not_in_capture": 0
       },
       "urls": [
         {
           "url": "http://2.56.127.220/7b5b0547a6391d",
           "host": "2.56.127.220",
+          "path": "/7b5b0547a6391d",
           "seen": "host only: the path is not in the capture",
           "host_in_capture": true,
           "full_url_in_capture": false,
+          "path_kind": "path seen as a request target",
+          "path_in_capture": true,
           "surfaced_in_parsed_section": true,
           "surfaced_as_flow_endpoint_only": false,
           "where": "parsed section"
@@ -398,9 +513,12 @@
         {
           "url": "https://sable-thistle-plaixvio.pro",
           "host": "sable-thistle-plaixvio.pro",
+          "path": "/",
           "seen": "host only: the path is not in the capture",
           "host_in_capture": true,
           "full_url_in_capture": false,
+          "path_kind": "root path: the host is the whole observable",
+          "path_in_capture": true,
           "surfaced_in_parsed_section": true,
           "surfaced_as_flow_endpoint_only": false,
           "where": "parsed section"
@@ -408,9 +526,12 @@
         {
           "url": "https://windycitysmokedmeats.com/",
           "host": "windycitysmokedmeats.com",
+          "path": "/",
           "seen": "whole url in the capture",
           "host_in_capture": true,
           "full_url_in_capture": true,
+          "path_kind": "root path: the host is the whole observable",
+          "path_in_capture": true,
           "surfaced_in_parsed_section": true,
           "surfaced_as_flow_endpoint_only": false,
           "where": "parsed section"
@@ -427,15 +548,22 @@
         "surfaced_in_parsed_section": 14,
         "surfaced_as_flow_endpoint_only": 0,
         "not_named": 0,
-        "not_in_capture": 0
+        "not_in_capture": 0,
+        "root_path": 2,
+        "path_as_request": 6,
+        "path_in_body": 1,
+        "path_not_in_capture": 5
       },
       "urls": [
         {
           "url": "http://2.56.127.220/0537276d382",
           "host": "2.56.127.220",
+          "path": "/0537276d382",
           "seen": "whole url in the capture",
           "host_in_capture": true,
           "full_url_in_capture": true,
+          "path_kind": "path seen inside a cleartext body",
+          "path_in_capture": true,
           "surfaced_in_parsed_section": true,
           "surfaced_as_flow_endpoint_only": false,
           "where": "parsed section"
@@ -443,9 +571,12 @@
         {
           "url": "http://2.56.127.220/4de0614531e839",
           "host": "2.56.127.220",
+          "path": "/4de0614531e839",
           "seen": "whole url in the capture",
           "host_in_capture": true,
           "full_url_in_capture": true,
+          "path_kind": "path seen as a request target",
+          "path_in_capture": true,
           "surfaced_in_parsed_section": true,
           "surfaced_as_flow_endpoint_only": false,
           "where": "parsed section"
@@ -453,9 +584,12 @@
         {
           "url": "http://2.56.127.220/7b5b0547a6391d",
           "host": "2.56.127.220",
+          "path": "/7b5b0547a6391d",
           "seen": "host only: the path is not in the capture",
           "host_in_capture": true,
           "full_url_in_capture": false,
+          "path_kind": "path seen as a request target",
+          "path_in_capture": true,
           "surfaced_in_parsed_section": true,
           "surfaced_as_flow_endpoint_only": false,
           "where": "parsed section"
@@ -463,9 +597,12 @@
         {
           "url": "http://83.141.88.113:8133/api/credentials",
           "host": "83.141.88.113",
+          "path": "/api/credentials",
           "seen": "host only: the path is not in the capture",
           "host_in_capture": true,
           "full_url_in_capture": false,
+          "path_kind": "path seen as a request target",
+          "path_in_capture": true,
           "surfaced_in_parsed_section": true,
           "surfaced_as_flow_endpoint_only": false,
           "where": "parsed section"
@@ -473,9 +610,12 @@
         {
           "url": "http://83.141.88.113:8133/api/remote-desktop/control",
           "host": "83.141.88.113",
+          "path": "/api/remote-desktop/control",
           "seen": "host only: the path is not in the capture",
           "host_in_capture": true,
           "full_url_in_capture": false,
+          "path_kind": "path seen as a request target",
+          "path_in_capture": true,
           "surfaced_in_parsed_section": true,
           "surfaced_as_flow_endpoint_only": false,
           "where": "parsed section"
@@ -483,9 +623,12 @@
         {
           "url": "http://83.141.88.113:8133/api/t",
           "host": "83.141.88.113",
+          "path": "/api/t",
           "seen": "host only: the path is not in the capture",
           "host_in_capture": true,
           "full_url_in_capture": false,
+          "path_kind": "path seen as a request target",
+          "path_in_capture": true,
           "surfaced_in_parsed_section": true,
           "surfaced_as_flow_endpoint_only": false,
           "where": "parsed section"
@@ -493,9 +636,12 @@
         {
           "url": "https://fern-moss-fiofkayn.pro",
           "host": "fern-moss-fiofkayn.pro",
+          "path": "/",
           "seen": "host only: the path is not in the capture",
           "host_in_capture": true,
           "full_url_in_capture": false,
+          "path_kind": "root path: the host is the whole observable",
+          "path_in_capture": true,
           "surfaced_in_parsed_section": true,
           "surfaced_as_flow_endpoint_only": false,
           "where": "parsed section"
@@ -503,9 +649,12 @@
         {
           "url": "https://fern-moss-fiofkayn.pro/collect",
           "host": "fern-moss-fiofkayn.pro",
+          "path": "/collect",
           "seen": "host only: the path is not in the capture",
           "host_in_capture": true,
           "full_url_in_capture": false,
+          "path_kind": "path not in the capture",
+          "path_in_capture": false,
           "surfaced_in_parsed_section": true,
           "surfaced_as_flow_endpoint_only": false,
           "where": "parsed section"
@@ -513,9 +662,12 @@
         {
           "url": "https://fern-moss-fiofkayn.pro/ext-b.4e92bb7ac9e4.js",
           "host": "fern-moss-fiofkayn.pro",
+          "path": "/ext-b.4e92bb7ac9e4.js",
           "seen": "host only: the path is not in the capture",
           "host_in_capture": true,
           "full_url_in_capture": false,
+          "path_kind": "path not in the capture",
+          "path_in_capture": false,
           "surfaced_in_parsed_section": true,
           "surfaced_as_flow_endpoint_only": false,
           "where": "parsed section"
@@ -523,9 +675,12 @@
         {
           "url": "https://fern-moss-fiofkayn.pro/ext.4953c277037f.js",
           "host": "fern-moss-fiofkayn.pro",
+          "path": "/ext.4953c277037f.js",
           "seen": "host only: the path is not in the capture",
           "host_in_capture": true,
           "full_url_in_capture": false,
+          "path_kind": "path not in the capture",
+          "path_in_capture": false,
           "surfaced_in_parsed_section": true,
           "surfaced_as_flow_endpoint_only": false,
           "where": "parsed section"
@@ -533,9 +688,12 @@
         {
           "url": "https://fern-moss-fiofkayn.pro/t.4b1009ff6c3f.js",
           "host": "fern-moss-fiofkayn.pro",
+          "path": "/t.4b1009ff6c3f.js",
           "seen": "host only: the path is not in the capture",
           "host_in_capture": true,
           "full_url_in_capture": false,
+          "path_kind": "path not in the capture",
+          "path_in_capture": false,
           "surfaced_in_parsed_section": true,
           "surfaced_as_flow_endpoint_only": false,
           "where": "parsed section"
@@ -543,9 +701,12 @@
         {
           "url": "https://fern-moss-fiofkayn.pro/t.js?site=066b1692f9c6076282e527af26dbbbb6",
           "host": "fern-moss-fiofkayn.pro",
+          "path": "/t.js?site=066b1692f9c6076282e527af26dbbbb6",
           "seen": "host only: the path is not in the capture",
           "host_in_capture": true,
           "full_url_in_capture": false,
+          "path_kind": "path not in the capture",
+          "path_in_capture": false,
           "surfaced_in_parsed_section": true,
           "surfaced_as_flow_endpoint_only": false,
           "where": "parsed section"
@@ -553,9 +714,12 @@
         {
           "url": "https://ip-api.com/json/?fields=status,country,countryCode,city,region,isp,timezone,query",
           "host": "ip-api.com",
+          "path": "/json/?fields=status,country,countryCode,city,region,isp,timezone,query",
           "seen": "host only: the path is not in the capture",
           "host_in_capture": true,
           "full_url_in_capture": false,
+          "path_kind": "path seen as a request target",
+          "path_in_capture": true,
           "surfaced_in_parsed_section": true,
           "surfaced_as_flow_endpoint_only": false,
           "where": "parsed section"
@@ -563,9 +727,12 @@
         {
           "url": "https://sfwaretech.com/",
           "host": "sfwaretech.com",
+          "path": "/",
           "seen": "whole url in the capture",
           "host_in_capture": true,
           "full_url_in_capture": true,
+          "path_kind": "root path: the host is the whole observable",
+          "path_in_capture": true,
           "surfaced_in_parsed_section": true,
           "surfaced_as_flow_endpoint_only": false,
           "where": "parsed section"
@@ -581,6 +748,10 @@
     "surfaced_in_parsed_section": 49,
     "surfaced_as_flow_endpoint_only": 0,
     "not_named": 0,
-    "not_in_capture": 0
+    "not_in_capture": 0,
+    "root_path": 15,
+    "path_as_request": 10,
+    "path_in_body": 1,
+    "path_not_in_capture": 23
   }
 }

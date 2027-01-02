@@ -143,6 +143,16 @@ def main() -> int:
              "published URLs the report never names")
         want(f"{ut['full_url_in_capture']} appear in it whole",
              "published URLs whose whole string is in the capture")
+        # The path dimension, kept apart from the host for the same reason the naming kinds are:
+        # a URL whose path the capture never showed is a different claim from one it showed.
+        want(f"<b>{ut['root_path']}</b> are a root path",
+             "published URLs whose path is / and whose host is the whole observable")
+        want(f"<b>{ut['path_as_request']}</b> carry their path as a parsed request",
+             "published URLs whose path a cleartext request carried")
+        want(f"<b>{ut['path_in_body']}</b> inside a cleartext body",
+             "published URLs whose path is written inside another cleartext payload")
+        want(f"<b>{ut['path_not_in_capture']}</b> whose path the capture never shows",
+             "published URLs whose path is nowhere in the capture")
         # The box travels with the figures, so the page names the one the file records and
         # goes red when the file is re-measured elsewhere rather than keeping a stale claim.
         absent = "\0"  # a value no page can carry, so a missing field is a failure, not a pass

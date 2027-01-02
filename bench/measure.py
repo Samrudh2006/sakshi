@@ -241,6 +241,14 @@ def url_host(url):
     return rest.split("/", 1)[0].split("?")[0].split(":")[0].lower().rstrip(".")
 
 
+def url_path(url):
+    """The path of a published URL with its query, as a request line would carry it."""
+    rest = url.split("://", 1)[1] if "://" in url else url
+    if "/" not in rest:
+        return "/"
+    return "/" + rest.split("/", 1)[1]
+
+
 def flow_endpoints(a):
     """Every address the report lists as a conversation endpoint."""
     seen = set()
@@ -250,7 +258,7 @@ def flow_endpoints(a):
     return seen
 
 
-def url_recall(raw, names, urls, endpoints=None):
+def url_recall(raw, names, urls, endpoints=None, requests=None):
     """Score published URLs the way the domains are scored, and say what was seen.
 
     A URL is two different observables. The host travels in the clear even when the
@@ -262,6 +270,14 @@ def url_recall(raw, names, urls, endpoints=None):
     seen. So each record carries both: whether the host is in the capture bytes,
     whether the whole URL is, and whether the report named the host.
 
+    The path is a third observable and it is kept apart from the host for the same reason. It is
+    on the wire when the request was cleartext - a parsed request carrying this host and this path
+    is the capture showing it - and it is in the capture when the URL was written inside some other
+    cleartext body. Neither is decryption, and neither is the literal whole URL, so each is its own
+    kind: `path seen as a request target`, `path seen inside a cleartext body`, `root path: the host
+    is the whole observable`, and `path not in the capture`. A path of three characters or fewer is
+    not evidence of anything and is never counted as seen in a body.
+
     `where` keeps two kinds of naming apart. A host named by a parsed section - a DNS
     question, a TLS server name, an HTTP host or target, a carved file, a finding row -
     is an address the report has said something about. A host that appears only as a
@@ -270,22 +286,35 @@ def url_recall(raw, names, urls, endpoints=None):
     rather than merged into one "surfaced" figure that hides which happened.
     """
     endpoints = endpoints or set()
+    requests = requests or []
     records = []
     for url in urls:
         host = url_host(url)
+        target = url_path(url)
         full = url.encode("ascii", "ignore") in raw
         host_seen = full or host.encode("ascii", "ignore") in raw
         parsed = any(n == host or n.endswith("." + host) for n in names)
         flow_only = bool(not parsed and host in endpoints)
+        as_request = any(_host_only(rh) == host and rt == target for rh, rt in requests)
+        if target in ("", "/"):
+            path_kind = "root path: the host is the whole observable"
+        elif as_request:
+            path_kind = "path seen as a request target"
+        elif len(target) > 3 and target.encode("ascii", "ignore") in raw:
+            path_kind = "path seen inside a cleartext body"
+        else:
+            path_kind = "path not in the capture"
         if full:
             seen = "whole url in the capture"
         elif host_seen:
             seen = "host only: the path is not in the capture"
         else:
             seen = "not in the capture"
-        records.append({"url": url, "host": host, "seen": seen,
+        records.append({"url": url, "host": host, "path": target, "seen": seen,
                         "host_in_capture": bool(host_seen),
                         "full_url_in_capture": bool(full),
+                        "path_kind": path_kind,
+                        "path_in_capture": path_kind != "path not in the capture",
                         "surfaced_in_parsed_section": bool(parsed),
                         "surfaced_as_flow_endpoint_only": flow_only,
                         "where": ("parsed section" if parsed else
@@ -299,7 +328,8 @@ def write_url_recall(directory, truth, out, labels=None):
     captures, missing = [], []
     totals = {"urls": 0, "host_in_capture": 0, "full_url_in_capture": 0,
               "surfaced_in_parsed_section": 0, "surfaced_as_flow_endpoint_only": 0,
-              "not_named": 0, "not_in_capture": 0}
+              "not_named": 0, "not_in_capture": 0,
+              "root_path": 0, "path_as_request": 0, "path_in_body": 0, "path_not_in_capture": 0}
     for name, notes, label in CAPTURES:
         if wanted is None and label in SEPARATE_CORPORA:
             continue
@@ -314,7 +344,9 @@ def write_url_recall(directory, truth, out, labels=None):
         a = Analysis(path).run()
         names, _ips, _findings = surface(a)
         raw = open(path, "rb").read()
-        records = url_recall(raw, names, truth[notes]["urls"], flow_endpoints(a))
+        requests = [(_host_only(str(h.get("host") or "")), str(h.get("target") or ""))
+                    for h in a.http]
+        records = url_recall(raw, names, truth[notes]["urls"], flow_endpoints(a), requests)
         counts = {"urls": len(records),
                   "host_in_capture": sum(1 for r in records if r["host_in_capture"]),
                   "full_url_in_capture": sum(1 for r in records if r["full_url_in_capture"]),
@@ -323,7 +355,15 @@ def write_url_recall(directory, truth, out, labels=None):
                   "surfaced_as_flow_endpoint_only": sum(
                       1 for r in records if r["surfaced_as_flow_endpoint_only"]),
                   "not_named": sum(1 for r in records if r["where"] == "not named"),
-                  "not_in_capture": sum(1 for r in records if not r["host_in_capture"])}
+                  "not_in_capture": sum(1 for r in records if not r["host_in_capture"]),
+                  "root_path": sum(1 for r in records
+                                   if r["path_kind"].startswith("root path")),
+                  "path_as_request": sum(1 for r in records
+                                         if r["path_kind"] == "path seen as a request target"),
+                  "path_in_body": sum(1 for r in records
+                                      if r["path_kind"] == "path seen inside a cleartext body"),
+                  "path_not_in_capture": sum(1 for r in records
+                                             if r["path_kind"] == "path not in the capture")}
         captures.append({"capture": os.path.basename(path), "notes": notes,
                          "counts": counts, "urls": records})
         for key in totals:
@@ -344,7 +384,12 @@ def write_url_recall(directory, truth, out, labels=None):
                  "suffix rule as the domain count), surfaced_as_flow_endpoint_only counts "
                  "the hosts the report lists only as a conversation endpoint, and not_named "
                  "counts the rest. The three are kept apart because they are different "
-                 "claims: parsed, listed, and absent."),
+                 "claims: parsed, listed, and absent. The path is recorded the same way and "
+                 "kept apart from the host: path_as_request is a parsed cleartext request "
+                 "carrying this host and this path, path_in_body is the path string inside some "
+                 "other cleartext payload, root_path is a URL whose path is / and has nothing "
+                 "beyond the host to show, and path_not_in_capture is the only case where the "
+                 "capture cannot show the path at all. None of these is decryption."),
         "captures": captures,
         "missing": missing,
         "totals": totals,
