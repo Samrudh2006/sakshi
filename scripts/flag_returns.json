@@ -122,5 +122,13 @@
  "scripts/check_url_recall.py :: --self-test": {
   "reason": "a query mode: it runs the check's own failure cases and returns; the alternative without it compares the published URLs against the capture",
   "skips": []
+ },
+ "scripts/check_bypasses.py :: --self-test": {
+  "reason": "runs a planted entry through the same check the file uses and returns on its verdict; it checks the checker rather than the register, so no gate it performs is left unrun",
+  "skips": []
+ },
+ "scripts/land.py :: --bypass": {
+  "reason": "after a successful commit and gate run, records the bypass and returns; the landing is already done at that point, so no check is left unrun - the return is what turns a missing record into a failure rather than a warning",
+  "skips": []
  }
 }
