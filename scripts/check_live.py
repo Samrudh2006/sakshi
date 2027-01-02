@@ -12,8 +12,11 @@ Three outcomes, and the middle one is the point:
   ok          the served page matches this checkout
   stale       the served page is an older committed version of docs/index.html and a
               figure changed between it and this checkout - exit 1
-  unverified  the served page matches no committed revision, or the fetch failed - exit 0,
-              with the reason printed
+  unverified  the served page matches no committed revision, or the fetch failed - exit 3,
+              with the reason printed. It said "exit 0" here for as long as the code has
+              returned 3: every branch that prints unverified returns 3, and live.yml retries
+              that for ten minutes rather than failing. A docstring that contradicts the code
+              is how a reader learns to treat a cannot-decide as a pass.
 
 A deploy takes about a minute, and CI runs about a minute after a push, so a page
 that differs is usually a page that has not finished deploying. The window is five
