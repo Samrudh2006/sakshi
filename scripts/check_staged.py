@@ -55,9 +55,25 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 REPO = ROOT
 
 
+def _run(argv: list) -> subprocess.CompletedProcess:
+    """subprocess.run, with a missing git reported as cannot-decide rather than a crash.
+
+    "The instrument is missing" has two shapes: the repository is not one, and the tool is not
+    installed. Only the first was handled, so a machine with no git on PATH made this guard exit 1 -
+    a fault that is not there - while looking complete. keyhawk's tests/test_cannot_decide.py runs
+    every guard with git off PATH and found it in a copy of this file, which is how the hole
+    travelled; the same hole was in the copy's source.
+    """
+    try:
+        return subprocess.run(argv, capture_output=True, encoding="utf-8", errors="replace")
+    except FileNotFoundError:
+        raise SystemExit(cannot_decide.cannot_check(
+            "git is not on PATH", "the command could not be started at all",
+            "Install git, or run this guard where git is available: the index it compares is git's."))
+
+
 def git(*args: str) -> str:
-    result = subprocess.run(["git", "-C", REPO, "-c", "core.quotePath=false"] + list(args),
-                            capture_output=True, encoding="utf-8", errors="replace")
+    result = _run(["git", "-C", REPO, "-c", "core.quotePath=false"] + list(args))
     if result.returncode != 0:
         why = result.stderr.strip()
         if "not a git repository" in why:
