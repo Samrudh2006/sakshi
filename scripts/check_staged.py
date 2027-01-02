@@ -304,6 +304,12 @@ def main(argv: list[str] | None = None) -> int:
 
     problems = []
     deletions = []
+    # The index's blobs, read once. The staged diff is the wrong question: it names a path for its
+    # mode change alone, so a path whose content edit is unstaged is in that list and the guard
+    # called the content staged. Measured 2027-01-02 - a staged chmod beside an unstaged content
+    # edit printed "each staged" and exited 0 in --intends-all mode. Bare mode was right, because
+    # there the comparison is the blob one; this makes the intended path ask the same question.
+    index = index_blobs()
     for path in intended:
         full = os.path.join(REPO, path)
         if not os.path.exists(full):
@@ -335,8 +341,10 @@ def main(argv: list[str] | None = None) -> int:
                 "%s is byte-identical to HEAD, so the commit cannot change it - if you edited "
                 "it, git's stat cache skipped it: run touch %s and stage it again" % (path, path))
             continue
-        if not staged(path):
-            problems.append("%s differs from HEAD but is not staged" % path)
+        if index.get(path) != working:
+            problems.append("%s differs from the index - its content is not staged (the index "
+                            "holds %s, the working tree has %s)"
+                            % (path, (index.get(path) or "no entry")[:12], working[:12]))
 
     if problems:
         for problem in problems:
