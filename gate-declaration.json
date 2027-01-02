@@ -4,7 +4,7 @@
   "measured_on": "2027-01-02, this box, each guard run on its own with the arguments check_all passes",
   "budget_seconds": 30,
   "note": "The fast gate is what a lane runs before pushing. A guard is in it because it catches a mistake a lane is likely to make, not because it is quick; the slow and browser-driven guards stay in the full gate and are named here with their cost.",
-  "fast_total_seconds": 5.42,
+  "fast_total_seconds": 5.79,
   "guards": [
     {
       "guard": "scripts/check_bypasses.py",
@@ -400,8 +400,8 @@
     },
     {
       "guard": "scripts/check_input_dependence.py",
-      "cost_seconds": 0.58,
-      "reference_machine": "this box, 2027-01-02",
+      "cost_seconds": 0.95,
+      "reference_machine": "ubuntu-latest, the machine this gate runs on: 0.92 s measured by the gate itself on 2027-01-02. The 0.58 s this replaced was measured on the authoring box, which runs the same tree and the same 13 inputs in 0.57-0.60 s - the guard did not regress and the work did not grow, the reference machine was the wrong one",
       "fast": true,
       "why_fast": "catches a result that is not a function of the input, or a page that will not take one"
     },
