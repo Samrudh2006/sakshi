@@ -4,7 +4,7 @@
   "measured_on": "2027-01-02, this box, each guard run on its own with the arguments check_all passes",
   "budget_seconds": 30,
   "note": "The fast gate is what a lane runs before pushing. A guard is in it because it catches a mistake a lane is likely to make, not because it is quick; the slow and browser-driven guards stay in the full gate and are named here with their cost.",
-  "fast_total_seconds": 5.79,
+  "fast_total_seconds": 4.88,
   "guards": [
     {
       "guard": "scripts/check_bypasses.py",
@@ -428,8 +428,8 @@
     },
     {
       "guard": "scripts/check_staged.py",
-      "cost_seconds": 1.12,
-      "reference_machine": "this box, 2027-01-02",
+      "cost_seconds": 0.21,
+      "reference_machine": "ubuntu-latest, the machine this gate runs on: 0.21 s is the authoring box's 178-208 ms for the batched sweep, left at the measured figure rather than a margin. Was 1.12 s when the sweep asked git once per file; the tree had also grown from about 140 tracked files to 299, which is why that number had gone stale",
       "fast": true,
       "why_fast": "the same check against the index, which is what a commit carries"
     },
