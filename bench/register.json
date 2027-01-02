@@ -1,0 +1,329 @@
+{
+  "note": "The register of every measurement this project publishes. One entry per record in bench/, saying what it measures, in what unit, over what, what it does not cover, which guard holds it, and which document it feeds. scripts/render_numbers.py renders docs/NUMBERS.md from this file and the records it names, so the numbers in that page are read out of the records rather than copied. scripts/check_numbers.py fails when the page stops matching, when a record in bench/ is not registered here, or when a record named here is missing.",
+  "questions": [
+    {
+      "question": "How long does a scan take, and where does the time go?",
+      "answer": "bench/phase-profile.json",
+      "detail": "run_ms per capture, split into read, decode and protocol handling; bench/speed.json holds the same runs as cold wall-clock times with the machine named"
+    },
+    {
+      "question": "What share of a capture does the tool actually read?",
+      "answer": "bench/results.json",
+      "detail": "inspected, encrypted and unread bytes per capture, with the five classes summed against the file size"
+    },
+    {
+      "question": "Does it find what the capture's published answer file says it should?",
+      "answer": "bench/ground-truth/mta-2026.json",
+      "detail": "the published indicators, domains and hashes, each labelled observable or not in the capture; bench/url-recall.json is the per-URL account against it"
+    },
+    {
+      "question": "How fast is the report page for the person who opens it?",
+      "answer": "bench/page-profile.json",
+      "detail": "bytes, elements, a full relayout and DOMContentLoaded at a desktop and a phone width, on the widest real capture"
+    },
+    {
+      "question": "Does the report fit a phone without a sideways scroll?",
+      "answer": "bench/report-layout.json",
+      "detail": "every cell of the file table and the findings block measured against its own box at 1440 and at 390"
+    },
+    {
+      "question": "Is every drawing on the page big enough to read?",
+      "answer": "bench/rendered-sizes.json",
+      "detail": "the rendered box of each chart and figure at both widths, against a floor of 300 by 120 at 1440 and 280 by 120 at 390"
+    },
+    {
+      "question": "How does it compare with a tool that does the same job?",
+      "answer": "bench/compare-results.json",
+      "detail": "file framing bytes from this tool and from a peer on every capture in the corpus; the second file is the same comparison on another CPU"
+    },
+    {
+      "question": "What does the console cost in a real browser?",
+      "answer": "bench/browser-path.json",
+      "detail": "upload to verdict, page load time, and the bytes and requests the console page actually transfers"
+    },
+    {
+      "question": "Which gates were bypassed, when and why?",
+      "answer": "bench/bypasses.json",
+      "detail": "one entry per bypassed gate: the commit it could not run against, the reason, and what was checked instead"
+    }
+  ],
+  "records": [
+    {
+      "record": "bench/captures.json",
+      "measures": "which public captures the corpus is made of, where each was downloaded from, and the sha256 this project measured it with",
+      "unit": "files and sha256",
+      "covers": "every capture the project reports on, malware and benign",
+      "does_not_cover": "whether the publisher still serves the same bytes: that is answered by the nightly re-fetch, which re-downloads and re-hashes, not by this file",
+      "figure": {
+        "path": "captures",
+        "format": "count",
+        "suffix": " captures listed"
+      },
+      "held_by": [],
+      "feeds": "bench/fetch_captures.py, .github/workflows/nightly.yml"
+    },
+    {
+      "record": "bench/results.json",
+      "measures": "the byte accounting of each capture: what each parser read, what is encrypted, what no parser read and why, whether the five classes sum to the file size, and what indicators the capture contained against what the tool surfaced",
+      "unit": "bytes, percent of file bytes, counts of indicators",
+      "covers": "the eight public captures that carry a published answer file",
+      "does_not_cover": "protocols this tool has no parser for: their bytes are counted as unread, which is a gap in the tool rather than in the capture, and the unread reasons are listed so the two can be told apart",
+      "figure": {
+        "path": "totals.bytes",
+        "format": "int",
+        "suffix": " bytes across the corpus"
+      },
+      "held_by": [
+        "scripts/check_page.py",
+        "bench/check_results.py --fresh, nightly"
+      ],
+      "feeds": "docs/MEASUREMENTS.md, docs/index.html"
+    },
+    {
+      "record": "bench/results-industrial.json",
+      "measures": "the same byte accounting on industrial control protocol captures",
+      "unit": "bytes, percent of file bytes",
+      "covers": "nine industrial captures: bacnet, dnp3, modbus, s7comm, iec104 and opc-ua",
+      "does_not_cover": "indicators: these captures have no published answer file, so this record says what was read and never claims what was found",
+      "figure": {
+        "path": "totals.captures",
+        "format": "int",
+        "suffix": " industrial captures"
+      },
+      "held_by": [
+        "scripts/check_industrial_corpus.py"
+      ],
+      "feeds": "docs/index.html"
+    },
+    {
+      "record": "bench/results-kerberos.json",
+      "measures": "byte accounting on the kerberos captures",
+      "unit": "bytes, percent of file bytes",
+      "covers": "the kerberos captures in the corpus",
+      "does_not_cover": "indicators or a peer comparison; these files exist so the page's protocol table is drawn from measured runs rather than typed",
+      "figure": {
+        "path": "totals.captures",
+        "format": "int",
+        "suffix": " kerberos captures"
+      },
+      "held_by": [],
+      "feeds": "docs/index.html"
+    },
+    {
+      "record": "bench/results-rdp.json",
+      "measures": "byte accounting on the rdp captures",
+      "unit": "bytes, percent of file bytes",
+      "covers": "the rdp captures in the corpus",
+      "does_not_cover": "indicators or a peer comparison; drawn into the page's protocol table, not re-measured by any guard",
+      "figure": {
+        "path": "totals.captures",
+        "format": "int",
+        "suffix": " rdp captures"
+      },
+      "held_by": [],
+      "feeds": "docs/index.html"
+    },
+    {
+      "record": "bench/results-smb.json",
+      "measures": "byte accounting on the smb2 captures",
+      "unit": "bytes, percent of file bytes",
+      "covers": "the smb2 captures in the corpus",
+      "does_not_cover": "indicators or a peer comparison; drawn into the page's protocol table, not re-measured by any guard",
+      "figure": {
+        "path": "totals.captures",
+        "format": "int",
+        "suffix": " smb2 captures"
+      },
+      "held_by": [],
+      "feeds": "docs/index.html"
+    },
+    {
+      "record": "bench/compare-results.json",
+      "measures": "file framing bytes: how many bytes of each capture this tool attributes to framing, against the same figure from a peer tool",
+      "unit": "bytes",
+      "covers": "every capture in the corpus",
+      "does_not_cover": "which tool is right: it records what each reported, and a disagreement is a question about the capture rather than a verdict",
+      "figure": {
+        "path": "rows",
+        "format": "count",
+        "suffix": " captures compared"
+      },
+      "held_by": [
+        "scripts/check_compare_numbers.py"
+      ],
+      "feeds": "docs/index.html, docs/MEASUREMENTS.md"
+    },
+    {
+      "record": "bench/compare-results.xeon-6975p.json",
+      "measures": "the same comparison run on a second CPU, kept to show the framing figures are not an artefact of one machine",
+      "unit": "bytes",
+      "covers": "every capture in the corpus, on the other machine",
+      "does_not_cover": "anything the first file does not: it is a second reading of the same question, and no guard compares the two",
+      "figure": {
+        "path": "rows",
+        "format": "count",
+        "suffix": " captures compared on the second machine"
+      },
+      "held_by": [],
+      "feeds": "nothing at present; it is kept as the second machine's answer"
+    },
+    {
+      "record": "bench/speed.json",
+      "measures": "cold wall-clock time for a scan, three runs per file, one process each, with the machine and the method recorded",
+      "unit": "seconds, packets per second",
+      "covers": "the captures the page quotes a speed for",
+      "does_not_cover": "warm runs or a phase split: those are in the phase profile, and a cold run on a different machine is a different figure rather than a faster or slower version of this one",
+      "figure": {
+        "path": "files",
+        "format": "count",
+        "suffix": " files timed"
+      },
+      "held_by": [
+        "scripts/check_speed_claims.py"
+      ],
+      "feeds": "docs/index.html, README.md"
+    },
+    {
+      "record": "bench/phase-profile.json",
+      "measures": "where a scan spends its time, phase by phase: read, decode, protocol handling, findings, html, json",
+      "unit": "milliseconds, microseconds per packet",
+      "covers": "the three hash-bearing malware captures",
+      "does_not_cover": "memory or CPU instruction counts, and it does not say what a slower machine would do: the CPU is recorded so a reader can see the figure is about one machine",
+      "figure": {
+        "path": "captures",
+        "format": "count",
+        "suffix": " captures profiled"
+      },
+      "held_by": [
+        "scripts/check_performance_doc.py"
+      ],
+      "feeds": "docs/PERFORMANCE.md"
+    },
+    {
+      "record": "bench/page-profile.json",
+      "measures": "what the report page costs the browser: bytes and gzip bytes, elements, tables, cells, document height, a full relayout and DOMContentLoaded, at 1440 and at 390",
+      "unit": "bytes, elements, milliseconds, pixels",
+      "covers": "the same three malware captures, measured in a named browser version on a named machine",
+      "does_not_cover": "first paint: the headless browser reports no paint entries, so the record carries a wall-clock screenshot delta as a proxy and says so rather than publishing a paint figure it could not measure",
+      "figure": {
+        "path": "captures",
+        "format": "count",
+        "suffix": " report pages measured"
+      },
+      "held_by": [
+        "scripts/check_page_budget.py",
+        "scripts/check_performance_doc.py"
+      ],
+      "feeds": "docs/PERFORMANCE.md"
+    },
+    {
+      "record": "bench/browser-path.json",
+      "measures": "the console page end to end in a browser: upload to verdict per capture, page load time, and the bytes and requests the page transfers",
+      "unit": "milliseconds, bytes, request count",
+      "covers": "the console page on the published site, in a fresh browser profile per run",
+      "does_not_cover": "the analysis engine's own speed, which is measured elsewhere; and no guard re-measures it, so it is a record of a past run rather than a standing claim",
+      "figure": {
+        "path": "runtime_resource_count",
+        "format": "int",
+        "suffix": " requests for the console page"
+      },
+      "held_by": [],
+      "feeds": "docs/index.html"
+    },
+    {
+      "record": "bench/url-recall.json",
+      "measures": "for every URL in the published answer files: whether its host appears in the capture at all, and whether the tool named it, named it only as a flow endpoint, or named it nowhere",
+      "unit": "URLs, counts by outcome",
+      "covers": "the captures with published answer files",
+      "does_not_cover": "URLs whose host never appears in the capture: they cannot be found by any tool, and the record counts them as not in the capture rather than as a miss, so the two directions stay apart",
+      "figure": {
+        "path": "totals.urls",
+        "format": "int",
+        "suffix": " published URLs accounted for"
+      },
+      "held_by": [
+        "scripts/check_url_recall.py"
+      ],
+      "feeds": "docs/index.html, docs/MEASUREMENTS.md"
+    },
+    {
+      "record": "bench/report-layout.json",
+      "measures": "the report's file table and findings block measured against their own boxes at 1440 and at 390: cells clipped, wrapper overflow, the digest form, tables that need a sideways scroll",
+      "unit": "pixels, element counts",
+      "covers": "one fixture with the most findings and evidence rows among those that carry carved files",
+      "does_not_cover": "the widest real capture's findings block, which is a different page: the page profile measures that one for cost, and the layout record is about one deliberately hard fixture",
+      "figure": {
+        "path": "widths",
+        "format": "count",
+        "suffix": " widths measured"
+      },
+      "held_by": [
+        "scripts/check_report_layout.py"
+      ],
+      "feeds": "docs/GUARDS.md"
+    },
+    {
+      "record": "bench/rendered-sizes.json",
+      "measures": "the rendered box of every drawing on the landing page, at both widths, against a legibility floor",
+      "unit": "pixels",
+      "covers": "docs/index.html",
+      "does_not_cover": "whether a drawing is correct or useful: it measures that it is big enough to read, which is the fault that got past every static check",
+      "figure": {
+        "path": "widths",
+        "format": "count",
+        "suffix": " widths measured"
+      },
+      "held_by": [
+        "scripts/check_rendered_sizes.py"
+      ],
+      "feeds": "docs/GUARDS.md"
+    },
+    {
+      "record": "bench/findings-dump.json",
+      "measures": "the findings text for six captures, dumped so the wording of a finding could be read outside the report",
+      "unit": "text",
+      "covers": "six captures",
+      "does_not_cover": "nothing reads it today: no guard and no renderer opens this file, so it is the one record here that can go stale without anything noticing",
+      "figure": {
+        "path": "",
+        "format": "count",
+        "suffix": " captures dumped"
+      },
+      "held_by": [],
+      "feeds": "nothing at present"
+    },
+    {
+      "record": "bench/bypasses.json",
+      "measures": "every gate a landing skipped: the commit it could not run against, the gates, the reason, what was checked instead, and when",
+      "unit": "entries",
+      "covers": "every bypass taken through scripts/land.py",
+      "does_not_cover": "a bypass taken without land.py: a commit made with --no-verify leaves no trace, which is why GUARDS.md names that as a person's job rather than a checker's",
+      "figure": {
+        "path": "bypasses",
+        "format": "count",
+        "suffix": " bypass(es) recorded"
+      },
+      "held_by": [
+        "scripts/check_bypasses.py"
+      ],
+      "feeds": "docs/GUARDS.md"
+    },
+    {
+      "record": "bench/ground-truth/mta-2026.json",
+      "measures": "the published answer for each capture: indicators, domains, IPs and hashes, each labelled observable or refused, with the source it came from",
+      "unit": "indicators, domains, hashes",
+      "covers": "the captures published by malware-traffic-analysis.net that this corpus uses",
+      "does_not_cover": "indicators a capture does not contain: a hash or domain the publisher lists but the traffic never carried is refused with a reason rather than counted as a miss",
+      "figure": {
+        "path": "",
+        "format": "count",
+        "suffix": " published answer file(s)"
+      },
+      "held_by": [
+        "scripts/check_ground_truth_labels.py",
+        "scripts/check_url_recall.py"
+      ],
+      "feeds": "bench/url-recall.json, docs/MEASUREMENTS.md"
+    }
+  ]
+}

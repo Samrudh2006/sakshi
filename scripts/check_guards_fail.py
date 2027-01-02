@@ -266,6 +266,17 @@ CASES = [
              "every number still adds up, and the denominator quietly contains a visitor id",
          mutation=("replace", "bench/ground-truth/mta-2026.json",
                    '"unlabelled": [', '"refused_hashes": [')),
+    dict(guard="check_numbers",
+         why="a figure on the register page is edited by hand after it was rendered from the records: "
+             "the sentence still reads correctly and the number is a plausible one, which is exactly "
+             "the drift a page that claims to be rendered has to be held to",
+         mutation=("replace", "docs/NUMBERS.md", "175,978,815 bytes", "175,000,000 bytes")),
+    dict(guard="check_numbers",
+         why="a record is renamed in the register, which is how a measurement drops off the page that "
+             "says it lists every measurement: the register still parses, the page still renders, and "
+             "the file is now named nowhere",
+         mutation=("replace", "bench/register.json", '"bench/findings-dump.json"',
+                   '"bench/findings-dump-old.json"')),
     dict(guard="check_page_budget",
          why="the page starts fetching something it did not fetch before: the record still parses, "
              "every timing in it is still under its ceiling, and the one property that makes the "
