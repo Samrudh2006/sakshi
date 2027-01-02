@@ -120,8 +120,7 @@ their own answers, plus two real non-malware captures. No capture was generated 
 | published indicators observable in the captures | 38 (33 domains, 5 IPs) | `bench/results.json -> totals.indicators_observable`, `bench/results.json -> totals.domains_observable`, `bench/results.json -> totals.ips_observable` |
 | of those, surfaced by the report | **38 of 38** | `bench/results.json -> totals.indicators_surfaced` |
 | published URLs whose host is in the capture | 49 of 49 | `bench/url-recall.json -> totals.urls`, `bench/url-recall.json -> totals.host_in_capture` |
-| of those, named by a parsed section | **49**, none listed only as a conversation endpoint, 0 named nowhere |
-| published URLs whose path the capture never shows | **23 of 49** | `bench/url-recall.json -> totals.path_not_in_capture`, `bench/url-recall.json -> totals.urls` | `bench/url-recall.json -> totals.surfaced_in_parsed_section`, `bench/url-recall.json -> totals.surfaced_as_flow_endpoint_only`, `bench/url-recall.json -> totals.not_named` |
+| of those, named by a parsed section | **49**, none listed only as a conversation endpoint, 0 named nowhere | `bench/url-recall.json -> totals.surfaced_in_parsed_section`, `bench/url-recall.json -> totals.surfaced_as_flow_endpoint_only`, `bench/url-recall.json -> totals.not_named` |
 | findings adjudicated against published answers | **10 true positive, 0 false positive, 3 undetermined** | hand-checked, verdict and basis listed per finding |
 | detection findings on the two non-malware captures | 0 | only the informational coverage line fires |
 | speed | 8.6 MB / 10,172 packets in 0.14 s, 47.6 MB / 39,565 packets in 0.45 s | 73,180 packets/s and 87,148 packets/s, median of three cold runs, AMD EPYC 9655P single core, Python 3.10.12, standard library only (bench/speed.json). The cost is per packet, so a MB/s figure moves with packet size for identical code |
@@ -142,8 +141,9 @@ and none appears only as the far end of a conversation.
 
 The path is measured the same way and kept apart too. Of the 49, 15 are a root path, where the host
 is the whole observable; of the 34 that have a path, 10 carry it as a parsed cleartext request and 1
-inside another cleartext payload, and 23 have their path nowhere in the capture because it is inside
-TLS. Those 23 are counted as unsupported by the capture, not as a miss.
+inside another cleartext payload. The rest are inside TLS, and this tool does not open TLS: that is
+stated once, as a boundary, with the captures it costs and what supporting it would take, rather than
+carried here as a figure that would read as a measurement of the tool.
 
 That last number was 46 until it was measured by hand. Three URLs on `83.141.88.113:8133` were
 scored as unparsed, and the explanation written beside them said their paths were never in the
@@ -191,7 +191,7 @@ Nine limits, stated so a reader could argue with them. Each one names the test o
 makes it true, and `scripts/check_limits_backed.py` fails if a named test stops existing.
 
 - **QUIC is named, never inspected.** A QUIC initial packet is counted as encrypted and named, because a reader with no key cannot see inside it. It is not parsed, and nothing in its payload is surfaced.
-- **TLS payload stays opaque.** A pcapng decryption-secrets block is counted, named in the errors and then left alone: a supplied key does not make TLS readable.
+- **TLS payload stays opaque.** A pcapng decryption-secrets block is counted, named in the errors and then left alone: a supplied key does not make TLS readable. What this costs, measured rather than described: of the 49 published URLs in the corpus, 23 have a path that never appears in the capture, and all 23 hosts do appear - the tool names every one of them from the TLS server name and counts their bytes as encrypted, in four captures (2026-08-10 traffic 5, 2026-11-13 CleaFake 3, 2026-11-16 NetSupport-RAT 10, 2026-12-10 Macfinger 5). A connection is not lost; the path inside it is, and the report says so per connection rather than as a percentage. Supporting those paths would take key material: a decryption-secrets block is skipped and named today, and turning it into a decrypted stream is a TLS implementation, not a parsing change. No passive capture can do it, which is why this is a boundary and not a gap.
 - **SMB transfers are joined by offset; no capture here splits a download.** A write carries where its bytes belong in the file, so writes of one id are joined into one file. A read response does not, so each response is paired with the request that asked for it, which gives it the offset and the name; a download split across several reads would join the same way, but no capture in this repository contains one, so that path is held by the parser test and the join test rather than end to end. A hole between two offsets is reported as missing bytes, and a file written and read back in one session is two transfers, not one.
 - **RDP is read up to the security handshake.** The negotiation, the chosen security, the cookie account and a downgrade are read. Session graphics and keystrokes are not decoded, so what a user did inside the session is not in the report.
 - **A payload a parser cannot frame stays unread, with a reason.** When bytes do not fit a protocol's own structure the parser refuses them and the ledger records why (`iec104_not_framed`, `dnp3_not_framed`, `opcua_not_framed`, `smb_not_framed`, `rdp_not_framed`, `kerberos_not_framed`, `s7_payload_not_decoded`, `bacnet_not_decoded`) instead of counting them as inspected.
