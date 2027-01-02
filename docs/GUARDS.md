@@ -1,3 +1,5 @@
+> Fleet-wide rules - the ones that are about how a guard, a landing or an edit goes wrong in any repository - live in the canonical set at https://github.com/Samrudh2006/soc-suite/blob/main/docs/FLEET-NOTES.md. This file carries only the rules specific to this project.
+
 # Guards: worked examples
 
 What this file is for: the rules that keep this repository's gates honest - what a guard must prove before it is trusted, what a landing must carry, and what a green is worth. The line below is this repository's pointer to the fleet's single reference for the last of those; the reference lives in soc-suite and is not copied here.
