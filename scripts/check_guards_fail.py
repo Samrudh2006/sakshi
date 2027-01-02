@@ -266,6 +266,11 @@ CASES = [
              "every number still adds up, and the denominator quietly contains a visitor id",
          mutation=("replace", "bench/ground-truth/mta-2026.json",
                    '"unlabelled": [', '"refused_hashes": [')),
+    dict(guard="check_bypasses",
+         why="the register's top-level key is renamed, which is how an empty file passes for a clean "
+             "one: the JSON still parses, the guard reads nothing, and every bypass that was ever "
+             "declared becomes invisible without a single entry being touched",
+         mutation=("replace", "bench/bypasses.json", '"bypasses"', '"excuses"')),
     dict(guard="check_url_recall",
          why="a published URL whose host is in the capture is recorded as named nowhere: the file "
              "still parses, every total still adds up to its own records, and the one direction "

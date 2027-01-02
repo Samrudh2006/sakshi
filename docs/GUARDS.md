@@ -80,6 +80,26 @@ What is not acceptable: passing `--no-verify`, editing the guard's `WORKTREE` co
 the index, or letting the bypass go unmentioned. A guard bypassed silently is a guard that will be
 believed when it is not being run.
 
+Most of that is a person's work and no checker can do it: a landing message lives outside this
+repository, and `--no-verify` leaves no trace. Two parts can be enforced, and are, at the moment they
+are needed rather than in a document:
+
+* `scripts/land.py --bypass <gate> --why <text> --checked <text>` refuses to skip a gate without all
+  three. It refuses a gate this run would not have executed, a reason that does not name the gate it
+  excuses, and a replacement that was not given - each of those is a bypass that would have been
+  invisible in a different way. The skip is printed where the gate would have run;
+* after the commit it writes `bench/bypasses.json` and commits that as a record, so the entry names
+  the commit the gate could not run against, the gates, the reason and the replacement.
+  `scripts/check_bypasses.py` refuses an entry with no commit, no gate, no reason or no replacement,
+  a commit that is not an ancestor of HEAD, a gate that does not exist, a reason that does not name
+  the gate, or a replacement naming no file that exists. Proved by planting an entry with none of
+  them and requiring the rejection, and its self-test does that on every run.
+
+What is left to a person, and is named here as such: committing the fix on its own before anything
+rides with it, running the gates by hand against the new HEAD, keeping their output, and writing the
+landing message that says the gate could not pass before this commit. No checker sees those, and a
+checker that claimed to would be worse than this paragraph.
+
 ## A value that is cut must say it was cut
 
 Four rounds of the report's file table came from the same fault in four different columns: a URL

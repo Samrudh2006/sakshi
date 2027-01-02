@@ -25,6 +25,9 @@ import sys
 import tempfile
 import time
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import atomic_io  # noqa: E402  the bypass register is written through it like every other file
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 AUTHOR = "Venkata Satya Samrudh Dwivedula"
 EMAIL = "samrudhdwivedula12@gmail.com"
@@ -330,6 +333,76 @@ CASES_PER_SHARD = 10
 MAX_SHARDS = 8
 
 
+def bypass_problems(bypasses, why, checked, gates):
+    """A skipped gate has to be declared with a reason and a replacement, at the moment it is skipped.
+
+    docs/GUARDS.md says a bypass is acceptable only when the fix is committed on its own, every gate
+    it belongs to is run by hand against the new HEAD, and the landing message says which gate could
+    not pass and what was checked instead. A landing message is outside this repository, and
+    --no-verify leaves no trace, so the two things that CAN be enforced are enforced here: the gate
+    is named, and the reason and the replacement are given before anything is staged. The register
+    entry that follows the commit is what makes it visible afterwards.
+
+    Returns a list of problems; empty means the declaration is complete enough to skip a gate.
+    """
+    if not bypasses:
+        if why or checked:
+            return ["--why/--checked were given with no --bypass, so they excuse nothing"]
+        return []
+    problems = []
+    names = {name for name, _command in gates}
+    for wanted in bypasses:
+        match = [n for n in names if n == wanted or os.path.basename(n) == wanted
+                 or os.path.basename(n).split("#")[0] == wanted]
+        if not match:
+            problems.append("%s is not a gate this run would have executed, so skipping it skips "
+                            "nothing" % wanted)
+        elif why and wanted.split("/")[-1].replace(".py", "") not in why:
+            problems.append("--why does not name %s, and a reason that names nothing is how a "
+                            "bypass becomes invisible" % wanted)
+    if not why.strip():
+        problems.append("a bypass needs --why: the gate could not pass, and the reason is the part "
+                        "a reader needs")
+    if not checked.strip():
+        problems.append("a bypass needs --checked: what was run by hand instead, because a skipped "
+                        "gate with no replacement is a gap with a name")
+    return problems
+
+
+def write_bypass_record(commit, args):
+    """Record the skip in bench/bypasses.json and commit it, so the bypass is in the repository.
+
+    A declaration that lives only in the landing message is a declaration the next person cannot
+    read. The entry names the commit the gate could not run against, the gates skipped, the reason
+    and the replacement, and scripts/check_bypasses.py refuses an entry that is missing any of them
+    or that names a commit this history does not contain.
+    """
+    path = os.path.join(ROOT, "bench", "bypasses.json")
+    try:
+        with open(path, encoding="utf-8") as handle:
+            document = json.load(handle)
+    except (OSError, ValueError):
+        document = {}
+    document.setdefault("bypasses", []).append({
+        "commit": commit,
+        "gates": [os.path.basename(g).split("#")[0] for g in args.bypass],
+        "why": args.why,
+        "checked": args.checked,
+        "at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+    })
+    atomic_io.write_text(path, json.dumps(document, indent=1) + "\n")
+    git("add", os.path.relpath(path, ROOT))
+    result = git("-c", "core.hooksPath=.git/hooks", "commit", "-m",
+                 "bypass record for %s: %s" % (commit[:7], ", ".join(document["bypasses"][-1]["gates"])),
+                 identity=True, check=False)
+    if result.returncode != 0:
+        print("FAILED: the bypass record did not commit: %s"
+              % (result.stderr or result.stdout).strip()[:200])
+        return False
+    print("recorded the bypass in bench/bypasses.json (commit %s)" % commit[:7])
+    return True
+
+
 def shard_count(path):
     """How many shards this guard's cases should be split into, asked of the guard itself."""
     result = subprocess.run([sys.executable, path, "--count"], cwd=ROOT, capture_output=True,
@@ -447,6 +520,11 @@ def main():
     ap.add_argument("--push", action="store_true", help="push to origin main after committing")
     ap.add_argument("--dry-run", action="store_true", help="run the gates, stage nothing")
     ap.add_argument("--live", action="store_true", help="also run scripts/check_live.py")
+    ap.add_argument("--bypass", action="append", default=[],
+                    help="a gate this landing cannot run, named here with --why and --checked; the "
+                         "skip is written to bench/bypasses.json after the commit")
+    ap.add_argument("--why", default="", help="why the bypassed gate cannot pass before this commit")
+    ap.add_argument("--checked", default="", help="what was run by hand instead")
     ap.add_argument("--budget", type=int, default=70,
                     help="seconds of gates per call before saving progress and exiting %d"
                          % EXIT_AGAIN)
@@ -528,6 +606,23 @@ def main():
     gates = [("tests", [os.path.join(ROOT, "scripts", "check_test_parity.py")])]
     for path in gate_files(args.live):
         gates += gates_for(path)
+    problems = bypass_problems(args.bypass, args.why, args.checked, gates)
+    if problems:
+        drop_lock()
+        print("REFUSED: a bypass has to be declared with its reason and its replacement")
+        for problem in problems:
+            print("  " + problem)
+        return 1
+    if args.bypass:
+        kept = []
+        for name, command in gates:
+            base = os.path.basename(name).split("#")[0]
+            if any(base == wanted or base == os.path.basename(wanted) for wanted in args.bypass):
+                print("BYPASS %s: %s" % (name, args.why))
+                print("       checked instead: %s" % args.checked)
+                continue
+            kept.append((name, command))
+        gates = kept
     if done:
         print("resuming: %d of %d gate(s) already passed against tree %s"
               % (len(done), len(gates), tree[:12]))
@@ -627,6 +722,16 @@ def main():
         drop_lock()
         return 1
 
+    if args.bypass:
+        if not write_bypass_record(git("rev-parse", "HEAD").stdout.strip(), args):
+            # The change is committed and its gates passed, and the bypass is not written down.
+            # A warning here would be the silent kind of bypass this whole mechanism exists for,
+            # so the landing reports failure and says what is missing.
+            print("STOPPED: committed and gated, but the bypass was not recorded. A bypass nobody "
+                  "can read is the silent kind; write it into bench/bypasses.json by hand and commit "
+                  "that before pushing.")
+            drop_lock()
+            return 1
     post_failures = []
     for path in gate_files(args.live, post=True):
         code, output = run(path)
