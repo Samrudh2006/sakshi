@@ -17,15 +17,47 @@ same answer as "they match".
 
 from __future__ import annotations
 
+import json
 import os
 import re
 import subprocess
 import sys
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import cannot_decide  # noqa: E402  the third outcome: a guard that could not look
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
 def unittest_count() -> int:
+    # The suite contains a control that validates the committed build record against git, so without
+    # a readable history the clean copy fails for a reason that is not a test failure. Measured
+    # 2027-01-02 in a copy with .git removed: check_guards_fail read that as CLEAN REJECTED and
+    # CRASHED, and reported a case that had stopped proving when the instrument was simply absent.
+    # The suite's build-record control compares the record against the commit it names, so a history
+    # that does not contain that commit cannot run it. Measured 2027-01-02: check_guards_fail builds
+    # its copies as a synthetic one-commit repository, the control failed there, and the harness read
+    # that as a case that had stopped proving - a red naming the instrument as a fault.
+    record = os.path.join(ROOT, "docs", "build.json")
+    if os.path.exists(record):
+        try:
+            named = json.load(open(record, encoding="utf-8")).get("commit") or ""
+        except ValueError:
+            named = ""
+        if named and subprocess.run(["git", "-C", ROOT, "cat-file", "-e", named + "^{commit}"],
+                                    capture_output=True).returncode != 0:
+            raise SystemExit(cannot_decide.cannot_check(
+                "the committed build record names commit %s and this history does not contain it"
+                % named[:7], "the suite's record control cannot run against a truncated or "
+                "synthetic history",
+                "Run it in a clone whose history reaches that commit: `git fetch --unshallow` if it "
+                "is shallow, or clone the repository again."))
+    why = cannot_decide.git_unavailable(ROOT)
+    if why:
+        raise SystemExit(cannot_decide.cannot_check(
+            "this tree has no git history to read", why,
+            "The suite contains a build-record control that needs git; run it in a clone with its "
+            "history."))
     out = subprocess.run([sys.executable, "-m", "unittest", "discover", "-s", "tests", "-q"],
                          cwd=ROOT, capture_output=True, encoding="utf-8", errors="replace")
     match = re.search(r"Ran (\d+) test", out.stderr or out.stdout or "")

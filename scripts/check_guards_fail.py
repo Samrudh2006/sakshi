@@ -880,7 +880,16 @@ def run_case(repo: str, case: dict, clean: dict) -> list:
         # case: cached beside the copy, keyed by the copy's base commit.
         result = run_guard(repo, name)
         clean[name] = result.returncode
-        if clean[name] != 0:
+        if clean[name] == 3:
+            # A guard that cannot look on the clean copy is cannot-decide, not a case that stopped
+            # proving. Measured 2027-01-02: in a copy with .git removed, check_test_parity exits 1
+            # because a control in the suite validates the build record against git, and this
+            # harness read that as CLEAN REJECTED plus CRASHED - a red that named the missing
+            # instrument as a fault. The mutation direction is untouched: a clean copy that fails
+            # for any other reason is still a problem.
+            UNPROVEN.append("%s exits 3 on an unmutated copy (%s), so its case could not run here"
+                            % (name, first_fail(result) or "no message"))
+        elif clean[name] != 0:
             problems.append("CLEAN REJECTED %s exits %d on an unmutated copy, so its rejection of "
                             "a fault is not evidence it saw the fault: %s"
                             % (name, clean[name], first_fail(result)))
@@ -1186,6 +1195,11 @@ def main(argv=None) -> int:
                                    "" if EXEMPT[name][2] in ("none", "its own --self-test")
                                    else " (covered by %s)" % EXEMPT[name][2]))
     if shard is not None:
+        # A shard that returns 1 without saying why is the same defect as a vacuous green: the reason
+        # exists and nobody can read it. Measured 2027-01-02 - the two lines that identified the
+        # no-git failure were only visible after patching a throwaway copy to print them.
+        for problem in problems:
+            print("FAIL " + problem, file=sys.stderr)
         print("shard %d/%d: this run proves only the cases it ran; the full run prints the total"
               % (shard[0] + 1, shard[1]))
         return 1 if problems else 0
