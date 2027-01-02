@@ -237,6 +237,13 @@ def readme_row_compared(repo: str) -> set:
 
 
 CASES = [
+    # The index holding a blob that is not the bytes on disk: the fault the worktree guard exists
+    # for. It used to skip whatever git status reported, which is exactly this path - 527 tracked
+    # files counted on a clean tree, 526 with the fault planted.
+    dict(guard="check_worktree_matches_index",
+         why="the index holds the empty blob for a file that has content, so what a commit would "
+             "carry is not what the worktree shows",
+         mutation=("index_stale", "README.md")),
     dict(guard="check_section_ownership",
          why="the section that another gate owns is renamed on the page, which is the silent hole the "
              "guard exists for: check_page would go on skipping a section that is no longer there, "
@@ -794,6 +801,24 @@ def mutate(repo: str, mutation) -> bool:
         atomic_io.write_text(full, text + mutation[2])
     elif kind == "write":
         atomic_io.write_text(full, mutation[2])
+    elif kind == "index_stale":
+        # the fault this guard exists for: the index holds a blob that is not the bytes on disk.
+        # Planted with hash-object and update-index, not `git add`: git add consults the stat cache
+        # per path and skips the file it believes is unchanged. The worktree bytes are unchanged,
+        # so the proof that the fault landed is the index, read back from git.
+        done = subprocess.run(["git", "-C", repo, "hash-object", "-t", "blob", "--stdin"],
+                              input=b"", capture_output=True)
+        sha = done.stdout.decode().strip()
+        if not sha:
+            raise SystemExit("the empty blob could not be written")
+        staged = subprocess.run(["git", "-C", repo, "update-index", "--cacheinfo",
+                                 "100644,%s,%s" % (sha, path)], capture_output=True, text=True)
+        if staged.returncode != 0:
+            raise SystemExit("update-index refused the stale blob: %s"
+                             % (staged.stderr or staged.stdout).strip()[:160])
+        listed = subprocess.run(["git", "-C", repo, "ls-files", "-s", "--", path],
+                                capture_output=True, text=True).stdout.split()
+        return bool(listed) and listed[1] == sha
     elif kind == "truncate":
         with open(full, "rb") as handle:
             raw = handle.read()

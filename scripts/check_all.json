@@ -18,7 +18,7 @@
  "ci_profile_note": "--profile ci runs every enumerated guard except the ones named here. Each entry must give a reason and a route, and an entry naming a guard that does not exist fails the profile, because a waiver that outlives its guard is how a gap becomes permanent.",
  "guards_fail_floor": 46,
  "guards_fail_note": "how many guards have a planted-fault case in scripts/check_guards_fail.py; raising it is welcome, lowering it is a red build",
- "guards_with_cases": 60,
+ "guards_with_cases": 61,
  "guards_fail_exemptions_note": "Guards whose fault cannot be planted in a copy of this tree, declared here rather than in the harness so the next person reads the repository and not one agent's message. Each entry gives the reason, a token the reason names that must appear in the guard's code, and what covers the branch instead - a test file that exists, its own self-test, or none. check_guards_fail.py refuses an exemption whose token is not in the guard and whose covered_by names a file that does not exist, because a false exemption reads as honest and protects nothing.",
  "guards_fail_exemptions": {
   "check_commit_identity": {
@@ -34,11 +34,6 @@
   "check_staged": {
    "reason": "reads the real index: which paths are staged, and against which HEAD",
    "token": "--cached",
-   "covered_by": "none"
-  },
-  "check_worktree_matches_index": {
-   "reason": "reads the real repository's stat cache and index, which a copy does not have",
-   "token": "stat",
    "covered_by": "none"
   },
   "check_results": {

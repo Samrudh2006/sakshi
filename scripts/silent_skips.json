@@ -1,4 +1,8 @@
 {
+ "cannot_decide.py :: cannot :: CANNOT CHECK: %s (%s), so %s. %s": {
+  "reason": "the shared cannot-decide answer: it is the sentence and the exit code a guard uses when an instrument is missing, so its branch is the convention itself rather than a skip inside a check. The seven guards that used to return 1 here are what bench/sweep_instruments.py measured, and this module is what they call instead.",
+  "route": "manual"
+ },
  "check_build_json.py :: cannot :: CANNOT CHECK: scripts/build_build_json.py is missing, so the": {
   "reason": "the generator is missing, so the build record was not compared with the site; the branch refuses rather than reporting a record it never read",
   "route": "scripts/build_build_json.py"
@@ -10,6 +14,18 @@
  "check_checkout_bytes.py :: cannot :: CANNOT CHECK: examined no files at all - this is not a pass": {
   "reason": "a tree with no files to examine cannot be answered about; the branch refuses rather than reporting a pass over nothing",
   "route": "ci"
+ },
+ "check_commit_identity.py :: cannot :: CANNOT CHECK: git answered with %d commit(s) and this guard ": {
+  "reason": "the floor: zero commits is not a clean history, it is one the guard cannot see, so it says so and returns 3 instead of reporting that every one of nothing is his.",
+  "route": "manual"
+ },
+ "check_commit_identity.py :: cannot :: CANNOT CHECK: this clone is shallow, so its history is trunc": {
+  "reason": "a shallow clone's history is truncated, so 'every commit' means 'every commit it has' and the claim the guard supports is not true of the history; it refuses rather than passing on a subset, and the route is to unshallow",
+  "route": "manual"
+ },
+ "check_commit_identity.py :: cannot :: CANNOT CHECK: this tree has no history git can read (%s), so": {
+  "reason": "git cannot answer, so no commit can be checked: the guard refuses rather than printing the count of a history it never read, which is what it did before 2027-01-02 (0 commits, exit 0). The red direction is proved by its case in check_guards_fail.py.",
+  "route": "manual"
  },
  "check_compare_numbers.py :: cannot :: CANNOT CHECK: %s holds no rows": {
   "reason": "the results file exists and holds no rows, so there is nothing the page's table could be compared with; the branch says so and exits 3 rather than reporting a match it never checked",
@@ -123,24 +139,20 @@
   "reason": "a workflow with no inner timeouts has nothing to compare against an outer cap; the branch refuses rather than reporting a pass over nothing",
   "route": "ci"
  },
+ "check_worktree_matches_index.py :: cannot :: cannot decide: git cannot read a repository at %s (%s)": {
+  "reason": "git cannot read a repository here, so the guard has no index to compare and has not looked; it answers cannot-decide rather than raising, because the harness counts a crash as a refusal",
+  "route": "manual"
+ },
+ "check_worktree_matches_index.py :: cannot :: cannot decide: git is not on PATH, so this guard cannot look": {
+  "reason": "git is the instrument this guard reads the repository with; without it the guard has not looked",
+  "route": "manual"
+ },
+ "check_worktree_matches_index.py :: cannot :: cannot decide: git lists %d tracked path(s), this run compar": {
+  "reason": "the population assertion: git lists paths this run neither compared nor counted as deletions, so the guard drops nothing and says it could not decide instead",
+  "route": "manual"
+ },
  "suite_leaves_tree.py :: cannot :: CANNOT CHECK: this is not a git checkout with a HEAD, so not": {
   "reason": "a tree with no git checkout cannot be compared before and after; the branch refuses rather than reporting that nothing moved",
   "route": "ci"
- },
- "cannot_decide.py :: cannot :: CANNOT CHECK: %s (%s), so %s. %s": {
-  "reason": "the shared cannot-decide answer: it is the sentence and the exit code a guard uses when an instrument is missing, so its branch is the convention itself rather than a skip inside a check. The seven guards that used to return 1 here are what bench/sweep_instruments.py measured, and this module is what they call instead.",
-  "route": "manual"
- },
- "check_commit_identity.py :: cannot :: CANNOT CHECK: this tree has no history git can read (%s), so": {
-  "reason": "git cannot answer, so no commit can be checked: the guard refuses rather than printing the count of a history it never read, which is what it did before 2027-01-02 (0 commits, exit 0). The red direction is proved by its case in check_guards_fail.py.",
-  "route": "manual"
- },
- "check_commit_identity.py :: cannot :: CANNOT CHECK: git answered with %d commit(s) and this guard ": {
-  "reason": "the floor: zero commits is not a clean history, it is one the guard cannot see, so it says so and returns 3 instead of reporting that every one of nothing is his.",
-  "route": "manual"
- },
- "check_commit_identity.py :: cannot :: CANNOT CHECK: this clone is shallow, so its history is trunc": {
-  "reason": "a shallow clone's history is truncated, so 'every commit' means 'every commit it has' and the claim the guard supports is not true of the history; it refuses rather than passing on a subset, and the route is to unshallow",
-  "route": "manual"
  }
 }
