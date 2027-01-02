@@ -266,6 +266,17 @@ CASES = [
              "every number still adds up, and the denominator quietly contains a visitor id",
          mutation=("replace", "bench/ground-truth/mta-2026.json",
                    '"unlabelled": [', '"refused_hashes": [')),
+    dict(guard="check_page_budget",
+         why="the page starts fetching something it did not fetch before: the record still parses, "
+             "every timing in it is still under its ceiling, and the one property that makes the "
+             "report work offline - a single file with no request behind it - is now false",
+         mutation=("replace", "bench/page-profile.json", '"external_requests": 0',
+                   '"external_requests": 2')),
+    dict(guard="check_performance_doc",
+         why="a figure in the performance page is edited by hand after it was rendered from the "
+             "records: the sentence still reads correctly and the number is close to the measured "
+             "one, which is exactly the drift a page that claims to be generated has to be held to",
+         mutation=("replace", "docs/PERFORMANCE.md", "101,782 bytes", "101,000 bytes")),
     dict(guard="check_bypasses",
          why="the register's top-level key is renamed, which is how an empty file passes for a clean "
              "one: the JSON still parses, the guard reads nothing, and every bypass that was ever "

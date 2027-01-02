@@ -128,7 +128,119 @@ def cpu_model():
     return platform.processor() or platform.machine()
 
 
-def render(profile):
+def render_page(page, phases=None):
+    """The section bench/profile_page.py measures: what the report page costs the browser.
+
+    Written from the record, like the table above it. A layout number is a fact about one browser on
+    one machine, so the browser and its version are printed with the numbers rather than left to the
+    reader to assume, and the paint caveat is printed because the absence of a paint figure is a
+    property of this harness that a reader would otherwise read as an omission.
+    """
+    rows = page["captures"]
+    widths = [int(w) for w in page.get("widths") or ["1440", "390"]]
+    desktop, phone = max(widths), min(widths)
+    widest = max(rows, key=lambda r: r["raw_bytes"])
+    # The scan time of the same capture, when the phase record is here: a comparison has to be read
+    # from a measurement, and without one the bullet is dropped rather than guessed at.
+    scan_ms = next((r["run_ms"] for r in (phases or {}).get("captures", [])
+                    if r["capture"] == widest["capture"]), None)
+    lines = ["## The page a reader opens", "",
+             # A figure about a browser is a fact about that browser: the name and version travel
+             # with the numbers, because a different engine lays the same document out differently.
+             "The section above is what a scan costs. This one is what a reader waits for. The report "
+             "is a standalone HTML file, so its cost is bytes to parse, elements to build and layout "
+             "to compute, and `bench/profile_page.py` measures all three on the same three captures "
+             "by writing the page, opening it in %s at %dpx and at %dpx, and reading the numbers out "
+             "of the live document, median of %d runs on %s."
+             % (page.get("browser_version") or page.get("browser") or "a headless browser",
+                desktop, phone, page.get("runs", 0), page.get("cpu", "an unrecorded machine")), "",
+             "| capture | findings | bytes | gzip | elements | tables | rows | cells | height at "
+             "%dpx | height at %dpx |" % (desktop, phone),
+             "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |"]
+    for r in rows:
+        lines.append("| `%s` | %d | %s | %s | %s | %d | %d | %s | %s px | %s px |"
+                     % (r["capture"], r["findings"], "{:,}".format(r["raw_bytes"]),
+                        "{:,}".format(r["gzip_bytes"]), "{:,}".format(r["nodes"]), r["tables"],
+                        r["rows"], "{:,}".format(r["cells"]),
+                        "{:,}".format(r["widths"][str(desktop)]["doc_height_px"]),
+                        "{:,}".format(r["widths"][str(phone)]["doc_height_px"])))
+    lines += ["", "| capture | domInteractive | DOMContentLoaded | load | full relayout at %dpx | "
+              "full relayout at %dpx | screenshot delta |" % (desktop, phone),
+              "| --- | ---: | ---: | ---: | ---: | ---: | ---: |"]
+    for r in rows:
+        lines.append("| `%s` | %.1f ms | %.1f ms | %.1f ms | %.1f ms | %.1f ms | %d ms |"
+                     % (r["capture"], r["widths"][str(desktop)]["dom_interactive_ms"],
+                        r["widths"][str(desktop)]["dcl_ms"], r["widths"][str(desktop)]["load_ms"],
+                        r["widths"][str(desktop)]["layout_ms"], r["widths"][str(phone)]["layout_ms"],
+                        r["screenshot_delta_ms"]))
+    gzip_share = 100.0 * widest["gzip_bytes"] / widest["raw_bytes"]
+    per_cell = widest["raw_bytes"] / widest["cells"] if widest["cells"] else 0
+    external = max(r["external_requests"] for r in rows)
+    frame = 16.7
+    lines += ["", "How each column was measured, because a timing without its method is a number "
+              "nobody can repeat:", "",
+              "* **bytes** is the file as written; **gzip** is the same bytes compressed, which is "
+              "what a reader downloads when the server compresses.",
+              "* **elements, tables, rows, cells** are counted in the built document, not in the "
+              "source: a count from the source is a guess about how a browser expands it.",
+              "* **height** is the document height the browser laid out at that width, which is "
+              "what a reader scrolls through. The phone height is larger because the tables and the "
+              "digest wrap rather than scroll.",
+              "* **domInteractive, DOMContentLoaded, load** are read from the page's own navigation "
+              "timing entry, in the browser, on a fresh profile per run.",
+              "* **full relayout** is the whole document laid out again - the body is hidden, shown, "
+              "and its height read - which is the cost a scroll or a resize pays again. Median of "
+              "%d measurements of the widest capture at %dpx, range %.1f to %.1f ms."
+              % (widest["widths"][str(desktop)]["layout_samples"], desktop,
+                 widest["widths"][str(desktop)]["layout_min_ms"],
+                 widest["widths"][str(desktop)]["layout_max_ms"]),
+              "* **screenshot delta** is wall-clock: the median time for the browser to write its "
+              "first screenshot of the page (%.0f to %.0f ms over the runs) minus the same for an "
+              "empty page (%d ms). It is a proxy, not a paint metric: this headless browser reports "
+              "no paint entries at all - %d in every run - so a first-paint figure here would be "
+              "invented rather than measured. It also carries the browser's own start-up, which is "
+              "why it is not a budget."
+              % (widest["screenshot_min_ms"], widest["screenshot_max_ms"], widest["blank_ms"],
+                 widest["paint_entries"]),
+              "* The probe that reads these numbers is appended to a copy of the report, so the "
+              "measured page carries %d extra bytes; the byte columns above are the report itself."
+              % widest["probe_bytes"],
+              "", "What the numbers say, every figure derived from the table:", "",
+              "* **The page is one file and %d request(s).** %s bytes compress to %s (%.0f%%), and "
+              "nothing else is fetched to draw it: no stylesheet, no script, no font, no image. A "
+              "reader pays one round trip, and the page works offline and from a USB stick."
+              % (external, "{:,}".format(widest["raw_bytes"]), "{:,}".format(widest["gzip_bytes"]),
+                 gzip_share),
+              "* **Layout is the cost, and it is under one frame.** A full relayout of the widest page "
+              "is %.1f ms at %dpx and %.1f ms at %dpx, against a 60Hz frame budget of %.1f ms, and it "
+              "is paid once for the document rather than per element: %s elements and %s cells are "
+              "%.1f bytes each, so the page is content rather than markup."
+              % (widest["widths"][str(desktop)]["layout_ms"], desktop,
+                 widest["widths"][str(phone)]["layout_ms"], phone, frame,
+                 "{:,}".format(widest["nodes"]), "{:,}".format(widest["cells"]), per_cell)]
+    if scan_ms:
+        lines.append("* **The scan is the wait, not the page.** Reaching DOMContentLoaded on the "
+                     "widest report takes %.0f ms; the same capture's scan takes %.0f ms in the table "
+                     "above, %.0f times as long. Making the page faster would not shorten that wait, "
+                     "and this is the number that says so rather than a claim that it would."
+                     % (widest["widths"][str(desktop)]["dcl_ms"], scan_ms,
+                        scan_ms / widest["widths"][str(desktop)]["dcl_ms"]))
+    # The budget is read from the guard that enforces it rather than repeated here: a ceiling printed
+    # from a second copy is a ceiling that can disagree with the one the build applies.
+    sys.path.insert(0, os.path.join(ROOT, "scripts"))
+    import check_page_budget  # noqa: E402  the guard owns the ceilings this sentence states
+    lines += ["", "`scripts/check_page_budget.py` holds these numbers to a budget - %.1f ms for a "
+              "relayout at each width, %s bytes compressed, %s elements, no external request - so a "
+              "page that grows past what was measured fails the build instead of being noticed by a "
+              "reader, and `scripts/check_performance_doc.py` fails when this section stops matching "
+              "the record it is rendered from."
+              % (check_page_budget.FRAME_MS,
+                 "{:,}".format(check_page_budget.BUDGET["gzip_bytes"]),
+                 "{:,}".format(check_page_budget.BUDGET["nodes"])), ""]
+    return lines
+
+
+def render(profile, page=None):
     rows = profile["captures"]
     lines = ["# Where a scan spends its time", "",
              # The date is part of the measurement, not decoration: the numbers below are a fact
@@ -187,6 +299,11 @@ def render(profile):
               "both, which is why its share moves more between runs than the other two. `read` and "
               "`decode` are measured on their own passes over the same file.",
               ""]
+    # The page section is appended from its own record, so each record owns one section and the
+    # document is still written by one function: a page that two scripts append to is a page whose
+    # sections can end up in the order they were run rather than the order they are read in.
+    if page:
+        lines = lines[:-1] + render_page(page, profile)
     return "\n".join(lines)
 
 

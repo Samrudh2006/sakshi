@@ -1,0 +1,150 @@
+{
+  "cpu": "AMD EPYC 9655P 96-Core Processor",
+  "python": "3.10.12",
+  "browser": "google-chrome",
+  "browser_version": "Google Chrome 159.0.8154.58",
+  "measured_at": "2027-01-02T02:31:39Z",
+  "runs": 5,
+  "widths": [
+    1440,
+    390
+  ],
+  "module": "198e3e794dcef0aa",
+  "captures": [
+    {
+      "capture": "2026-08-10-traffic.pcap",
+      "findings": 3,
+      "raw_bytes": 68223,
+      "gzip_bytes": 10315,
+      "probe_bytes": 1611,
+      "nodes": 1802,
+      "tables": 10,
+      "rows": 231,
+      "cells": 1245,
+      "style_bytes": 7459,
+      "external_requests": 0,
+      "paint_entries": 0,
+      "screenshot_ms": 950,
+      "screenshot_min_ms": 946,
+      "screenshot_max_ms": 982,
+      "blank_ms": 866,
+      "screenshot_delta_ms": 84,
+      "desktop_doc_height_px": 13015,
+      "runs": 5,
+      "widths": {
+        "1440": {
+          "inner_px": 1440,
+          "doc_height_px": 13015,
+          "dom_interactive_ms": 22.3,
+          "dcl_ms": 22.4,
+          "load_ms": 67.6,
+          "layout_ms": 8,
+          "layout_min_ms": 6.7,
+          "layout_max_ms": 17.5,
+          "layout_samples": 15
+        },
+        "390": {
+          "inner_px": 500,
+          "doc_height_px": 11328,
+          "dom_interactive_ms": 23,
+          "dcl_ms": 23.8,
+          "load_ms": 71.8,
+          "layout_ms": 7.2,
+          "layout_min_ms": 5.7,
+          "layout_max_ms": 13.5,
+          "layout_samples": 15
+        }
+      }
+    },
+    {
+      "capture": "2026-12-01-DowntheDRAIN-infostealer-from-Macfinger-ClickFix-campaign.pcap",
+      "findings": 5,
+      "raw_bytes": 96088,
+      "gzip_bytes": 12675,
+      "probe_bytes": 1611,
+      "nodes": 2586,
+      "tables": 13,
+      "rows": 324,
+      "cells": 1602,
+      "style_bytes": 7459,
+      "external_requests": 0,
+      "paint_entries": 0,
+      "screenshot_ms": 962,
+      "screenshot_min_ms": 946,
+      "screenshot_max_ms": 990,
+      "blank_ms": 882,
+      "screenshot_delta_ms": 80,
+      "desktop_doc_height_px": 13461,
+      "runs": 5,
+      "widths": {
+        "1440": {
+          "inner_px": 1440,
+          "doc_height_px": 13461,
+          "dom_interactive_ms": 24.2,
+          "dcl_ms": 25.1,
+          "load_ms": 71.6,
+          "layout_ms": 8.5,
+          "layout_min_ms": 7.4,
+          "layout_max_ms": 13.6,
+          "layout_samples": 15
+        },
+        "390": {
+          "inner_px": 500,
+          "doc_height_px": 16539,
+          "dom_interactive_ms": 21.7,
+          "dcl_ms": 22,
+          "load_ms": 78.1,
+          "layout_ms": 8.6,
+          "layout_min_ms": 7.5,
+          "layout_max_ms": 14,
+          "layout_samples": 15
+        }
+      }
+    },
+    {
+      "capture": "2026-12-10-Macfinger-ClickFix-sends-DowntheDRAIN-infostealer.pcap",
+      "findings": 6,
+      "raw_bytes": 101782,
+      "gzip_bytes": 13146,
+      "probe_bytes": 1611,
+      "nodes": 2791,
+      "tables": 13,
+      "rows": 356,
+      "cells": 1768,
+      "style_bytes": 7459,
+      "external_requests": 0,
+      "paint_entries": 0,
+      "screenshot_ms": 982,
+      "screenshot_min_ms": 942,
+      "screenshot_max_ms": 1006,
+      "blank_ms": 878,
+      "screenshot_delta_ms": 104,
+      "desktop_doc_height_px": 14294,
+      "runs": 5,
+      "widths": {
+        "1440": {
+          "inner_px": 1440,
+          "doc_height_px": 14294,
+          "dom_interactive_ms": 26.8,
+          "dcl_ms": 27,
+          "load_ms": 41.2,
+          "layout_ms": 10.9,
+          "layout_min_ms": 7.6,
+          "layout_max_ms": 25.5,
+          "layout_samples": 15
+        },
+        "390": {
+          "inner_px": 500,
+          "doc_height_px": 17375,
+          "dom_interactive_ms": 26.8,
+          "dcl_ms": 26.8,
+          "load_ms": 73.5,
+          "layout_ms": 9,
+          "layout_min_ms": 8.4,
+          "layout_max_ms": 13.1,
+          "layout_samples": 15
+        }
+      }
+    }
+  ]
+}
