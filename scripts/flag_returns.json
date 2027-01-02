@@ -134,5 +134,9 @@
  "scripts/land.py :: --push": {
   "reason": "not a flag that returns: it is the negation guard that refuses to report success when commits are waiting to be pushed",
   "skips": []
+ },
+ "scripts/render_numbers.py :: --check": {
+  "reason": "a query mode: it compares docs/NUMBERS.md with what the register and its records render and returns; without the flag the script writes the page instead, so the two are alternatives by design and no check flag's work is left unrun",
+  "skips": []
  }
 }
