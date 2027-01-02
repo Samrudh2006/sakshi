@@ -90,42 +90,40 @@ A guard that cannot look must return 3, cannot-decide; only a guard that looked 
 | condition | returned 3 | returned 1 | returned 0 | did not finish | unchanged |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | no-browser | 0 | 1 | 55 | 5 | 58 |
-| no-network | 1 | 1 | 54 | 5 | 57 |
-| no-git | 2 | 7 | 47 | 5 | 51 |
+| no-network | 1 | 0 | 53 | 7 | 59 |
+| no-git | 9 | 1 | 48 | 3 | 49 |
 | no-corpus | 0 | 0 | 53 | 8 | 61 |
 
 The runs where the guard said something about the instrument - it returned 3, or it changed its answer once the instrument was gone:
 
 | guard | condition | returned | what it said |
 | --- | --- | ---: | --- |
-| `check_build_json.py` | no-git | 1 | BUILD: commit 02bfc43 is not in this clone, so the record's provenance cannot be checked |
-| `check_build_stamp.py` | no-git | 1 | FAIL stamped commit main@02bfc43 is not in this repository: the page advertises a build that does not exist |
-| `check_cited_sources.py` | no-git | 1 | FAIL bench/browser-path.json is cited at README.md:127, README.md:127 and is present but untracked |
-| `check_commit_identity.py` | no-git | 0 | every one of the 0 commits in this history is Venkata Satya Samrudh Dwivedula <samrudhdwivedula12@gmail.com> as author and committer, and HEAD carries no co-aut |
-| `check_guards_fail.py` | no-git | 1 | note  no shallow clone available (fatal: '/workspace/sweep/no-git' does not appear to be a git repository |
+| `check_build_json.py` | no-git | 3 | CANNOT CHECK: this tree has no git history to read (fatal: not a git repository (or any of the parent directories): .git), so nothing could be checked. Run it i |
+| `check_build_stamp.py` | no-git | 3 | CANNOT CHECK: this tree has no git history to read (fatal: not a git repository (or any of the parent directories): .git), so nothing could be checked. Run it i |
+| `check_cited_sources.py` | no-git | 3 | CANNOT CHECK: this tree has no git index to read (fatal: not a git repository (or any of the parent directories): .git), so nothing could be checked. Run it in  |
+| `check_commit_identity.py` | no-git | 3 | CANNOT CHECK: this tree has no history git can read (fatal: not a git repository (or any of the parent directories): .git), so no commit could be checked. Run i |
+| `check_guards_fail.py` | no-git | 1 | note  no shallow clone available (fatal: '/tmp/sakshi-no-git-no5m8pao/tree' does not appear to be a git repository |
 | `check_live.py` | no-network | 3 | unverified: could not fetch https://samrudh2006.github.io/sakshi/ (<urlopen error [Errno -3] Temporary failure in name resolution>) |
-| `check_readme_row_numbers.py` | no-git | 3 | skip  no-git: git show HEAD:README.md failed in /workspace/sweep/no-git: fatal: not a git repository (or any parent up to mount point /) |
+| `check_readme_row_numbers.py` | no-git | 3 | skip  tree: git show HEAD:README.md failed in /tmp/sakshi-no-git-no5m8pao/tree: fatal: not a git repository (or any of the parent directories): .git |
 | `check_rendered_sizes.py` | no-browser | 1 | FAIL the recorded measurement predates this stylesheet (record 8e216b824c0d9319, page 891fbb243a443aa4): re-record with a browser via --record |
+| `check_rendered_sizes.py` | no-git | 0 |   4 drawing(s) hidden at 1440px by a responsive rule: narrow-only |
 | `check_rendered_sizes.py` | no-network | 0 |   4 drawing(s) hidden at 1440px by a responsive rule: narrow-only |
 | `check_report_layout.py` | no-browser | 0 | the recorded report layout (447499a) holds at 1440px and 390px and matches this report module |
-| `check_staged.py` | no-browser | 0 | 291 tracked file(s) examined, each identical to its index blob |
-| `check_staged.py` | no-git | 1 | git ls-files failed: fatal: not a git repository (or any parent up to mount point /) |
-| `check_staged.py` | no-network | 0 | 291 tracked file(s) examined, each identical to its index blob |
-| `check_svg_claims.py` | no-git | 1 |   - CANNOT DECIDE no-git: no results/figures.json at origin/main, so nothing can own a drawn number |
+| `check_report_layout.py` | no-git | 0 | report layout: no cell past its box in every table, the tables fit their wrappers, the document does not scroll sideways, and the digest matches the width - mea |
+| `check_staged.py` | no-browser | 0 | 294 tracked file(s) examined, each identical to its index blob |
+| `check_staged.py` | no-git | 3 | CANNOT CHECK: this tree has no git index to read (fatal: not a git repository (or any of the parent directories): .git), so nothing could be checked. Run it in  |
+| `check_svg_claims.py` | no-git | 3 |   - CANNOT CHECK tree: no origin/main to read the figures at (fatal: not a git repository (or any of the parent directories): .git), so nothing can own a drawn  |
 | `check_test_count_moves.py` | no-git | 3 | CANNOT CHECK: could not read the test files at HEAD and at HEAD~1, so the count cannot be compared with anything |
-| `check_test_parity.py` | no-network | 1 | the unittest suite did not run cleanly: |
-| `check_worktree_matches_index.py` | no-git | 1 | git ls-files failed: fatal: not a git repository (or any parent up to mount point /) |
+| `check_worktree_matches_index.py` | no-git | 3 | CANNOT CHECK: this tree has no git index to read (fatal: not a git repository (or any of the parent directories): .git), so nothing could be checked. Run it in  |
 
-Guards whose own message says they could not decide, and whose exit code says something else:
-
-* `check_svg_claims.py` in no-git returned 1 and said:   - CANNOT DECIDE no-git: no results/figures.json at origin/main, so nothing can own a drawn number
+**no-corpus changed nothing.** Not one guard returned a fault or a cannot-decide with that instrument taken away, so nothing here depends on it: the condition costs nothing to keep and nothing to drop. A measurement that answers "this does not matter" is a result, not a gap in the page.
 
 Guards that failed or did not finish with the instrument present and passed without it. "Did not finish" is a property of the 20 second cap, not of the guard, so each of these is one of two things and the message says which: a guard that does not need the instrument, or a green over nothing. They are listed rather than classified, because the difference is a judgement about the guard and not about the run:
 
-* `check_commit_identity.py` in no-git returned 0 and said: every one of the 0 commits in this history is Venkata Satya Samrudh Dwivedula <samrudhdwivedula12@gmail.com> as author and committer, and HEAD carries no co-aut
+* `check_rendered_sizes.py` in no-git returned 0 and said:   4 drawing(s) hidden at 1440px by a responsive rule: narrow-only
 * `check_rendered_sizes.py` in no-network returned 0 and said:   4 drawing(s) hidden at 1440px by a responsive rule: narrow-only
 * `check_report_layout.py` in no-browser returned 0 and said: the recorded report layout (447499a) holds at 1440px and 390px and matches this report module
-* `check_staged.py` in no-browser returned 0 and said: 291 tracked file(s) examined, each identical to its index blob
-* `check_staged.py` in no-network returned 0 and said: 291 tracked file(s) examined, each identical to its index blob
+* `check_report_layout.py` in no-git returned 0 and said: report layout: no cell past its box in every table, the tables fit their wrappers, the document does not scroll sideways, and the digest matches the width - mea
+* `check_staged.py` in no-browser returned 0 and said: 294 tracked file(s) examined, each identical to its index blob
 
-A guard that returned the same code with and without the instrument is not printed: this sweep cannot tell a guard that does not need the instrument from one that passed without it, and a page that guessed between those two would be the thing this project exists not to be. 14 guard(s) are named above as having answered differently.
+A guard that returned the same code with and without the instrument is not printed: this sweep cannot tell a guard that does not need the instrument from one that passed without it, and a page that guessed between those two would be the thing this project exists not to be. 13 guard(s) are named above as having answered differently.

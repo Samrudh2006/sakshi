@@ -1,8 +1,8 @@
 {
- "method": "Each guard is run once with nothing removed, then once with each external instrument taken away: /opt/google/chrome covered by a tmpfs in a private mount namespace (no-browser), a network namespace with no interface (no-network), a copy of the tree with .git removed (no-git), and SAKSHI_CAPTURES pointed at a path that does not exist (no-corpus). A record inside the tree is not an instrument: a missing bench/*.json is a fault in the tree, not a cannot-decide, so it is not a condition. Regenerate with bench/sweep_instruments.py.",
+ "method": "Each guard is run once with nothing removed, then once per external instrument taken away: /opt/google/chrome covered by a tmpfs in a private mount namespace (no-browser), a network namespace with no interface (no-network), a copy of the tree with .git removed (no-git), and SAKSHI_CAPTURES pointed at a path that does not exist (no-corpus). A record inside the tree is not an instrument: a missing bench/*.json is a fault in the tree, not a cannot-decide, so it is not a condition. Regenerate with bench/sweep_instruments.py.",
  "cpu": "AMD EPYC 9654 96-Core Processor",
  "python": "3.10.12",
- "measured_at": "2027-01-02T05:30:04Z",
+ "measured_at": "2027-01-02T07:01:19Z",
  "cap_seconds": 20,
  "conditions": [
   "baseline",
@@ -11,6 +11,7 @@
   "no-git",
   "no-corpus"
  ],
+ "skipped_conditions": {},
  "guards": [
   "check_all.py",
   "check_assets.py",
@@ -104,7 +105,7 @@
    "guard": "check_build_json.py",
    "rc": 0,
    "timed_out": false,
-   "first_line": "build record: 58 file(s) match the served bytes, and commit 02bfc43 carries every one of them",
+   "first_line": "build record: 58 file(s) match the served bytes, and commit 2ef851c carries every one of them",
    "cannot_decide_line": ""
   },
   {
@@ -112,7 +113,7 @@
    "guard": "check_build_stamp.py",
    "rc": 0,
    "timed_out": false,
-   "first_line": "build stamp ok: main@02bfc43 content e24c67416fbb",
+   "first_line": "build stamp ok: main@2ef851c content e24c67416fbb",
    "cannot_decide_line": ""
   },
   {
@@ -128,7 +129,7 @@
    "guard": "check_checkout_bytes.py",
    "rc": 0,
    "timed_out": false,
-   "first_line": "225 tracked text file(s), none with a CRLF, and .gitattributes pins '* -text'",
+   "first_line": "228 tracked text file(s), none with a CRLF, and .gitattributes pins '* -text'",
    "cannot_decide_line": ""
   },
   {
@@ -224,7 +225,7 @@
    "guard": "check_flag_returns.py",
    "rc": 0,
    "timed_out": false,
-   "first_line": "35 flag-gated early return(s), each declared with the reason it returns and none of them switching off another flag's work",
+   "first_line": "36 flag-gated early return(s), each declared with the reason it returns and none of them switching off another flag's work",
    "cannot_decide_line": ""
   },
   {
@@ -288,7 +289,7 @@
    "guard": "check_live.py",
    "rc": 0,
    "timed_out": false,
-   "first_line": "the served page matches this checkout (988 figures compared)",
+   "first_line": "the served page matches this checkout (987 figures compared)",
    "cannot_decide_line": ""
   },
   {
@@ -328,7 +329,7 @@
    "guard": "check_numbers.py",
    "rc": 0,
    "timed_out": false,
-   "first_line": "docs/NUMBERS.md matches its register: 18 record(s) and 9 question(s) enumerated, 19 file(s) in bench/ scanned of which 1 is the register itself, every record file named, and 81 line(s) of the page ide",
+   "first_line": "docs/NUMBERS.md matches its register: 19 record(s) and 10 question(s) enumerated, 20 file(s) in bench/ scanned of which 1 is the register itself, every record file named, and 131 line(s) of the page i",
    "cannot_decide_line": ""
   },
   {
@@ -480,7 +481,7 @@
    "guard": "check_silent_skips.py",
    "rc": 0,
    "timed_out": false,
-   "first_line": "33 skip-shaped branch(es): 33 return 3 (cannot decide) and 0 still return 0; each is registered with a reason and a route it runs on instead",
+   "first_line": "36 skip-shaped branch(es): 36 return 3 (cannot decide) and 0 still return 0; each is registered with a reason and a route it runs on instead",
    "cannot_decide_line": ""
   },
   {
@@ -504,7 +505,7 @@
    "guard": "check_svg_claims.py",
    "rc": 0,
    "timed_out": false,
-   "first_line": "base           3 svg(s), 10 number(s) checked, 0 stale, 0 unowned, 0 unclaimed, 0 mislabelled",
+   "first_line": "fix2           3 svg(s), 10 number(s) checked, 0 stale, 0 unowned, 0 unclaimed, 0 mislabelled",
    "cannot_decide_line": ""
   },
   {
@@ -560,7 +561,7 @@
    "guard": "check_worktree_matches_index.py",
    "rc": 0,
    "timed_out": false,
-   "first_line": "all 291 tracked files git calls clean match the blobs the index holds (0 with visible edits skipped)",
+   "first_line": "all 294 tracked files git calls clean match the blobs the index holds (0 with visible edits skipped)",
    "cannot_decide_line": ""
   },
   {
@@ -592,7 +593,7 @@
    "guard": "check_build_json.py",
    "rc": 0,
    "timed_out": false,
-   "first_line": "build record: 58 file(s) match the served bytes, and commit 02bfc43 carries every one of them",
+   "first_line": "build record: 58 file(s) match the served bytes, and commit 2ef851c carries every one of them",
    "cannot_decide_line": ""
   },
   {
@@ -600,7 +601,7 @@
    "guard": "check_build_stamp.py",
    "rc": 0,
    "timed_out": false,
-   "first_line": "build stamp ok: main@02bfc43 content e24c67416fbb",
+   "first_line": "build stamp ok: main@2ef851c content e24c67416fbb",
    "cannot_decide_line": ""
   },
   {
@@ -616,7 +617,7 @@
    "guard": "check_checkout_bytes.py",
    "rc": 0,
    "timed_out": false,
-   "first_line": "225 tracked text file(s), none with a CRLF, and .gitattributes pins '* -text'",
+   "first_line": "228 tracked text file(s), none with a CRLF, and .gitattributes pins '* -text'",
    "cannot_decide_line": ""
   },
   {
@@ -712,7 +713,7 @@
    "guard": "check_flag_returns.py",
    "rc": 0,
    "timed_out": false,
-   "first_line": "35 flag-gated early return(s), each declared with the reason it returns and none of them switching off another flag's work",
+   "first_line": "36 flag-gated early return(s), each declared with the reason it returns and none of them switching off another flag's work",
    "cannot_decide_line": ""
   },
   {
@@ -776,7 +777,7 @@
    "guard": "check_live.py",
    "rc": 0,
    "timed_out": false,
-   "first_line": "the served page matches this checkout (988 figures compared)",
+   "first_line": "the served page matches this checkout (987 figures compared)",
    "cannot_decide_line": ""
   },
   {
@@ -816,7 +817,7 @@
    "guard": "check_numbers.py",
    "rc": 0,
    "timed_out": false,
-   "first_line": "docs/NUMBERS.md matches its register: 18 record(s) and 9 question(s) enumerated, 19 file(s) in bench/ scanned of which 1 is the register itself, every record file named, and 81 line(s) of the page ide",
+   "first_line": "docs/NUMBERS.md matches its register: 19 record(s) and 10 question(s) enumerated, 20 file(s) in bench/ scanned of which 1 is the register itself, every record file named, and 131 line(s) of the page i",
    "cannot_decide_line": ""
   },
   {
@@ -968,7 +969,7 @@
    "guard": "check_silent_skips.py",
    "rc": 0,
    "timed_out": false,
-   "first_line": "33 skip-shaped branch(es): 33 return 3 (cannot decide) and 0 still return 0; each is registered with a reason and a route it runs on instead",
+   "first_line": "36 skip-shaped branch(es): 36 return 3 (cannot decide) and 0 still return 0; each is registered with a reason and a route it runs on instead",
    "cannot_decide_line": ""
   },
   {
@@ -984,7 +985,7 @@
    "guard": "check_staged.py",
    "rc": 0,
    "timed_out": false,
-   "first_line": "291 tracked file(s) examined, each identical to its index blob",
+   "first_line": "294 tracked file(s) examined, each identical to its index blob",
    "cannot_decide_line": ""
   },
   {
@@ -992,7 +993,7 @@
    "guard": "check_svg_claims.py",
    "rc": 0,
    "timed_out": false,
-   "first_line": "base           3 svg(s), 10 number(s) checked, 0 stale, 0 unowned, 0 unclaimed, 0 mislabelled",
+   "first_line": "fix2           3 svg(s), 10 number(s) checked, 0 stale, 0 unowned, 0 unclaimed, 0 mislabelled",
    "cannot_decide_line": ""
   },
   {
@@ -1048,7 +1049,7 @@
    "guard": "check_worktree_matches_index.py",
    "rc": 0,
    "timed_out": false,
-   "first_line": "all 291 tracked files git calls clean match the blobs the index holds (0 with visible edits skipped)",
+   "first_line": "all 294 tracked files git calls clean match the blobs the index holds (0 with visible edits skipped)",
    "cannot_decide_line": ""
   },
   {
@@ -1080,7 +1081,7 @@
    "guard": "check_build_json.py",
    "rc": 0,
    "timed_out": false,
-   "first_line": "build record: 58 file(s) match the served bytes, and commit 02bfc43 carries every one of them",
+   "first_line": "build record: 58 file(s) match the served bytes, and commit 2ef851c carries every one of them",
    "cannot_decide_line": ""
   },
   {
@@ -1088,7 +1089,7 @@
    "guard": "check_build_stamp.py",
    "rc": 0,
    "timed_out": false,
-   "first_line": "build stamp ok: main@02bfc43 content e24c67416fbb",
+   "first_line": "build stamp ok: main@2ef851c content e24c67416fbb",
    "cannot_decide_line": ""
   },
   {
@@ -1104,7 +1105,7 @@
    "guard": "check_checkout_bytes.py",
    "rc": 0,
    "timed_out": false,
-   "first_line": "225 tracked text file(s), none with a CRLF, and .gitattributes pins '* -text'",
+   "first_line": "228 tracked text file(s), none with a CRLF, and .gitattributes pins '* -text'",
    "cannot_decide_line": ""
   },
   {
@@ -1200,7 +1201,7 @@
    "guard": "check_flag_returns.py",
    "rc": 0,
    "timed_out": false,
-   "first_line": "35 flag-gated early return(s), each declared with the reason it returns and none of them switching off another flag's work",
+   "first_line": "36 flag-gated early return(s), each declared with the reason it returns and none of them switching off another flag's work",
    "cannot_decide_line": ""
   },
   {
@@ -1304,7 +1305,7 @@
    "guard": "check_numbers.py",
    "rc": 0,
    "timed_out": false,
-   "first_line": "docs/NUMBERS.md matches its register: 18 record(s) and 9 question(s) enumerated, 19 file(s) in bench/ scanned of which 1 is the register itself, every record file named, and 81 line(s) of the page ide",
+   "first_line": "docs/NUMBERS.md matches its register: 19 record(s) and 10 question(s) enumerated, 20 file(s) in bench/ scanned of which 1 is the register itself, every record file named, and 131 line(s) of the page i",
    "cannot_decide_line": ""
   },
   {
@@ -1456,7 +1457,7 @@
    "guard": "check_silent_skips.py",
    "rc": 0,
    "timed_out": false,
-   "first_line": "33 skip-shaped branch(es): 33 return 3 (cannot decide) and 0 still return 0; each is registered with a reason and a route it runs on instead",
+   "first_line": "36 skip-shaped branch(es): 36 return 3 (cannot decide) and 0 still return 0; each is registered with a reason and a route it runs on instead",
    "cannot_decide_line": ""
   },
   {
@@ -1470,9 +1471,9 @@
   {
    "condition": "no-network",
    "guard": "check_staged.py",
-   "rc": 0,
-   "timed_out": false,
-   "first_line": "291 tracked file(s) examined, each identical to its index blob",
+   "rc": null,
+   "timed_out": true,
+   "first_line": "Command '['unshare', '-rn', 'bash', '-c', 'python3 scripts/check_staged.py']' timed out after 20 seconds",
    "cannot_decide_line": ""
   },
   {
@@ -1480,7 +1481,7 @@
    "guard": "check_svg_claims.py",
    "rc": 0,
    "timed_out": false,
-   "first_line": "base           3 svg(s), 10 number(s) checked, 0 stale, 0 unowned, 0 unclaimed, 0 mislabelled",
+   "first_line": "fix2           3 svg(s), 10 number(s) checked, 0 stale, 0 unowned, 0 unclaimed, 0 mislabelled",
    "cannot_decide_line": ""
   },
   {
@@ -1494,9 +1495,9 @@
   {
    "condition": "no-network",
    "guard": "check_test_parity.py",
-   "rc": 1,
-   "timed_out": false,
-   "first_line": "the unittest suite did not run cleanly:",
+   "rc": null,
+   "timed_out": true,
+   "first_line": "Command '['unshare', '-rn', 'bash', '-c', 'python3 scripts/check_test_parity.py']' timed out after 20 seconds",
    "cannot_decide_line": ""
   },
   {
@@ -1536,7 +1537,7 @@
    "guard": "check_worktree_matches_index.py",
    "rc": 0,
    "timed_out": false,
-   "first_line": "all 291 tracked files git calls clean match the blobs the index holds (0 with visible edits skipped)",
+   "first_line": "all 294 tracked files git calls clean match the blobs the index holds (0 with visible edits skipped)",
    "cannot_decide_line": ""
   },
   {
@@ -1566,18 +1567,18 @@
   {
    "condition": "no-git",
    "guard": "check_build_json.py",
-   "rc": 1,
+   "rc": 3,
    "timed_out": false,
-   "first_line": "BUILD: commit 02bfc43 is not in this clone, so the record's provenance cannot be checked",
-   "cannot_decide_line": ""
+   "first_line": "CANNOT CHECK: this tree has no git history to read (fatal: not a git repository (or any of the parent directories): .git), so nothing could be checked. Run it in a clone with its history: `git fetch -",
+   "cannot_decide_line": "CANNOT CHECK: this tree has no git history to read (fatal: not a git repository (or any of the parent directories): .git), so nothing could be checked. Run it in a clone with its history: `git fetch -"
   },
   {
    "condition": "no-git",
    "guard": "check_build_stamp.py",
-   "rc": 1,
+   "rc": 3,
    "timed_out": false,
-   "first_line": "FAIL stamped commit main@02bfc43 is not in this repository: the page advertises a build that does not exist",
-   "cannot_decide_line": ""
+   "first_line": "CANNOT CHECK: this tree has no git history to read (fatal: not a git repository (or any of the parent directories): .git), so nothing could be checked. Run it in a clone with its history: `git fetch -",
+   "cannot_decide_line": "CANNOT CHECK: this tree has no git history to read (fatal: not a git repository (or any of the parent directories): .git), so nothing could be checked. Run it in a clone with its history: `git fetch -"
   },
   {
    "condition": "no-git",
@@ -1592,7 +1593,7 @@
    "guard": "check_checkout_bytes.py",
    "rc": 0,
    "timed_out": false,
-   "first_line": "225 tracked text file(s), none with a CRLF, and .gitattributes pins '* -text'",
+   "first_line": "228 tracked text file(s), none with a CRLF, and .gitattributes pins '* -text'",
    "cannot_decide_line": ""
   },
   {
@@ -1606,18 +1607,18 @@
   {
    "condition": "no-git",
    "guard": "check_cited_sources.py",
-   "rc": 1,
+   "rc": 3,
    "timed_out": false,
-   "first_line": "FAIL bench/browser-path.json is cited at README.md:127, README.md:127 and is present but untracked",
-   "cannot_decide_line": ""
+   "first_line": "CANNOT CHECK: this tree has no git index to read (fatal: not a git repository (or any of the parent directories): .git), so nothing could be checked. Run it in a clone with its history: `git fetch --u",
+   "cannot_decide_line": "CANNOT CHECK: this tree has no git index to read (fatal: not a git repository (or any of the parent directories): .git), so nothing could be checked. Run it in a clone with its history: `git fetch --u"
   },
   {
    "condition": "no-git",
    "guard": "check_commit_identity.py",
-   "rc": 0,
+   "rc": 3,
    "timed_out": false,
-   "first_line": "every one of the 0 commits in this history is Venkata Satya Samrudh Dwivedula <samrudhdwivedula12@gmail.com> as author and committer, and HEAD carries no co-author trailer",
-   "cannot_decide_line": ""
+   "first_line": "CANNOT CHECK: this tree has no history git can read (fatal: not a git repository (or any of the parent directories): .git), so no commit could be checked. Run it in a clone with its history: `git fetc",
+   "cannot_decide_line": "CANNOT CHECK: this tree has no history git can read (fatal: not a git repository (or any of the parent directories): .git), so no commit could be checked. Run it in a clone with its history: `git fetc"
   },
   {
    "condition": "no-git",
@@ -1688,7 +1689,7 @@
    "guard": "check_flag_returns.py",
    "rc": 0,
    "timed_out": false,
-   "first_line": "35 flag-gated early return(s), each declared with the reason it returns and none of them switching off another flag's work",
+   "first_line": "36 flag-gated early return(s), each declared with the reason it returns and none of them switching off another flag's work",
    "cannot_decide_line": ""
   },
   {
@@ -1712,7 +1713,7 @@
    "guard": "check_guards_fail.py",
    "rc": 1,
    "timed_out": false,
-   "first_line": "note  no shallow clone available (fatal: '/workspace/sweep/no-git' does not appear to be a git repository",
+   "first_line": "note  no shallow clone available (fatal: '/tmp/sakshi-no-git-no5m8pao/tree' does not appear to be a git repository",
    "cannot_decide_line": ""
   },
   {
@@ -1752,7 +1753,7 @@
    "guard": "check_live.py",
    "rc": 0,
    "timed_out": false,
-   "first_line": "the served page matches this checkout (988 figures compared)",
+   "first_line": "the served page matches this checkout (987 figures compared)",
    "cannot_decide_line": ""
   },
   {
@@ -1792,7 +1793,7 @@
    "guard": "check_numbers.py",
    "rc": 0,
    "timed_out": false,
-   "first_line": "docs/NUMBERS.md matches its register: 18 record(s) and 9 question(s) enumerated, 19 file(s) in bench/ scanned of which 1 is the register itself, every record file named, and 81 line(s) of the page ide",
+   "first_line": "docs/NUMBERS.md matches its register: 19 record(s) and 10 question(s) enumerated, 20 file(s) in bench/ scanned of which 1 is the register itself, every record file named, and 131 line(s) of the page i",
    "cannot_decide_line": ""
   },
   {
@@ -1880,7 +1881,7 @@
    "guard": "check_readme_row_numbers.py",
    "rc": 3,
    "timed_out": false,
-   "first_line": "skip  no-git: git show HEAD:README.md failed in /workspace/sweep/no-git: fatal: not a git repository (or any parent up to mount point /)",
+   "first_line": "skip  tree: git show HEAD:README.md failed in /tmp/sakshi-no-git-no5m8pao/tree: fatal: not a git repository (or any of the parent directories): .git",
    "cannot_decide_line": ""
   },
   {
@@ -1902,17 +1903,17 @@
   {
    "condition": "no-git",
    "guard": "check_rendered_sizes.py",
-   "rc": null,
-   "timed_out": true,
-   "first_line": "Command '['bash', '-c', 'python3 scripts/check_rendered_sizes.py']' timed out after 20 seconds",
+   "rc": 0,
+   "timed_out": false,
+   "first_line": "  4 drawing(s) hidden at 1440px by a responsive rule: narrow-only",
    "cannot_decide_line": ""
   },
   {
    "condition": "no-git",
    "guard": "check_report_layout.py",
-   "rc": null,
-   "timed_out": true,
-   "first_line": "Command '['bash', '-c', 'python3 scripts/check_report_layout.py']' timed out after 20 seconds",
+   "rc": 0,
+   "timed_out": false,
+   "first_line": "report layout: no cell past its box in every table, the tables fit their wrappers, the document does not scroll sideways, and the digest matches the width - measured on smb2-session.pcap at 1440px and",
    "cannot_decide_line": ""
   },
   {
@@ -1944,7 +1945,7 @@
    "guard": "check_silent_skips.py",
    "rc": 0,
    "timed_out": false,
-   "first_line": "33 skip-shaped branch(es): 33 return 3 (cannot decide) and 0 still return 0; each is registered with a reason and a route it runs on instead",
+   "first_line": "36 skip-shaped branch(es): 36 return 3 (cannot decide) and 0 still return 0; each is registered with a reason and a route it runs on instead",
    "cannot_decide_line": ""
   },
   {
@@ -1958,18 +1959,18 @@
   {
    "condition": "no-git",
    "guard": "check_staged.py",
-   "rc": 1,
+   "rc": 3,
    "timed_out": false,
-   "first_line": "git ls-files failed: fatal: not a git repository (or any parent up to mount point /)",
-   "cannot_decide_line": ""
+   "first_line": "CANNOT CHECK: this tree has no git index to read (fatal: not a git repository (or any of the parent directories): .git), so nothing could be checked. Run it in a clone with its history: `git fetch --u",
+   "cannot_decide_line": "CANNOT CHECK: this tree has no git index to read (fatal: not a git repository (or any of the parent directories): .git), so nothing could be checked. Run it in a clone with its history: `git fetch --u"
   },
   {
    "condition": "no-git",
    "guard": "check_svg_claims.py",
-   "rc": 1,
+   "rc": 3,
    "timed_out": false,
-   "first_line": "  - CANNOT DECIDE no-git: no results/figures.json at origin/main, so nothing can own a drawn number",
-   "cannot_decide_line": "  - CANNOT DECIDE no-git: no results/figures.json at origin/main, so nothing can own a drawn number"
+   "first_line": "  - CANNOT CHECK tree: no origin/main to read the figures at (fatal: not a git repository (or any of the parent directories): .git), so nothing can own a drawn number. Clone the repository with its hi",
+   "cannot_decide_line": "  - CANNOT CHECK tree: no origin/main to read the figures at (fatal: not a git repository (or any of the parent directories): .git), so nothing can own a drawn number. Clone the repository with its hi"
   },
   {
    "condition": "no-git",
@@ -2022,10 +2023,10 @@
   {
    "condition": "no-git",
    "guard": "check_worktree_matches_index.py",
-   "rc": 1,
+   "rc": 3,
    "timed_out": false,
-   "first_line": "git ls-files failed: fatal: not a git repository (or any parent up to mount point /)",
-   "cannot_decide_line": ""
+   "first_line": "CANNOT CHECK: this tree has no git index to read (fatal: not a git repository (or any of the parent directories): .git), so nothing could be checked. Run it in a clone with its history: `git fetch --u",
+   "cannot_decide_line": "CANNOT CHECK: this tree has no git index to read (fatal: not a git repository (or any of the parent directories): .git), so nothing could be checked. Run it in a clone with its history: `git fetch --u"
   },
   {
    "condition": "no-corpus",
@@ -2056,7 +2057,7 @@
    "guard": "check_build_json.py",
    "rc": 0,
    "timed_out": false,
-   "first_line": "build record: 58 file(s) match the served bytes, and commit 02bfc43 carries every one of them",
+   "first_line": "build record: 58 file(s) match the served bytes, and commit 2ef851c carries every one of them",
    "cannot_decide_line": ""
   },
   {
@@ -2064,7 +2065,7 @@
    "guard": "check_build_stamp.py",
    "rc": 0,
    "timed_out": false,
-   "first_line": "build stamp ok: main@02bfc43 content e24c67416fbb",
+   "first_line": "build stamp ok: main@2ef851c content e24c67416fbb",
    "cannot_decide_line": ""
   },
   {
@@ -2080,7 +2081,7 @@
    "guard": "check_checkout_bytes.py",
    "rc": 0,
    "timed_out": false,
-   "first_line": "225 tracked text file(s), none with a CRLF, and .gitattributes pins '* -text'",
+   "first_line": "228 tracked text file(s), none with a CRLF, and .gitattributes pins '* -text'",
    "cannot_decide_line": ""
   },
   {
@@ -2176,7 +2177,7 @@
    "guard": "check_flag_returns.py",
    "rc": 0,
    "timed_out": false,
-   "first_line": "35 flag-gated early return(s), each declared with the reason it returns and none of them switching off another flag's work",
+   "first_line": "36 flag-gated early return(s), each declared with the reason it returns and none of them switching off another flag's work",
    "cannot_decide_line": ""
   },
   {
@@ -2240,7 +2241,7 @@
    "guard": "check_live.py",
    "rc": 0,
    "timed_out": false,
-   "first_line": "the served page matches this checkout (988 figures compared)",
+   "first_line": "the served page matches this checkout (987 figures compared)",
    "cannot_decide_line": ""
   },
   {
@@ -2280,7 +2281,7 @@
    "guard": "check_numbers.py",
    "rc": 0,
    "timed_out": false,
-   "first_line": "docs/NUMBERS.md matches its register: 18 record(s) and 9 question(s) enumerated, 19 file(s) in bench/ scanned of which 1 is the register itself, every record file named, and 81 line(s) of the page ide",
+   "first_line": "docs/NUMBERS.md matches its register: 19 record(s) and 10 question(s) enumerated, 20 file(s) in bench/ scanned of which 1 is the register itself, every record file named, and 131 line(s) of the page i",
    "cannot_decide_line": ""
   },
   {
@@ -2432,7 +2433,7 @@
    "guard": "check_silent_skips.py",
    "rc": 0,
    "timed_out": false,
-   "first_line": "33 skip-shaped branch(es): 33 return 3 (cannot decide) and 0 still return 0; each is registered with a reason and a route it runs on instead",
+   "first_line": "36 skip-shaped branch(es): 36 return 3 (cannot decide) and 0 still return 0; each is registered with a reason and a route it runs on instead",
    "cannot_decide_line": ""
   },
   {
@@ -2456,7 +2457,7 @@
    "guard": "check_svg_claims.py",
    "rc": 0,
    "timed_out": false,
-   "first_line": "base           3 svg(s), 10 number(s) checked, 0 stale, 0 unowned, 0 unclaimed, 0 mislabelled",
+   "first_line": "fix2           3 svg(s), 10 number(s) checked, 0 stale, 0 unowned, 0 unclaimed, 0 mislabelled",
    "cannot_decide_line": ""
   },
   {
@@ -2512,7 +2513,7 @@
    "guard": "check_worktree_matches_index.py",
    "rc": 0,
    "timed_out": false,
-   "first_line": "all 291 tracked files git calls clean match the blobs the index holds (0 with visible edits skipped)",
+   "first_line": "all 294 tracked files git calls clean match the blobs the index holds (0 with visible edits skipped)",
    "cannot_decide_line": ""
   }
  ]

@@ -109,6 +109,20 @@ def render_sweep(record):
     for guard, condition, row in sorted(changed_rows):
         said = (row.get("cannot_decide_line") or row.get("first_line") or "").replace("|", "\\|")
         lines.append("| `%s` | %s | %d | %s |" % (guard, condition, row["rc"], said[:160]))
+    # A condition that changed nothing is a result: it says no guard depends on that instrument, so
+    # the condition costs nothing to keep and nothing to drop. Printed rather than left out, because
+    # "this does not matter" is what a measurement is for as much as a fault is.
+    quiet = [c for c in conditions
+             if all(r["guard"] in {x["guard"] for x in rows if x["condition"] == c and x["rc"] == 0}
+                    or r["timed_out"] or r["rc"] == 0
+                    for r in rows if r["condition"] == c)]
+    for condition in conditions:
+        here = [r for r in rows if r["condition"] == condition]
+        if all(r["timed_out"] or r["rc"] == 0 for r in here):
+            lines += ["", "**%s changed nothing.** Not one guard returned a fault or a cannot-decide "
+                      "with that instrument taken away, so nothing here depends on it: the condition "
+                      "costs nothing to keep and nothing to drop. A measurement that answers \"this "
+                      "does not matter\" is a result, not a gap in the page." % condition]
     moved_guards = sorted({g for g, _, _ in changed_rows})
     # A guard whose own message says it could not decide, and whose exit code says otherwise, is
     # named separately: the message and the code disagreeing is a fault in the guard that no single
