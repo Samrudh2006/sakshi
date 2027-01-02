@@ -1,5 +1,5 @@
 {
-  "commit": "af1a8e7903bb6bf918a7a486631ebc9c29782973",
+  "commit": "8da1556a4a2b62756eb3c316b92292365fd9b261",
   "files": {
     ".nojekyll": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "404.html": "64100af52a1aafe009f786b8dcd99230843467cd8bfb49662f08caf31a919ef9",
@@ -60,8 +60,8 @@
     "system.js": "d0a64ad44909dd63cbac9fd5429b072ccbddc3754836458679f6bcb490e4718a",
     "terms.html": "54676338ce4812943f779e214e7b019841618b7e344057a490a6f1a3bc99bbf7"
   },
-  "generated": "2027-01-02T14:39:22Z",
-  "note": "Each hash below is the byte-for-byte hash of the file this site serves, taken from the working tree that was committed with this record. Commit af1a8e7903bb6bf918a7a486631ebc9c29782973 is an ancestor of the commit that carries this record and its tree holds every path listed here, which is what makes the provenance checkable; it does not hold the same bytes for the files that change touched. This record cannot name the commit that carries it - a file cannot contain its own commit's hash - and build.json itself is the one served file it does not hash.",
-  "short": "af1a8e7",
-  "tree": "1f6cbdc9972581d53bd41ced9a13d02be7266134"
+  "generated": "2027-01-02T14:49:11Z",
+  "note": "Each hash below is the byte-for-byte hash of the file this site serves, taken from the working tree that was committed with this record. Commit 8da1556a4a2b62756eb3c316b92292365fd9b261 is an ancestor of the commit that carries this record and its tree holds every path listed here, which is what makes the provenance checkable; it does not hold the same bytes for the files that change touched. This record cannot name the commit that carries it - a file cannot contain its own commit's hash - and build.json itself is the one served file it does not hash.",
+  "short": "8da1556",
+  "tree": "c0e2b321af2dfcb93692cf886ee5e22fbe09a1ee"
 }
