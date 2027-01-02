@@ -297,7 +297,12 @@ CASES = [
          why="a figure in the performance page is edited by hand after it was rendered from the "
              "records: the sentence still reads correctly and the number is close to the measured "
              "one, which is exactly the drift a page that claims to be generated has to be held to",
-         mutation=("replace", "docs/PERFORMANCE.md", "101,782 bytes", "101,000 bytes")),
+         # The anchor is the page's current byte figure, not the one it carried when this case was
+         # written: the HTTP pairing changed the page, so "101,782 bytes" stopped existing and the
+         # harness reported the case as out of date rather than as the guard failing. A case that
+         # carries the old value goes stale the first time the artefact moves, which is the plant
+         # rule the fleet notes now state.
+         mutation=("replace", "docs/PERFORMANCE.md", "105,519 bytes", "105,000 bytes")),
     dict(guard="check_bypasses",
          why="the register's top-level key is renamed, which is how an empty file passes for a clean "
              "one: the JSON still parses, the guard reads nothing, and every bypass that was ever "
