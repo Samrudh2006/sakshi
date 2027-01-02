@@ -1,134 +1,146 @@
 {
-  "check_build_json.py :: cannot :: CANNOT CHECK: scripts/build_build_json.py is missing, so the": {
-    "reason": "the generator is missing, so the build record was not compared with the site; the branch refuses rather than reporting a record it never read",
-    "route": "scripts/build_build_json.py"
-  },
-  "check_build_stamp.py :: cannot :: CANNOT CHECK: this clone is shallow and does not contain the": {
-    "reason": "a shallow clone does not contain the stamped commit, so the stamp cannot be checked here; the branch says so and names the fix rather than calling the page wrong",
-    "route": "manual"
-  },
-  "check_checkout_bytes.py :: cannot :: CANNOT CHECK: examined no files at all - this is not a pass": {
-    "reason": "a tree with no files to examine cannot be answered about; the branch refuses rather than reporting a pass over nothing",
-    "route": "ci"
-  },
-  "check_commit_identity.py :: cannot :: CANNOT CHECK: this clone is shallow, so its history is trunc": {
-    "reason": "a shallow clone cannot answer for the whole history; the branch refuses with 3 rather than reporting a truncated history as clean",
-    "route": "manual"
-  },
-  "check_compare_numbers.py :: cannot :: CANNOT CHECK: %s holds no rows": {
-    "reason": "the results file exists and holds no rows, so there is nothing the page's table could be compared with; the branch says so and exits 3 rather than reporting a match it never checked",
-    "route": "manual"
-  },
-  "check_compare_numbers.py :: cannot :: CANNOT CHECK: %s is missing, so the published-answer table c": {
-    "reason": "the measured results file is missing, so the page's published-answer table has nothing to be compared with; the branch names the file and exits 3 rather than reporting a match it never checked, and the file is re-measured from the fetched captures by the nightly corpus run",
-    "route": "nightly"
-  },
-  "check_compare_numbers.py :: cannot :: CANNOT CHECK: %s is missing, so there is nothing the page co": {
-    "reason": "the comparison cannot be made here - the results file or the page's #compared section is missing - so the branch says which and exits 3 rather than reporting a match it never checked; the measurement is re-run with bench/compare.py, which fetches nothing itself but reads the captures bench/fetch_captures.py verified",
-    "route": "manual"
-  },
-  "check_compare_numbers.py :: cannot :: CANNOT CHECK: the #compared section carries no per-capture r": {
-    "reason": "the comparison cannot be made here - the results file or the page's #compared section is missing - so the branch says which and exits 3 rather than reporting a match it never checked; the measurement is re-run with bench/compare.py, which fetches nothing itself but reads the captures bench/fetch_captures.py verified",
-    "route": "manual"
-  },
-  "check_compare_numbers.py :: cannot :: CANNOT CHECK: the page has no #compared section, so there is": {
-    "reason": "the comparison cannot be made here - the results file or the page's #compared section is missing - so the branch says which and exits 3 rather than reporting a match it never checked; the measurement is re-run with bench/compare.py, which fetches nothing itself but reads the captures bench/fetch_captures.py verified",
-    "route": "manual"
-  },
-  "check_compare_table_rendered.py :: cannot :: CANNOT CHECK: bench/render_compare_table.py is missing, so t": {
-    "reason": "the two tables have one generator and no second copy, so with the generator absent there is nothing to compare the page against; the branch refuses with 3 rather than passing over a page nobody drew",
-    "route": "bench/render_compare_table.py"
-  },
-  "check_console_figures.py :: cannot :: CANNOT CHECK: %s does not exist, so the console block was no": {
-    "reason": "no page means no console block was compared; the branch refuses rather than reporting a match it did not check",
-    "route": "ci"
-  },
-  "check_console_figures.py :: cannot :: CANNOT CHECK: %s does not exist, so there is no page to comp": {
-    "reason": "the page named on the command line does not exist, so there is nothing to compare and nothing was proved",
-    "route": "ci"
-  },
-  "check_console_figures.py :: cannot :: CANNOT CHECK: %s is missing, so there is no recorded run to ": {
-    "reason": "nothing was proved, so the branch refuses",
-    "route": "ci"
-  },
-  "check_decoder_equivalence.py :: cannot :: CANNOT CHECK: %s is missing, so nothing is pinned": {
-    "reason": "the baseline file is missing, so there is no pinned output to compare the decoder against and nothing was proved; the branch names the file and refuses with 3 rather than reporting a match it never checked",
-    "route": "ci"
-  },
-  "check_ground_truth_labels.py :: skip :: SKIP ground truth: %s does not exist": {
-    "reason": "the ground-truth file named on the command line does not exist, so no label was checked; the branch refuses with 3 rather than reporting a file it never read, and the committed file is checked by this gate in ci",
-    "route": "ci"
-  },
-  "check_ground_truth_labels.py :: skip :: SKIP ground truth: %s lists no exercises": {
-    "reason": "a ground-truth file that lists no exercises has no label to check, so the branch refuses with 3 rather than reporting a pass over nothing; the committed file carries exercises and is checked by this gate in ci",
-    "route": "ci"
-  },
-  "check_live.py :: unverified :: unverified: Pages is serving docs/index.html from %s, and no": {
-    "reason": "a revision that cannot be read means the served page was not compared with it; the branch says so and refuses rather than reporting a match or a stale deploy it never saw",
-    "route": "tests/test_check_live.py"
-  },
-  "check_live.py :: unverified :: unverified: could not fetch %s (%s)": {
-    "reason": "a revision that cannot be read means the served page was not compared with it; the branch says so and refuses rather than reporting a match or a stale deploy it never saw",
-    "route": "tests/test_check_live.py"
-  },
-  "check_live.py :: unverified :: unverified: could not read docs/index.html at %s, so the ser": {
-    "reason": "a revision that cannot be read means the served page was not compared with it; the branch says so and refuses rather than reporting a match or a stale deploy it never saw",
-    "route": "tests/test_check_live.py"
-  },
-  "check_live.py :: unverified :: unverified: the served page matches no committed revision of": {
-    "reason": "a revision that cannot be read means the served page was not compared with it; the branch says so and refuses rather than reporting a match or a stale deploy it never saw",
-    "route": "tests/test_check_live.py"
-  },
-  "check_page_stamp.py :: cannot :: CANNOT CHECK: examined no page source at all - this is not a": {
-    "reason": "a tree with no page sources cannot be answered about; the branch refuses rather than reporting a pass over nothing",
-    "route": "ci"
-  },
-  "check_readme_row_numbers.py :: skip :: skip  %s: %s": {
-    "reason": "a sibling repository that is absent or not a git checkout cannot be examined at all; the branch names the repository and the reason, so the sweep is not red for a directory this machine does not have",
-    "route": "nightly"
-  },
-  "check_rendered_sizes.py :: skipped :: SKIPPED rendered-size check: no browser here and no recorded": {
-    "reason": "no browser and no recorded measurement means the drawings were never measured; the branch refuses rather than reporting a size nobody took",
-    "route": "ci"
-  },
-  "check_report_layout.py :: skipped :: SKIPPED report layout: no browser here and no recorded measu": {
-    "reason": "no browser here and no committed record: bench/report-layout.json is the browser-free path this guard compares against, so this branch fires only on a tree where the record has been deleted, and it says the file table was not measured rather than reporting a layout nobody looked at",
-    "route": "manual"
-  },
-  "check_section_ownership.py :: cannot :: CANNOT CHECK: %s does not exist": {
-    "reason": "the ownership claim cannot be checked on a tree without the page or without sections on it, so the branch refuses with 3 rather than passing over an empty page",
-    "route": "manual"
-  },
-  "check_section_ownership.py :: cannot :: CANNOT CHECK: the page has no <section id=...> at all, so th": {
-    "reason": "the ownership claim cannot be checked on a tree without the page or without sections on it, so the branch refuses with 3 rather than passing over an empty page",
-    "route": "manual"
-  },
-  "check_self_test.py :: cannot :: CANNOT CHECK: %s does not exist, so the self-test was not ru": {
-    "reason": "nothing was proved, so the branch refuses",
-    "route": "ci"
-  },
-  "check_test_count_moves.py :: cannot :: CANNOT CHECK: could not read the test files at HEAD and at %": {
-    "reason": "a tree with no earlier revision has no count to compare against, so the branch refuses rather than reporting that nothing was lost",
-    "route": "ci"
-  },
-  "check_workflow_scripts.py :: cannot :: CANNOT CHECK: %s does not exist, so no step's script can be ": {
-    "reason": "no body was parsed, so nothing was proved",
-    "route": "ci"
-  },
-  "check_workflow_scripts.py :: cannot :: CANNOT CHECK: found no run: block in %s, so nothing was pars": {
-    "reason": "no body was parsed, so nothing was proved",
-    "route": "ci"
-  },
-  "check_workflow_timeouts.py :: cannot :: CANNOT CHECK: %s does not exist, so no step's timeouts can b": {
-    "reason": "a tree without the workflow cannot have its timeouts compared; the branch refuses rather than reporting that every step is bounded",
-    "route": "ci"
-  },
-  "check_workflow_timeouts.py :: cannot :: CANNOT CHECK: no step in the workflow uses inner timeouts, s": {
-    "reason": "a workflow with no inner timeouts has nothing to compare against an outer cap; the branch refuses rather than reporting a pass over nothing",
-    "route": "ci"
-  },
-  "suite_leaves_tree.py :: cannot :: CANNOT CHECK: this is not a git checkout with a HEAD, so not": {
-    "reason": "a tree with no git checkout cannot be compared before and after; the branch refuses rather than reporting that nothing moved",
-    "route": "ci"
-  }
+ "check_build_json.py :: cannot :: CANNOT CHECK: scripts/build_build_json.py is missing, so the": {
+  "reason": "the generator is missing, so the build record was not compared with the site; the branch refuses rather than reporting a record it never read",
+  "route": "scripts/build_build_json.py"
+ },
+ "check_build_stamp.py :: cannot :: CANNOT CHECK: this clone is shallow and does not contain the": {
+  "reason": "a shallow clone does not contain the stamped commit, so the stamp cannot be checked here; the branch says so and names the fix rather than calling the page wrong",
+  "route": "manual"
+ },
+ "check_checkout_bytes.py :: cannot :: CANNOT CHECK: examined no files at all - this is not a pass": {
+  "reason": "a tree with no files to examine cannot be answered about; the branch refuses rather than reporting a pass over nothing",
+  "route": "ci"
+ },
+ "check_compare_numbers.py :: cannot :: CANNOT CHECK: %s holds no rows": {
+  "reason": "the results file exists and holds no rows, so there is nothing the page's table could be compared with; the branch says so and exits 3 rather than reporting a match it never checked",
+  "route": "manual"
+ },
+ "check_compare_numbers.py :: cannot :: CANNOT CHECK: %s is missing, so the published-answer table c": {
+  "reason": "the measured results file is missing, so the page's published-answer table has nothing to be compared with; the branch names the file and exits 3 rather than reporting a match it never checked, and the file is re-measured from the fetched captures by the nightly corpus run",
+  "route": "nightly"
+ },
+ "check_compare_numbers.py :: cannot :: CANNOT CHECK: %s is missing, so there is nothing the page co": {
+  "reason": "the comparison cannot be made here - the results file or the page's #compared section is missing - so the branch says which and exits 3 rather than reporting a match it never checked; the measurement is re-run with bench/compare.py, which fetches nothing itself but reads the captures bench/fetch_captures.py verified",
+  "route": "manual"
+ },
+ "check_compare_numbers.py :: cannot :: CANNOT CHECK: the #compared section carries no per-capture r": {
+  "reason": "the comparison cannot be made here - the results file or the page's #compared section is missing - so the branch says which and exits 3 rather than reporting a match it never checked; the measurement is re-run with bench/compare.py, which fetches nothing itself but reads the captures bench/fetch_captures.py verified",
+  "route": "manual"
+ },
+ "check_compare_numbers.py :: cannot :: CANNOT CHECK: the page has no #compared section, so there is": {
+  "reason": "the comparison cannot be made here - the results file or the page's #compared section is missing - so the branch says which and exits 3 rather than reporting a match it never checked; the measurement is re-run with bench/compare.py, which fetches nothing itself but reads the captures bench/fetch_captures.py verified",
+  "route": "manual"
+ },
+ "check_compare_table_rendered.py :: cannot :: CANNOT CHECK: bench/render_compare_table.py is missing, so t": {
+  "reason": "the two tables have one generator and no second copy, so with the generator absent there is nothing to compare the page against; the branch refuses with 3 rather than passing over a page nobody drew",
+  "route": "bench/render_compare_table.py"
+ },
+ "check_console_figures.py :: cannot :: CANNOT CHECK: %s does not exist, so the console block was no": {
+  "reason": "no page means no console block was compared; the branch refuses rather than reporting a match it did not check",
+  "route": "ci"
+ },
+ "check_console_figures.py :: cannot :: CANNOT CHECK: %s does not exist, so there is no page to comp": {
+  "reason": "the page named on the command line does not exist, so there is nothing to compare and nothing was proved",
+  "route": "ci"
+ },
+ "check_console_figures.py :: cannot :: CANNOT CHECK: %s is missing, so there is no recorded run to ": {
+  "reason": "nothing was proved, so the branch refuses",
+  "route": "ci"
+ },
+ "check_decoder_equivalence.py :: cannot :: CANNOT CHECK: %s is missing, so nothing is pinned": {
+  "reason": "the baseline file is missing, so there is no pinned output to compare the decoder against and nothing was proved; the branch names the file and refuses with 3 rather than reporting a match it never checked",
+  "route": "ci"
+ },
+ "check_ground_truth_labels.py :: skip :: SKIP ground truth: %s does not exist": {
+  "reason": "the ground-truth file named on the command line does not exist, so no label was checked; the branch refuses with 3 rather than reporting a file it never read, and the committed file is checked by this gate in ci",
+  "route": "ci"
+ },
+ "check_ground_truth_labels.py :: skip :: SKIP ground truth: %s lists no exercises": {
+  "reason": "a ground-truth file that lists no exercises has no label to check, so the branch refuses with 3 rather than reporting a pass over nothing; the committed file carries exercises and is checked by this gate in ci",
+  "route": "ci"
+ },
+ "check_live.py :: unverified :: unverified: Pages is serving docs/index.html from %s, and no": {
+  "reason": "a revision that cannot be read means the served page was not compared with it; the branch says so and refuses rather than reporting a match or a stale deploy it never saw",
+  "route": "tests/test_check_live.py"
+ },
+ "check_live.py :: unverified :: unverified: could not fetch %s (%s)": {
+  "reason": "a revision that cannot be read means the served page was not compared with it; the branch says so and refuses rather than reporting a match or a stale deploy it never saw",
+  "route": "tests/test_check_live.py"
+ },
+ "check_live.py :: unverified :: unverified: could not read docs/index.html at %s, so the ser": {
+  "reason": "a revision that cannot be read means the served page was not compared with it; the branch says so and refuses rather than reporting a match or a stale deploy it never saw",
+  "route": "tests/test_check_live.py"
+ },
+ "check_live.py :: unverified :: unverified: the served page matches no committed revision of": {
+  "reason": "a revision that cannot be read means the served page was not compared with it; the branch says so and refuses rather than reporting a match or a stale deploy it never saw",
+  "route": "tests/test_check_live.py"
+ },
+ "check_page_stamp.py :: cannot :: CANNOT CHECK: examined no page source at all - this is not a": {
+  "reason": "a tree with no page sources cannot be answered about; the branch refuses rather than reporting a pass over nothing",
+  "route": "ci"
+ },
+ "check_readme_row_numbers.py :: skip :: skip  %s: %s": {
+  "reason": "a sibling repository that is absent or not a git checkout cannot be examined at all; the branch names the repository and the reason, so the sweep is not red for a directory this machine does not have",
+  "route": "nightly"
+ },
+ "check_rendered_sizes.py :: skipped :: SKIPPED rendered-size check: no browser here and no recorded": {
+  "reason": "no browser and no recorded measurement means the drawings were never measured; the branch refuses rather than reporting a size nobody took",
+  "route": "ci"
+ },
+ "check_report_layout.py :: skipped :: SKIPPED report layout: no browser here and no recorded measu": {
+  "reason": "no browser here and no committed record: bench/report-layout.json is the browser-free path this guard compares against, so this branch fires only on a tree where the record has been deleted, and it says the file table was not measured rather than reporting a layout nobody looked at",
+  "route": "manual"
+ },
+ "check_section_ownership.py :: cannot :: CANNOT CHECK: %s does not exist": {
+  "reason": "the ownership claim cannot be checked on a tree without the page or without sections on it, so the branch refuses with 3 rather than passing over an empty page",
+  "route": "manual"
+ },
+ "check_section_ownership.py :: cannot :: CANNOT CHECK: the page has no <section id=...> at all, so th": {
+  "reason": "the ownership claim cannot be checked on a tree without the page or without sections on it, so the branch refuses with 3 rather than passing over an empty page",
+  "route": "manual"
+ },
+ "check_self_test.py :: cannot :: CANNOT CHECK: %s does not exist, so the self-test was not ru": {
+  "reason": "nothing was proved, so the branch refuses",
+  "route": "ci"
+ },
+ "check_test_count_moves.py :: cannot :: CANNOT CHECK: could not read the test files at HEAD and at %": {
+  "reason": "a tree with no earlier revision has no count to compare against, so the branch refuses rather than reporting that nothing was lost",
+  "route": "ci"
+ },
+ "check_workflow_scripts.py :: cannot :: CANNOT CHECK: %s does not exist, so no step's script can be ": {
+  "reason": "no body was parsed, so nothing was proved",
+  "route": "ci"
+ },
+ "check_workflow_scripts.py :: cannot :: CANNOT CHECK: found no run: block in %s, so nothing was pars": {
+  "reason": "no body was parsed, so nothing was proved",
+  "route": "ci"
+ },
+ "check_workflow_timeouts.py :: cannot :: CANNOT CHECK: %s does not exist, so no step's timeouts can b": {
+  "reason": "a tree without the workflow cannot have its timeouts compared; the branch refuses rather than reporting that every step is bounded",
+  "route": "ci"
+ },
+ "check_workflow_timeouts.py :: cannot :: CANNOT CHECK: no step in the workflow uses inner timeouts, s": {
+  "reason": "a workflow with no inner timeouts has nothing to compare against an outer cap; the branch refuses rather than reporting a pass over nothing",
+  "route": "ci"
+ },
+ "suite_leaves_tree.py :: cannot :: CANNOT CHECK: this is not a git checkout with a HEAD, so not": {
+  "reason": "a tree with no git checkout cannot be compared before and after; the branch refuses rather than reporting that nothing moved",
+  "route": "ci"
+ },
+ "cannot_decide.py :: cannot :: CANNOT CHECK: %s (%s), so %s. %s": {
+  "reason": "the shared cannot-decide answer: it is the sentence and the exit code a guard uses when an instrument is missing, so its branch is the convention itself rather than a skip inside a check. The seven guards that used to return 1 here are what bench/sweep_instruments.py measured, and this module is what they call instead.",
+  "route": "manual"
+ },
+ "check_commit_identity.py :: cannot :: CANNOT CHECK: this tree has no history git can read (%s), so": {
+  "reason": "git cannot answer, so no commit can be checked: the guard refuses rather than printing the count of a history it never read, which is what it did before 2027-01-02 (0 commits, exit 0). The red direction is proved by its case in check_guards_fail.py.",
+  "route": "manual"
+ },
+ "check_commit_identity.py :: cannot :: CANNOT CHECK: git answered with %d commit(s) and this guard ": {
+  "reason": "the floor: zero commits is not a clean history, it is one the guard cannot see, so it says so and returns 3 instead of reporting that every one of nothing is his.",
+  "route": "manual"
+ },
+ "check_commit_identity.py :: cannot :: CANNOT CHECK: this clone is shallow, so its history is trunc": {
+  "reason": "a shallow clone's history is truncated, so 'every commit' means 'every commit it has' and the claim the guard supports is not true of the history; it refuses rather than passing on a subset, and the route is to unshallow",
+  "route": "manual"
+ }
 }

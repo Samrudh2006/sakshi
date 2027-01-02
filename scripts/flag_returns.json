@@ -138,5 +138,9 @@
  "scripts/render_numbers.py :: --check": {
   "reason": "a query mode: it compares docs/NUMBERS.md with what the register and its records render and returns; without the flag the script writes the page instead, so the two are alternatives by design and no check flag's work is left unrun",
   "skips": []
+ },
+ "scripts/check_commit_identity.py :: --staged-identity": {
+  "reason": "--staged-identity asks one question - is the identity about to be committed his - and it accumulates with --strict-trailers, which is the case that used to switch it off. It does not read the history by design: the history checks, the commit floor and the history precheck belong to the default path, and this flag neither runs nor claims them.",
+  "skips": []
  }
 }
