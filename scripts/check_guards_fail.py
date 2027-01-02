@@ -293,6 +293,18 @@ CASES = [
              "stamp no longer describes the bytes being served",
          mutation=("replace", "docs/index.html",
                    'content <span class="mono">', 'content <span class="mono">0')),
+    dict(guard="render_compare_table",
+         why="a packets count inside the compared table is typed one digit off, which is the state "
+             "the table was in when it was hand-written: the page still renders, the row still names "
+             "a real capture, and the table is no longer what the measurement file produces",
+         mutation=("replace", "docs/index.html", '<td class="num">10,172</td>',
+                   '<td class="num">10,173</td>')),
+    dict(guard="build_build_json",
+         why="a served file is appended to and the record is not regenerated, which is the state a "
+             "landing leaves when it edits a page after the record was written: the site still "
+             "loads, every other guard reads the files it expects, and the record's hash for that "
+             "file is the one thing that no longer describes what is served",
+         mutation=("append", "docs/GUARDS.md", "\n<!-- planted after the record -->\n")),
     dict(guard="check_build_json",
          why="the record's commit field is corrupted in place, which is the state a stale or "
              "half-written record leaves: every hash below it still matches the served bytes, the "

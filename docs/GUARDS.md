@@ -171,6 +171,11 @@ The count is printed every run: how many of the enumerated guards have a case, a
 `guards_fail_floor` in `scripts/check_all.json`. Adding a guard without a case is allowed and the
 gap is named; removing a case is a red build.
 
+As of this commit no guard is left unproven: 56 reject a planted fault and six are declared, so the
+harness's work queue is empty and its count is a fact rather than a to-do list. The two that closed
+last were `build_build_json` - a served file appended to with the record not regenerated - and
+`render_compare_table` - a packets count typed one digit off inside the compared table.
+
 A guard whose fault cannot be planted in that copy is **declared**, not left as a printed gap. The
 declaration lives in `scripts/check_all.json` under `guards_fail_exemptions`, with three fields: the
 reason, a token the reason names that must appear in the guard's code, and what covers the branch
