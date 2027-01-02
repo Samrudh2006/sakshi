@@ -48,6 +48,20 @@ Two captures carry a large blind spot, and both are explained rather than hidden
   decimal and ended by a NUL, no byte left over in either direction, and every payload length a
   multiple of 16 bytes. The payloads themselves are not decoded and stay unread.
 
+  The capture already carries the XWorm label, so this confirms a known label against public
+  analysis rather than identifying an unknown protocol from bytes; what is genuinely blind is that
+  the grammar was measured from the bytes first and matched to those sources afterwards. The frame
+  matches published descriptions of XWorm: an ASCII length, a NUL, then AES-ECB
+  ciphertext ([v3.1 analysis](https://pulgaa.com/projects/xworm-malware-analysis),
+  [V7.1 analysis](https://github.com/ArtfulDodger10/XWorm-Analysis)). ECB is what makes every
+  payload length a multiple of 16 and what makes a repeated plaintext come back as a repeated
+  ciphertext block, and the server direction carries two distinct 16-byte payloads across 34
+  messages, one of them 24 times. A third analysis describes this traffic as AES-GCM
+  ([Part 2](https://xref.re/posts/xworm-part-2/)), which would not repeat a ciphertext block, so
+  the repeats are evidence against that description and not against the family. The tool names no
+  family itself: it reports the grammar it measured, and this identification is this note's, with
+  its sources.
+
 - `id1-cn_packet-injection.pcap`: 43.48% of bytes could not be framed because the capture is missing 6,400 bytes that held the HTTP response head. The missing bytes are counted separately as bytes the capture never held, and the unread bytes are labelled `stream_head_missing` rather than a generic "unparsed".
 
 ## 2. Indicator surfacing against published answers
