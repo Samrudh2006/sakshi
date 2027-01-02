@@ -623,6 +623,105 @@ def carve(buf, limit=PARSE_LIMIT):
 
 SHAPE_BLOCK = 18
 
+# The frame grammars the tool tests on a stream no parser reads. Each is a claim about where
+# messages start and end, and one is accepted only when it consumes every byte of the direction
+# with no remainder and no zero-length message: a grammar that leaves bytes over, or that fits
+# only because it may claim empty messages, has not framed anything.
+FRAME_GRAMMARS = ("ascii-decimal-nul", "length16-be", "length32-be", "length32-le")
+
+
+def _widths(counts):
+    """Header widths as a list, not a dict keyed by number.
+
+    A dict with integer keys becomes string keys the moment it is written to JSON, so the report
+    would say "4" where the code said 4 and a reader comparing the two would be right to doubt
+    it. A list of {width, messages} keeps the number a number.
+    """
+    return [{"width": width, "messages": counts[width]} for width in sorted(counts)]
+
+
+def _gcd(values):
+    """The largest number that divides every payload length, or None when there is none.
+
+    Every length being a multiple of 16 is the difference between "a length-prefixed protocol"
+    and "a length-prefixed protocol whose payloads look like cipher blocks", and it is a fact a
+    reader can check by dividing the lengths the framing reports.
+    """
+    found = 0
+    for value in values:
+        found = math.gcd(found, value)
+    return found or None
+
+
+def _frame_ascii_decimal_nul(data):
+    """`288\x00` then 288 bytes: the length in ASCII decimal, ended by a NUL."""
+    i, n, widths, messages, lengths = 0, len(data), {}, 0, []
+    while i < n:
+        j = i
+        while j < n and data[j] in b"0123456789" and j - i < 6:
+            j += 1
+        if j == i or j >= n or data[j] != 0:
+            return None
+        length = int(data[i:j])
+        start = j + 1
+        if length == 0 or start + length > n:
+            return None
+        width = j - i + 1
+        widths[width] = widths.get(width, 0) + 1
+        messages += 1
+        lengths.append(length)
+        i = start + length
+    return {"messages": messages, "header_widths": _widths(widths),
+            "payload_length_gcd": _gcd(lengths)}
+
+
+def _frame_fixed(width, order):
+    def frames(data):
+        n = len(data)
+        i, messages, lengths = 0, 0, []
+        while i < n:
+            if i + width > n:
+                return None
+            length = int.from_bytes(data[i:i + width], order)
+            if length == 0 or i + width + length > n:
+                return None
+            messages += 1
+            lengths.append(length)
+            i += width + length
+        return {"messages": messages, "header_widths": _widths({width: messages}),
+                "payload_length_gcd": _gcd(lengths)}
+    return frames
+
+
+_FRAMERS = {
+    "ascii-decimal-nul": _frame_ascii_decimal_nul,
+    "length16-be": _frame_fixed(2, "big"),
+    "length32-be": _frame_fixed(4, "big"),
+    "length32-le": _frame_fixed(4, "little"),
+}
+
+
+def framing(buf):
+    """The frame grammar that consumes every byte of this direction, or None.
+
+    A stream no parser reads is not necessarily structureless: a length-prefixed protocol says
+    where its messages begin. A grammar is accepted only when it frames the whole direction with
+    no remainder and at least two non-empty messages, and the result names the grammar and counts
+    the messages so a reader can repeat the test on the same bytes. Nothing here decodes a
+    message: the framing says where messages start and end, and the payloads stay as unread as
+    they were.
+    """
+    data = bytes(buf)
+    if len(data) < 4:
+        return None
+    for name in FRAME_GRAMMARS:
+        found = _FRAMERS[name](data)
+        if found and found["messages"] >= 2:
+            found["grammar"] = name
+            found["framed_bytes"] = len(data)
+            return found
+    return None
+
 
 def shape(buf):
     """The byte-level shape of a stream no parser reads, and nothing beyond it.
@@ -650,7 +749,8 @@ def shape(buf):
         blocks.setdefault(data[index:index + SHAPE_BLOCK], []).append(index)
     if not blocks:
         return {"bytes": len(data), "entropy_bits_per_byte": round(entropy, 2),
-                "block_size": SHAPE_BLOCK, "block_repeats": 0, "block_first_offsets": []}
+                "block_size": SHAPE_BLOCK, "block_repeats": 0, "block_first_offsets": [],
+                "framing": framing(data)}
     block, offsets = max(blocks.items(), key=lambda item: len(item[1]))
     return {
         "bytes": len(data),
@@ -659,6 +759,7 @@ def shape(buf):
         "block_repeats": len(offsets),
         "block_first_offsets": offsets[:6],
         "block_stride": (offsets[1] - offsets[0]) if len(offsets) > 1 else None,
+        "framing": framing(data),
     }
 
 

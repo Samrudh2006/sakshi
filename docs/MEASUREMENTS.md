@@ -43,7 +43,10 @@ Across **8 captures, 177,737 packets and 175,978,815 bytes**, every file reconci
 
 Two captures carry a large blind spot, and both are explained rather than hidden:
 
-- `2026-09-08-XWorm-post-infection-traffic.pcap`: 27.65% of bytes are a binary protocol on a non-standard port with no parser. They are reported as `no_parser_for_tcp_stream`.
+- `2026-09-08-XWorm-post-infection-traffic.pcap`: 27.65% of bytes are a binary protocol on a non-standard port with no parser. They are reported as `no_parser_for_tcp_stream`. The byte-level shape names their frame
+  grammar: 49 messages client to server and 34 server to client, each length written in ASCII
+  decimal and ended by a NUL, no byte left over in either direction, and every payload length a
+  multiple of 16 bytes. The payloads themselves are not decoded and stay unread.
 
 - `id1-cn_packet-injection.pcap`: 43.48% of bytes could not be framed because the capture is missing 6,400 bytes that held the HTTP response head. The missing bytes are counted separately as bytes the capture never held, and the unread bytes are labelled `stream_head_missing` rather than a generic "unparsed".
 

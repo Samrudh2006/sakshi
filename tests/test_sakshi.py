@@ -1501,6 +1501,47 @@ class ShapeTest(unittest.TestCase):
         self.assertEqual(shape["entropy_bits_per_byte"], 0.0)
         self.assertNotIn("-0.0", json.dumps(shape))
 
+    def test_the_frame_grammar_is_named_and_counts_its_messages(self):
+        """A stream no parser reads is not necessarily structureless.
+
+        Both directions of this stream write each message's length in ASCII decimal, end it with
+        a NUL, and then carry that many bytes. Nothing here decodes a message: the framing says
+        where messages start and end, and every payload stays as unread as it was.
+        """
+        shape = self._shape()
+        client, server = shape["client"]["framing"], shape["server"]["framing"]
+        self.assertEqual(client["grammar"], "ascii-decimal-nul")
+        self.assertEqual(client["messages"], 49)
+        self.assertEqual(client["framed_bytes"], 2373)
+        self.assertEqual(client["header_widths"], [{"width": 3, "messages": 47},
+                                                 {"width": 4, "messages": 2}])
+        self.assertEqual(client["payload_length_gcd"], 16)
+        self.assertEqual(server["grammar"], "ascii-decimal-nul")
+        self.assertEqual(server["messages"], 34)
+        self.assertEqual(server["framed_bytes"], 646)
+        self.assertEqual(server["header_widths"], [{"width": 3, "messages": 34}])
+        self.assertEqual(server["payload_length_gcd"], 16)
+
+    def test_a_grammar_that_leaves_a_byte_over_has_not_framed_the_stream(self):
+        from sakshi import proto
+        self.assertIsNone(proto.framing(b"12\x00hello"), "declares 12, carries 5")
+        self.assertIsNone(proto.framing(b"5\x00hellox"), "one byte left over")
+        self.assertIsNone(proto.framing(b"0\x00" * 5), "empty messages are not frames")
+        self.assertIsNone(proto.framing(b"16\x00" + b"A" * 16), "one message is not a pattern")
+        # The grammar names a NUL terminator, so a stream that separates with any other byte is
+        # not framed by it: a looser test would report a terminator the bytes do not contain.
+        self.assertIsNone(proto.framing(b"16|" + b"A" * 16 + b"16|" + b"B" * 16), "not a NUL")
+
+    def test_random_bytes_are_not_framed(self):
+        """The test has to be able to say no: 400 random directions frame under no grammar."""
+        import random
+        from sakshi import proto
+        rng = random.Random(7)
+        for size in (646, 2373):
+            for _ in range(200):
+                blob = bytes(rng.getrandbits(8) for _ in range(size))
+                self.assertIsNone(proto.framing(blob), "framed %d random bytes" % size)
+
     def test_a_parsed_stream_carries_no_shape(self):
         """A stream a parser read is not described as unparsed."""
         from sakshi.analyzer import Analysis

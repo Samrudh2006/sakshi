@@ -45,6 +45,16 @@ change moves no byte between the classes. The size of this gain is shown on one 
 because it is the only capture in the corpus with a large one-sided silent direction: the same
 path is exercised by the repository fixture and, at one byte, by `2026-08-10-traffic.pcap`.
 
+**A stream no parser reads is not necessarily structureless.** Where a direction frames, the
+shape names the grammar and counts the messages: each message's length written in ASCII decimal,
+ended by a NUL, then that many bytes - accepted only when it consumes every byte of the direction
+with no remainder and at least two non-empty messages. On
+`2026-09-08-XWorm-post-infection-traffic.pcap` both directions of the port 7007 stream frame that
+way: 49 messages client to server and 34 server to client, no byte left over in either, and the
+greatest common divisor of the payload lengths is 16 in both, which is a fact about the payloads
+and not a decode of them. No protocol name is claimed and no payload byte is called inspected;
+400 random directions of the same two sizes frame under no grammar.
+
 **Resource limits are reported, not hidden.** Stream buffers are capped per direction and in total;
 when a cap bites, the bytes are reported as `stream_buffer_cap`. When the TLS/HTTP parser stops at
 its parse limit, the remainder is `stream_analysis_limit`. When a parser raises, the stream's bytes
