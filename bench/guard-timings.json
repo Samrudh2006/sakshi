@@ -1,0 +1,695 @@
+{
+ "method": {
+  "machine": "x86_64",
+  "cpu": "AMD EPYC 9654 96-Core Processor",
+  "python": "3.10.12",
+  "commit": "500b2d2f060ea4c3291d80ce72d353ce8d3b24b8",
+  "filesystem": "warm: the guards were read from the clone at least once before this run",
+  "cap_seconds": 120,
+  "runs_per_guard": 2,
+  "excluded": {
+   "check_all.py": "the aggregate: it runs the guards, so timing it would time the whole set twice",
+   "check_guards_fail.py": "the fault harness: it runs a guard per case, so its cost is the guards' cost multiplied by the number of cases"
+  },
+  "note": "each run is one process, timed around the run alone, on one tree; a guard that refused to look is recorded without a number because its duration says nothing about its cost",
+  "harness_note": "The fault harness's shard 4 carries check_palette's two cases, and at ~47 s per clean or mutated run it cannot finish inside the 120 s window a shell command has here, so shard 4 is undecided in this environment rather than green. That is a fact about the window, not about the guard: the harness's own cap is 300 s and a case that outruns it comes back cannot-decide naming the guard and the cap."
+ },
+ "guards": [
+  {
+   "guard": "check_assets",
+   "runs_ms": [
+    2700,
+    45
+   ],
+   "rc": 0,
+   "status": "timed",
+   "min_ms": 45,
+   "max_ms": 2700
+  },
+  {
+   "guard": "check_blind_chart",
+   "runs_ms": [
+    379,
+    30
+   ],
+   "rc": 0,
+   "status": "timed",
+   "min_ms": 30,
+   "max_ms": 379
+  },
+  {
+   "guard": "check_build_json",
+   "runs_ms": [
+    6331,
+    541
+   ],
+   "rc": 0,
+   "status": "timed",
+   "min_ms": 541,
+   "max_ms": 6331
+  },
+  {
+   "guard": "check_build_stamp",
+   "runs_ms": [
+    129,
+    45
+   ],
+   "rc": 0,
+   "status": "timed",
+   "min_ms": 45,
+   "max_ms": 129
+  },
+  {
+   "guard": "check_bypasses",
+   "runs_ms": [
+    196,
+    27
+   ],
+   "rc": 0,
+   "status": "timed",
+   "min_ms": 27,
+   "max_ms": 196
+  },
+  {
+   "guard": "check_checkout_bytes",
+   "runs_ms": [
+    19678,
+    192
+   ],
+   "rc": 0,
+   "status": "timed",
+   "min_ms": 192,
+   "max_ms": 19678
+  },
+  {
+   "guard": "check_ci_parity",
+   "runs_ms": [
+    289,
+    123
+   ],
+   "rc": 0,
+   "status": "timed",
+   "min_ms": 123,
+   "max_ms": 289
+  },
+  {
+   "guard": "check_cited_sources",
+   "runs_ms": [
+    91,
+    92
+   ],
+   "rc": 0,
+   "status": "timed",
+   "min_ms": 91,
+   "max_ms": 92
+  },
+  {
+   "guard": "check_commit_identity",
+   "runs_ms": [
+    2932,
+    2614
+   ],
+   "rc": 0,
+   "status": "timed",
+   "min_ms": 2614,
+   "max_ms": 2932
+  },
+  {
+   "guard": "check_compare_numbers",
+   "runs_ms": [
+    27,
+    26
+   ],
+   "rc": 0,
+   "status": "timed",
+   "min_ms": 26,
+   "max_ms": 27
+  },
+  {
+   "guard": "check_compare_table_rendered",
+   "runs_ms": [
+    134,
+    48
+   ],
+   "rc": 0,
+   "status": "timed",
+   "min_ms": 48,
+   "max_ms": 134
+  },
+  {
+   "guard": "check_console_counter",
+   "runs_ms": [
+    18,
+    18
+   ],
+   "rc": 0,
+   "status": "timed",
+   "min_ms": 18,
+   "max_ms": 18
+  },
+  {
+   "guard": "check_console_figures",
+   "runs_ms": [
+    22,
+    26
+   ],
+   "rc": 0,
+   "status": "timed",
+   "min_ms": 22,
+   "max_ms": 26
+  },
+  {
+   "guard": "check_console_samples",
+   "runs_ms": [
+    45,
+    42
+   ],
+   "rc": 0,
+   "status": "timed",
+   "min_ms": 42,
+   "max_ms": 45
+  },
+  {
+   "guard": "check_decoder_equivalence",
+   "runs_ms": [
+    885,
+    138
+   ],
+   "rc": 0,
+   "status": "timed",
+   "min_ms": 138,
+   "max_ms": 885
+  },
+  {
+   "guard": "check_engine_sync",
+   "runs_ms": [
+    119,
+    34
+   ],
+   "rc": 0,
+   "status": "timed",
+   "min_ms": 34,
+   "max_ms": 119
+  },
+  {
+   "guard": "check_figures_record",
+   "runs_ms": [
+    22,
+    22
+   ],
+   "rc": 0,
+   "status": "timed",
+   "min_ms": 22,
+   "max_ms": 22
+  },
+  {
+   "guard": "check_flag_returns",
+   "runs_ms": [
+    396,
+    371
+   ],
+   "rc": 0,
+   "status": "timed",
+   "min_ms": 371,
+   "max_ms": 396
+  },
+  {
+   "guard": "check_format_fixtures",
+   "runs_ms": [
+    38,
+    34
+   ],
+   "rc": 0,
+   "status": "timed",
+   "min_ms": 34,
+   "max_ms": 38
+  },
+  {
+   "guard": "check_ground_truth_labels",
+   "runs_ms": [
+    22,
+    22
+   ],
+   "rc": 0,
+   "status": "timed",
+   "min_ms": 22,
+   "max_ms": 22
+  },
+  {
+   "guard": "check_industrial_corpus",
+   "runs_ms": [
+    1099,
+    1113
+   ],
+   "rc": 0,
+   "status": "timed",
+   "min_ms": 1099,
+   "max_ms": 1113
+  },
+  {
+   "guard": "check_input_dependence",
+   "runs_ms": [
+    996,
+    696
+   ],
+   "rc": 0,
+   "status": "timed",
+   "min_ms": 696,
+   "max_ms": 996
+  },
+  {
+   "guard": "check_inspected_credit",
+   "runs_ms": [
+    206,
+    192
+   ],
+   "rc": 0,
+   "status": "timed",
+   "min_ms": 192,
+   "max_ms": 206
+  },
+  {
+   "guard": "check_limits_backed",
+   "runs_ms": [
+    37,
+    34
+   ],
+   "rc": 0,
+   "status": "timed",
+   "min_ms": 34,
+   "max_ms": 37
+  },
+  {
+   "guard": "check_live",
+   "runs_ms": [],
+   "rc": "timeout",
+   "status": "not timed: did not finish at 30s",
+   "cap_seconds": 30
+  },
+  {
+   "guard": "check_malformed_claim",
+   "runs_ms": [
+    2270,
+    47
+   ],
+   "rc": 0,
+   "status": "timed",
+   "cap_seconds": 120,
+   "min_ms": 47,
+   "max_ms": 2270
+  },
+  {
+   "guard": "check_mech_chart",
+   "runs_ms": [
+    292,
+    29
+   ],
+   "rc": 0,
+   "status": "timed",
+   "cap_seconds": 120,
+   "min_ms": 29,
+   "max_ms": 292
+  },
+  {
+   "guard": "check_memory_claim",
+   "runs_ms": [
+    196,
+    27
+   ],
+   "rc": 0,
+   "status": "timed",
+   "cap_seconds": 120,
+   "min_ms": 27,
+   "max_ms": 196
+  },
+  {
+   "guard": "check_method_thresholds",
+   "runs_ms": [
+    387,
+    28
+   ],
+   "rc": 0,
+   "status": "timed",
+   "cap_seconds": 120,
+   "min_ms": 28,
+   "max_ms": 387
+  },
+  {
+   "guard": "check_numbers",
+   "runs_ms": [
+    2980
+   ],
+   "rc": 1,
+   "status": "not timed: exit 1, FAIL bench/guard-timings.json is a record in bench/ and bench/register.json does not name it, so the page that says it l",
+   "cap_seconds": 120
+  },
+  {
+   "guard": "check_page",
+   "runs_ms": [
+    1331,
+    45
+   ],
+   "rc": 0,
+   "status": "timed",
+   "cap_seconds": 120,
+   "min_ms": 45,
+   "max_ms": 1331
+  },
+  {
+   "guard": "check_page_budget",
+   "runs_ms": [
+    111,
+    24
+   ],
+   "rc": 0,
+   "status": "timed",
+   "cap_seconds": 120,
+   "min_ms": 24,
+   "max_ms": 111
+  },
+  {
+   "guard": "check_page_complete",
+   "runs_ms": [
+    6849,
+    527
+   ],
+   "rc": 0,
+   "status": "timed",
+   "cap_seconds": 120,
+   "min_ms": 527,
+   "max_ms": 6849
+  },
+  {
+   "guard": "check_page_stamp",
+   "runs_ms": [
+    106,
+    22
+   ],
+   "rc": 0,
+   "status": "timed",
+   "cap_seconds": 120,
+   "min_ms": 22,
+   "max_ms": 106
+  },
+  {
+   "guard": "check_palette",
+   "runs_ms": [
+    47702,
+    47681
+   ],
+   "rc": 0,
+   "status": "timed",
+   "cap_seconds": 120,
+   "min_ms": 47681,
+   "max_ms": 47702
+  },
+  {
+   "guard": "check_performance_doc",
+   "runs_ms": [
+    309,
+    50
+   ],
+   "rc": 0,
+   "status": "timed",
+   "cap_seconds": 120,
+   "min_ms": 50,
+   "max_ms": 309
+  },
+  {
+   "guard": "check_protocol_accounting",
+   "runs_ms": [
+    532,
+    127
+   ],
+   "rc": 0,
+   "status": "timed",
+   "cap_seconds": 120,
+   "min_ms": 127,
+   "max_ms": 532
+  },
+  {
+   "guard": "check_protocol_claims",
+   "runs_ms": [
+    1199,
+    209
+   ],
+   "rc": 0,
+   "status": "timed",
+   "cap_seconds": 120,
+   "min_ms": 209,
+   "max_ms": 1199
+  },
+  {
+   "guard": "check_protocol_table",
+   "runs_ms": [
+    543,
+    201
+   ],
+   "rc": 0,
+   "status": "timed",
+   "cap_seconds": 120,
+   "min_ms": 201,
+   "max_ms": 543
+  },
+  {
+   "guard": "check_readme_render",
+   "runs_ms": [
+    677,
+    152
+   ],
+   "rc": 0,
+   "status": "timed",
+   "cap_seconds": 120,
+   "min_ms": 152,
+   "max_ms": 677
+  },
+  {
+   "guard": "check_readme_row_numbers",
+   "runs_ms": [
+    1135,
+    149
+   ],
+   "rc": 0,
+   "status": "timed",
+   "cap_seconds": 120,
+   "min_ms": 149,
+   "max_ms": 1135
+  },
+  {
+   "guard": "check_records_carry_content",
+   "runs_ms": [
+    97,
+    86
+   ],
+   "rc": 0,
+   "status": "timed",
+   "cap_seconds": 120,
+   "min_ms": 86,
+   "max_ms": 97
+  },
+  {
+   "guard": "check_refusal_instructions",
+   "runs_ms": [
+    2095,
+    154
+   ],
+   "rc": 0,
+   "status": "timed",
+   "cap_seconds": 120,
+   "min_ms": 154,
+   "max_ms": 2095
+  },
+  {
+   "guard": "check_rendered_sizes",
+   "runs_ms": [
+    4615,
+    3552
+   ],
+   "rc": 0,
+   "status": "timed",
+   "cap_seconds": 120,
+   "min_ms": 3552,
+   "max_ms": 4615
+  },
+  {
+   "guard": "check_report_layout",
+   "runs_ms": [
+    3211,
+    3284
+   ],
+   "rc": 0,
+   "status": "timed",
+   "cap_seconds": 120,
+   "min_ms": 3211,
+   "max_ms": 3284
+  },
+  {
+   "guard": "check_section_ownership",
+   "runs_ms": [
+    133,
+    35
+   ],
+   "rc": 0,
+   "status": "timed",
+   "cap_seconds": 120,
+   "min_ms": 35,
+   "max_ms": 133
+  },
+  {
+   "guard": "check_sections",
+   "runs_ms": [
+    23,
+    23
+   ],
+   "rc": 0,
+   "status": "timed",
+   "cap_seconds": 120,
+   "min_ms": 23,
+   "max_ms": 23
+  },
+  {
+   "guard": "check_self_test",
+   "runs_ms": [
+    1349,
+    1089
+   ],
+   "rc": 0,
+   "status": "timed",
+   "cap_seconds": 120,
+   "min_ms": 1089,
+   "max_ms": 1349
+  },
+  {
+   "guard": "check_silent_skips",
+   "runs_ms": [
+    385,
+    298
+   ],
+   "rc": 0,
+   "status": "timed",
+   "cap_seconds": 120,
+   "min_ms": 298,
+   "max_ms": 385
+  },
+  {
+   "guard": "check_speed_claims",
+   "runs_ms": [
+    24,
+    24
+   ],
+   "rc": 0,
+   "status": "timed",
+   "cap_seconds": 120,
+   "min_ms": 24,
+   "max_ms": 24
+  },
+  {
+   "guard": "check_staged",
+   "runs_ms": [
+    11406,
+    2505
+   ],
+   "rc": 0,
+   "status": "timed",
+   "cap_seconds": 120,
+   "min_ms": 2505,
+   "max_ms": 11406
+  },
+  {
+   "guard": "check_svg_claims",
+   "runs_ms": [
+    180,
+    83
+   ],
+   "rc": 0,
+   "status": "timed",
+   "cap_seconds": 120,
+   "min_ms": 83,
+   "max_ms": 180
+  },
+  {
+   "guard": "check_test_count_moves",
+   "runs_ms": [
+    788,
+    435
+   ],
+   "rc": 0,
+   "status": "timed",
+   "cap_seconds": 120,
+   "min_ms": 435,
+   "max_ms": 788
+  },
+  {
+   "guard": "check_test_parity",
+   "runs_ms": [
+    16503,
+    11705
+   ],
+   "rc": 0,
+   "status": "timed",
+   "cap_seconds": 120,
+   "min_ms": 11705,
+   "max_ms": 16503
+  },
+  {
+   "guard": "check_test_temp_root",
+   "runs_ms": [
+    97,
+    98
+   ],
+   "rc": 0,
+   "status": "timed",
+   "cap_seconds": 120,
+   "min_ms": 97,
+   "max_ms": 98
+  },
+  {
+   "guard": "check_url_recall",
+   "runs_ms": [
+    24,
+    23
+   ],
+   "rc": 0,
+   "status": "timed",
+   "cap_seconds": 120,
+   "min_ms": 23,
+   "max_ms": 24
+  },
+  {
+   "guard": "check_workflow_scripts",
+   "runs_ms": [
+    28,
+    28
+   ],
+   "rc": 0,
+   "status": "timed",
+   "cap_seconds": 120,
+   "min_ms": 28,
+   "max_ms": 28
+  },
+  {
+   "guard": "check_workflow_timeouts",
+   "runs_ms": [
+    18,
+    18
+   ],
+   "rc": 0,
+   "status": "timed",
+   "cap_seconds": 120,
+   "min_ms": 18,
+   "max_ms": 18
+  },
+  {
+   "guard": "check_worktree_matches_index",
+   "runs_ms": [
+    192,
+    180
+   ],
+   "rc": 0,
+   "status": "timed",
+   "cap_seconds": 120,
+   "min_ms": 180,
+   "max_ms": 192
+  }
+ ]
+}

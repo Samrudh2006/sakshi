@@ -234,3 +234,84 @@ python bench/measure.py --captures captures --label industrial --out bench/resul
 
 Across **9 captures, 2,885 packets and 153,520 bytes**, every file reconciles and 19 findings are raised, 6 of them high. `scripts/check_industrial_corpus.py` re-measures these two files on every commit and fails when a number here moves, so this table is a tested claim rather than a stored one.
 
+## 7. What a guard costs
+
+A guard that takes a minute and a guard that is stuck look the same to a person with a shell timeout, so each guard in `scripts/` is timed here, twice, one process per run, on one tree:
+
+```
+python3 bench/measure_guard_timings.py
+```
+
+Measured on **AMD EPYC 9654 96-Core Processor** (`x86_64`), Python 3.10.12, commit `500b2d2`, warm: the guards were read from the clone at least once before this run, cap 120 s per run, 2 run(s) per guard. `check_all.py` is excluded because it runs the guards, and `check_guards_fail.py` because it runs a guard per case; timing either would time the set twice rather than time a guard.
+
+The fault harness's shard 4 carries check_palette's two cases, and at ~47 s per clean or mutated run it cannot finish inside the 120 s window a shell command has here, so shard 4 is undecided in this environment rather than green. That is a fact about the window, not about the guard: the harness's own cap is 300 s and a case that outruns it comes back cannot-decide naming the guard and the cap.
+
+| guard | run 1 (ms) | run 2 (ms) | status |
+| --- | ---: | ---: | --- |
+| `check_palette` | 47702 | 47681 | rc 0 |
+| `check_checkout_bytes` | 19678 | 192 | rc 0 |
+| `check_test_parity` | 16503 | 11705 | rc 0 |
+| `check_staged` | 11406 | 2505 | rc 0 |
+| `check_page_complete` | 6849 | 527 | rc 0 |
+| `check_build_json` | 6331 | 541 | rc 0 |
+| `check_rendered_sizes` | 4615 | 3552 | rc 0 |
+| `check_report_layout` | 3211 | 3284 | rc 0 |
+| `check_commit_identity` | 2932 | 2614 | rc 0 |
+| `check_assets` | 2700 | 45 | rc 0 |
+| `check_malformed_claim` | 2270 | 47 | rc 0 |
+| `check_refusal_instructions` | 2095 | 154 | rc 0 |
+| `check_self_test` | 1349 | 1089 | rc 0 |
+| `check_page` | 1331 | 45 | rc 0 |
+| `check_protocol_claims` | 1199 | 209 | rc 0 |
+| `check_readme_row_numbers` | 1135 | 149 | rc 0 |
+| `check_industrial_corpus` | 1099 | 1113 | rc 0 |
+| `check_input_dependence` | 996 | 696 | rc 0 |
+| `check_decoder_equivalence` | 885 | 138 | rc 0 |
+| `check_test_count_moves` | 788 | 435 | rc 0 |
+| `check_readme_render` | 677 | 152 | rc 0 |
+| `check_protocol_table` | 543 | 201 | rc 0 |
+| `check_protocol_accounting` | 532 | 127 | rc 0 |
+| `check_flag_returns` | 396 | 371 | rc 0 |
+| `check_method_thresholds` | 387 | 28 | rc 0 |
+| `check_silent_skips` | 385 | 298 | rc 0 |
+| `check_blind_chart` | 379 | 30 | rc 0 |
+| `check_performance_doc` | 309 | 50 | rc 0 |
+| `check_mech_chart` | 292 | 29 | rc 0 |
+| `check_ci_parity` | 289 | 123 | rc 0 |
+| `check_inspected_credit` | 206 | 192 | rc 0 |
+| `check_bypasses` | 196 | 27 | rc 0 |
+| `check_memory_claim` | 196 | 27 | rc 0 |
+| `check_worktree_matches_index` | 192 | 180 | rc 0 |
+| `check_svg_claims` | 180 | 83 | rc 0 |
+| `check_compare_table_rendered` | 134 | 48 | rc 0 |
+| `check_section_ownership` | 133 | 35 | rc 0 |
+| `check_build_stamp` | 129 | 45 | rc 0 |
+| `check_engine_sync` | 119 | 34 | rc 0 |
+| `check_page_budget` | 111 | 24 | rc 0 |
+| `check_page_stamp` | 106 | 22 | rc 0 |
+| `check_test_temp_root` | 97 | 98 | rc 0 |
+| `check_records_carry_content` | 97 | 86 | rc 0 |
+| `check_cited_sources` | 91 | 92 | rc 0 |
+| `check_console_samples` | 45 | 42 | rc 0 |
+| `check_format_fixtures` | 38 | 34 | rc 0 |
+| `check_limits_backed` | 37 | 34 | rc 0 |
+| `check_workflow_scripts` | 28 | 28 | rc 0 |
+| `check_compare_numbers` | 27 | 26 | rc 0 |
+| `check_console_figures` | 22 | 26 | rc 0 |
+| `check_speed_claims` | 24 | 24 | rc 0 |
+| `check_url_recall` | 24 | 23 | rc 0 |
+| `check_sections` | 23 | 23 | rc 0 |
+| `check_figures_record` | 22 | 22 | rc 0 |
+| `check_ground_truth_labels` | 22 | 22 | rc 0 |
+| `check_console_counter` | 18 | 18 | rc 0 |
+| `check_workflow_timeouts` | 18 | 18 | rc 0 |
+
+**57 guards timed, 2 refused to be timed.** The slowest is `check_palette` at 47681 ms (47702 ms on its second run): it is slow, not stuck, and the fault harness's cap of 300 s sits well above it, so a case that outruns that cap is cannot-decide with the guard and the cap named rather than a fault.
+
+A guard that exited 3 or any other non-zero code refused to look, so its duration says nothing about its cost and no figure is given for it:
+
+| guard | status |
+| --- | --- |
+| `check_live` | not timed: did not finish at 30s |
+| `check_numbers` | not timed: exit 1, FAIL bench/guard-timings.json is a record in bench/ and bench/register.json does not name it, so the page that says it l |
+

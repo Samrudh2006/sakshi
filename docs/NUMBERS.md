@@ -1,6 +1,6 @@
 # Every number this project publishes
 
-This page is a register, not a highlight reel. Each of the 18 records in `bench/` is listed with what it measures, what it does not cover, the figure it holds now, and the guard that holds it. `scripts/render_numbers.py` renders this page from `bench/register.json` and the records themselves, so every number below is read out of the file it came from; `scripts/check_numbers.py` fails when the page stops matching them, and when a record exists that this register does not name.
+This page is a register, not a highlight reel. Each of the 19 records in `bench/` is listed with what it measures, what it does not cover, the figure it holds now, and the guard that holds it. `scripts/render_numbers.py` renders this page from `bench/register.json` and the records themselves, so every number below is read out of the file it came from; `scripts/check_numbers.py` fails when the page stops matching them, and when a record exists that this register does not name.
 
 A record with an empty guard column is a record nothing checks. That column is printed empty on purpose: a measurement nobody verifies is worth knowing about, and hiding it would make this page a claim rather than an account.
 
@@ -26,6 +26,7 @@ A record with an empty guard column is a record nothing checks. That column is p
 | `bench/bypasses.json` | every gate a landing skipped: the commit it could not run against, the gates, the reason, what was checked instead, and when | entries | 0 bypass(es) recorded |
 | `bench/ground-truth/mta-2026.json` | the published answer for each capture: indicators, domains, IPs and hashes, each labelled observable or refused, with the source it came from | indicators, domains, hashes | 5 published answer file(s) |
 | `bench/cannot-decide.json` | what every guard returns when each of its external instruments is taken away: no browser, no network, no git history, no corpus, against the same guard run with nothing removed | exit codes per guard per condition | 61 guard(s) swept |
+| `bench/guard-timings.json` | what each guard in scripts/ costs on this machine, two runs each, with the machine, the commit and the cap recorded | milliseconds, exit codes | 59 guards timed |
 
 ## What each record covers, and what it does not
 
@@ -49,6 +50,7 @@ A record with an empty guard column is a record nothing checks. That column is p
 | `bench/bypasses.json` | every bypass taken through scripts/land.py | a bypass taken without land.py: a commit made with --no-verify leaves no trace, which is why GUARDS.md names that as a person's job rather than a checker's | `scripts/check_bypasses.py` |
 | `bench/ground-truth/mta-2026.json` | the captures published by malware-traffic-analysis.net that this corpus uses | indicators a capture does not contain: a hash or domain the publisher lists but the traffic never carried is refused with a reason rather than counted as a miss | `scripts/check_ground_truth_labels.py`, `scripts/check_url_recall.py` |
 | `bench/cannot-decide.json` | every guard in scripts/, in five conditions, on the machine named in the record | a guard that returns the same code with and without the instrument is not proved to need it or not to need it; and a condition this machine cannot run is recorded as skipped rather than assumed | `scripts/check_numbers.py` |
+| `bench/guard-timings.json` | every guard in scripts/ that is not the aggregate or the fault harness | a guard that refused to look: it is recorded with its exit and no number, because a refusal says nothing about cost. A run on another machine is a different figure, not a faster version of this one | `scripts/check_numbers.py` |
 
 ## Which number answers which question
 
@@ -69,7 +71,7 @@ A reader who arrives with a question rather than a record should start here. Eac
 
 ## Records nothing holds
 
-12 of the 18 records are read by a guard, or by a renderer a guard compares. The rest are listed here with what each one is and is not:
+13 of the 19 records are read by a guard, or by a renderer a guard compares. The rest are listed here with what each one is and is not:
 
 * `bench/captures.json` - which public captures the corpus is made of, where each was downloaded from, and the sha256 this project measured it with. Whether the publisher still serves the same bytes: that is answered by the nightly re-fetch, which re-downloads and re-hashes, not by this file
 * `bench/results-kerberos.json` - byte accounting on the kerberos captures. Indicators or a peer comparison; these files exist so the page's protocol table is drawn from measured runs rather than typed

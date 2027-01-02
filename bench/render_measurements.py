@@ -300,6 +300,50 @@ if os.path.exists(IND):
                 sum(1 for c in ind["captures"] for f in c.get("findings", [])
                     if f["severity"] == "high")))
 
+TIMINGS = os.path.join(HERE, "guard-timings.json")
+if os.path.exists(TIMINGS):
+    with open(TIMINGS, encoding="utf-8") as handle:
+        tim = json.load(handle)
+    m = tim["method"]
+    guards = tim["guards"]
+    timed = [g for g in guards if g.get("min_ms") is not None]
+    refused = [g for g in guards if g.get("min_ms") is None]
+    L.append("## 7. What a guard costs\n")
+    L.append("A guard that takes a minute and a guard that is stuck look the same to a person with "
+             "a shell timeout, so each guard in `scripts/` is timed here, twice, one process per "
+             "run, on one tree:\n")
+    L.append("```\npython3 bench/measure_guard_timings.py\n```\n")
+    L.append("Measured on **%s** (`%s`), Python %s, commit `%s`, %s, cap %d s per run, %d run(s) per "
+             "guard. `check_all.py` is excluded because it runs the guards, and "
+             "`check_guards_fail.py` because it runs a guard per case; timing either would time the "
+             "set twice rather than time a guard.\n"
+             % (m["cpu"], m["machine"], m["python"], m["commit"][:7], m["filesystem"],
+                m["cap_seconds"], m["runs_per_guard"]))
+    if m.get("harness_note"):
+        L.append("%s\n" % m["harness_note"])
+    L.append("| guard | run 1 (ms) | run 2 (ms) | status |")
+    L.append("| --- | ---: | ---: | --- |")
+    for g in sorted(timed, key=lambda g: -g["max_ms"]):
+        runs = g["runs_ms"] + [""] * (2 - len(g["runs_ms"]))
+        L.append("| `%s` | %d | %s | rc %s |" % (g["guard"], runs[0],
+                                                 runs[1] if runs[1] != "" else "-", g["rc"]))
+    L.append("")
+    slow = sorted(timed, key=lambda g: -g["max_ms"])[0]
+    L.append("**%d guards timed, %d refused to be timed.** The slowest is `%s` at %d ms "
+             "(%d ms on its second run): it is slow, not stuck, and the fault harness's cap of "
+             "%d s sits well above it, so a case that outruns that cap is cannot-decide with the "
+             "guard and the cap named rather than a fault.\n"
+             % (len(timed), len(refused), slow["guard"], slow["min_ms"], slow["max_ms"],
+                300))
+    if refused:
+        L.append("A guard that exited 3 or any other non-zero code refused to look, so its "
+                 "duration says nothing about its cost and no figure is given for it:\n")
+        L.append("| guard | status |")
+        L.append("| --- | --- |")
+        for g in refused:
+            L.append("| `%s` | %s |" % (g["guard"], g["status"]))
+        L.append("")
+
 out = os.path.join(ROOT, "docs", "MEASUREMENTS.md")
 text = "\n".join(L) + "\n"
 if "--check" in sys.argv:

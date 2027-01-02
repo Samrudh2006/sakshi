@@ -331,6 +331,22 @@
         "scripts/check_numbers.py"
       ],
       "feeds": "docs/NUMBERS.md, docs/GUARDS.md"
+    },
+    {
+      "record": "bench/guard-timings.json",
+      "measures": "what each guard in scripts/ costs on this machine, two runs each, with the machine, the commit and the cap recorded",
+      "unit": "milliseconds, exit codes",
+      "covers": "every guard in scripts/ that is not the aggregate or the fault harness",
+      "does_not_cover": "a guard that refused to look: it is recorded with its exit and no number, because a refusal says nothing about cost. A run on another machine is a different figure, not a faster version of this one",
+      "figure": {
+        "path": "guards",
+        "format": "count",
+        "suffix": " guards timed"
+      },
+      "held_by": [
+        "scripts/check_numbers.py"
+      ],
+      "feeds": "docs/MEASUREMENTS.md"
     }
   ]
 }
