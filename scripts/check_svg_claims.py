@@ -330,6 +330,20 @@ def check(repo: str, strict_unowned: bool) -> tuple[list[str], int, bool, int]:
     return problems, len(svgs), bool(claims), examined
 
 
+def has_origin_main(repo: str) -> tuple[bool, str]:
+    """Whether this clone has the ref the figures are read at, and if not, what git said.
+
+    The distinction decides the exit code: no origin/main is an instrument this guard does not have,
+    and a figures file that is absent at a ref it can read is a fault in the repository.
+    """
+    out = subprocess.run(["git", "-C", repo, "rev-parse", "--verify", "origin/main"],
+                         capture_output=True, encoding="utf-8", errors="replace")
+    if out.returncode != 0:
+        reason = (out.stderr or out.stdout or "").strip().splitlines()
+        return False, (reason[0] if reason else "git could not answer")
+    return True, ""
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--repo", default=".", help="one repository to check")
@@ -348,15 +362,24 @@ def main(argv: list[str] | None = None) -> int:
         repos = [os.path.abspath(args.repo)]
 
     failures = 0
+    undecided = 0
     for repo in repos:
         name = os.path.basename(repo.rstrip("/"))
+        readable, why = has_origin_main(repo)
+        if not readable:
+            # Measured 2027-01-02 by bench/sweep_instruments.py: with .git removed this guard printed
+            # "CANNOT DECIDE" and exited 1, so its message and its exit code disagreed. An instrument
+            # that is missing is 3; the word and the code have to be the same thing.
+            print("  - CANNOT CHECK %s: no origin/main to read the figures at (%s), so nothing can "
+                  "own a drawn number. Clone the repository with its history and its remote."
+                  % (name, why))
+            undecided += 1
+            continue
         if not figures_of(repo):
-            # Cannot decide is not a pass. This branch used to print skip and exit 0, which is
-            # the "0 checks, ok" shape: a repository whose figures could not be read looked
-            # clean. Say it cannot decide and fail, unless there is simply no claims file, which
-            # prints its own advisory below.
-            print("  - CANNOT DECIDE %s: no results/figures.json at origin/main, so nothing can "
-                  "own a drawn number" % name)
+            # The ref is readable and the file is not there: that is a fault in the repository, not
+            # a missing instrument, so it is red and it says FAIL.
+            print("  - FAIL %s: origin/main is readable and results/figures.json is not in it, so "
+                  "nothing can own a drawn number" % name)
             failures += 1
             continue
         problems, svg_count, has_claims, examined = check(repo, args.strict_unowned)
@@ -386,7 +409,11 @@ def main(argv: list[str] | None = None) -> int:
             # UNCLAIMED here let a picture draw a figure under the wrong label, print the
             # problem, and still exit 0 - a guard that reports and passes.
             failures += 1
-    return 1 if failures else 0
+    # A red is only ever a guard that looked and found something. If nothing was found and something
+    # could not be looked at, the answer is cannot-decide, and the code says so.
+    if failures:
+        return 1
+    return 3 if undecided else 0
 
 
 if __name__ == "__main__":

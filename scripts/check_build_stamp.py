@@ -15,6 +15,10 @@ import re
 import subprocess
 import sys
 
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import cannot_decide  # noqa: E402  the third outcome: a guard that could not look
+
+
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 PAGE = ROOT / "docs" / "index.html"
 START, END = "<!--build:start-->", "<!--build:end-->"
@@ -43,6 +47,12 @@ def main():
     # here, not wrong: a shallow clone reports the commit as absent for a page that may be perfectly
     # correct. Measured 2026-12-31: a --depth 1 clone of this repository printed the ancestor FAIL
     # for main@e4a5fe8, a real commit the shallow clone simply does not contain.
+    why = cannot_decide.git_unavailable(ROOT)
+    if why:
+        return cannot_decide.cannot_check(
+            "this tree has no git history to read", why,
+            "Run it in a clone with its history: `git fetch --unshallow` if it is shallow, or clone "
+            "the repository again.")
     known = subprocess.run(["git", "cat-file", "-e", sha + "^{commit}"], cwd=ROOT,
                            capture_output=True).returncode == 0
     if not known:

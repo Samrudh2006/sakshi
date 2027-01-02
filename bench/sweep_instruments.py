@@ -38,7 +38,7 @@ import sys
 import tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-CONDITIONS = ("baseline", "no-browser", "no-network", "no-git", "no-corpus")
+CONDITIONS = ("baseline", "no-browser", "no-network", "no-git", "no-corpus", "slow")
 GUARDS = sorted(os.path.basename(p) for p in glob.glob(os.path.join(ROOT, "scripts", "check_*.py")))
 
 
@@ -98,6 +98,10 @@ def main(argv=None):
     parser.add_argument("--conditions", default=",".join(CONDITIONS))
     parser.add_argument("--cap", type=int, default=20,
                         help="seconds a single guard run may take before it counts as not finishing")
+    parser.add_argument("--slow-cap", type=int, default=180,
+                        help="seconds for the slow condition: the guards that did not finish inside "
+                             "--cap get one more run here, so the cheap conditions stay cheap rather "
+                             "than the whole sweep waiting on the slowest guard")
     parser.add_argument("--workers", type=int, default=10)
     parser.add_argument("--out", default=os.path.join(ROOT, "bench", "cannot-decide.json"))
     args = parser.parse_args(argv)
@@ -116,7 +120,8 @@ def main(argv=None):
     tree = ROOT
     if "no-git" in wanted:
         tree = copy_without_git()
-    jobs = [(condition, guard, tree) for condition in wanted for guard in GUARDS]
+    jobs = [(condition, guard, tree) for condition in wanted if condition != "slow"
+            for guard in GUARDS]
     rows = []
     with concurrent.futures.ThreadPoolExecutor(max_workers=args.workers) as pool:
         for index, row in enumerate(pool.map(lambda job: one(job, args.cap), jobs)):
@@ -124,6 +129,19 @@ def main(argv=None):
             if index % 50 == 0:
                 print("%d/%d %s %s rc=%s" % (index, len(jobs), row["condition"], row["guard"],
                                              row["rc"]), flush=True)
+    # The slow condition: only the guards that did not finish at the cheap cap, run once more with a
+    # cap that fits them. Raising the cap for all 305 runs would make the sweep take longer than the
+    # thing it guards, which is a sweep nobody runs.
+    if "slow" in wanted:
+        slow_guards = sorted({r["guard"] for r in rows if r["timed_out"]})
+        print("slow condition: %d guard(s) that did not finish in %ds" % (len(slow_guards), args.cap),
+              flush=True)
+        with concurrent.futures.ThreadPoolExecutor(max_workers=min(8, max(1, len(slow_guards)))) as pool:
+            for row in pool.map(lambda job: one(job, args.slow_cap),
+                                [("baseline", guard, tree) for guard in slow_guards]):
+                row = dict(row, condition="slow")
+                rows.append(row)
+                print("slow %s rc=%s" % (row["guard"], row["rc"]), flush=True)
     if tree != ROOT:
         shutil.rmtree(os.path.dirname(tree), ignore_errors=True)
     record = {
@@ -140,6 +158,7 @@ def main(argv=None):
         "python": platform.python_version(),
         "measured_at": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "cap_seconds": args.cap,
+        "slow_cap_seconds": args.slow_cap,
         "conditions": wanted,
         "skipped_conditions": skipped,
         "guards": GUARDS,

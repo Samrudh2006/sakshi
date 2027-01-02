@@ -31,6 +31,9 @@ import os
 import subprocess
 import sys
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import cannot_decide  # noqa: E402  the third outcome: a guard that could not look
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
@@ -75,7 +78,13 @@ def index_entries() -> dict:
     out = subprocess.run(["git", "-C", ROOT, "ls-files", "-s", "-z"],
                          capture_output=True, encoding="utf-8", errors="replace")
     if out.returncode != 0:
-        raise SystemExit("git ls-files failed: %s" % out.stderr.strip())
+        why = out.stderr.strip()
+        if "not a git repository" in why:
+            raise SystemExit(cannot_decide.cannot_check(
+                "this tree has no git index to read", why,
+                "Run it in a clone with its history: `git fetch --unshallow` if it is shallow, or "
+                "clone the repository again."))
+        raise SystemExit("git ls-files failed: %s" % why)
     entries = {}
     for record in out.stdout.split("\0"):
         if not record:

@@ -18,6 +18,11 @@ import re
 import subprocess
 import sys
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import cannot_decide  # noqa: E402  the third outcome: a guard that could not look
+
+TREE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
 PAGES = ("docs/index.html",
          "README.md",
          "docs/METHOD.md",
@@ -62,6 +67,12 @@ def cross_repo_paths(root: str) -> set[str]:
 
 
 def main() -> int:
+    why = cannot_decide.git_unavailable(TREE)
+    if why:
+        return cannot_decide.cannot_check(
+            "this tree has no git index to read", why,
+            "Run it in a clone with its history: `git fetch --unshallow` if it is shallow, or clone "
+            "the repository again.")
     ap = argparse.ArgumentParser()
     ap.add_argument("--root", default=".")
     args = ap.parse_args()

@@ -53,6 +53,9 @@ import claim_resolver  # noqa: E402
 import tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+# Cases this run could not exercise because an instrument is missing. They are not failures and
+# they are not passes: the run is cannot-decide unless a case actually failed.
+UNPROVEN = []
 CONFIG = os.path.join(ROOT, "scripts", "check_all.json")
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import check_all  # noqa: E402  the enumeration lives in one place, so a new guard is seen here
@@ -707,6 +710,13 @@ def sandbox() -> str:
         # A clone is not available everywhere (a repository without a git dir, a git too old to
         # honour file://). Fall back to the copy that has no history rather than failing the run,
         # and say so, because a guard that reads history is then unproven rather than passing.
+        # A guard that reads history is then unproven rather than passing: the run can still show
+        # that the other cases reject their faults, but it cannot say the history cases do, so its
+        # outcome is cannot-decide unless something actually failed. Measured 2027-01-02: with .git
+        # removed this harness exited 1, which reads as "a guard stopped proving" when the truth was
+        # "the instrument is not here".
+        UNPROVEN.append("no shallow clone available (%s), so a history-reading case could not run"
+                        % (cloned.stderr or b"").decode("utf-8", "replace").strip()[:120])
         print("note  no shallow clone available (%s); the copies carry no history and a "
               "history-reading clean case cannot run here"
               % (cloned.stderr or b"").decode("utf-8", "replace").strip()[:120])
@@ -1203,6 +1213,11 @@ def main(argv=None) -> int:
         for problem in problems:
             print("FAIL " + problem, file=sys.stderr)
         return 1
+    if UNPROVEN:
+        for reason in UNPROVEN:
+            print("CANNOT CHECK: %s. This run proves the cases it ran and cannot say the rest hold."
+                  % reason, file=sys.stderr)
+        return 3
     return 0
 
 

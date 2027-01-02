@@ -48,6 +48,9 @@ import os
 import subprocess
 import sys
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import cannot_decide  # noqa: E402  the third outcome: a guard that could not look
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 REPO = ROOT
 
@@ -56,7 +59,15 @@ def git(*args: str) -> str:
     result = subprocess.run(["git", "-C", REPO, "-c", "core.quotePath=false"] + list(args),
                             capture_output=True, encoding="utf-8", errors="replace")
     if result.returncode != 0:
-        raise SystemExit("git %s failed: %s" % (" ".join(args), result.stderr.strip()))
+        why = result.stderr.strip()
+        if "not a git repository" in why:
+            # Measured 2027-01-02 by bench/sweep_instruments.py: with .git removed this guard exited
+            # 1, which reports a fault that is not there. No index is an instrument, not a finding.
+            raise SystemExit(cannot_decide.cannot_check(
+                "this tree has no git index to read", why,
+                "Run it in a clone with its history: `git fetch --unshallow` if it is shallow, or "
+                "clone the repository again."))
+        raise SystemExit("git %s failed: %s" % (" ".join(args), why))
     return result.stdout.strip()
 
 

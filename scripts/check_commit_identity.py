@@ -175,9 +175,28 @@ def shallow() -> bool:
     return (out.stdout or "").strip() == "true"
 
 
-def check_history(limit: int = 0) -> List[str]:
+# The smallest history this guard is willing to speak about. One commit is a history it can read in
+# full; zero is not a clean history, it is a history it cannot see, and the difference is the whole
+# point of the two exit codes.
+FLOOR_COMMITS = 1
+
+
+def history_readable() -> Tuple[bool, str]:
+    """Whether git can answer about this history at all, and if not, why not in its own words."""
+    for argv in (["rev-parse", "--verify", "HEAD"], ["rev-list", "--count", "HEAD"]):
+        out = subprocess.run(["git", "-C", ROOT] + argv, capture_output=True, encoding="utf-8",
+                             errors="replace")
+        if out.returncode != 0:
+            reason = (out.stderr or out.stdout or "").strip().splitlines()
+            return False, (reason[0] if reason else "git could not answer")
+    return True, ""
+
+
+def check_history(limit: int = 0, commits=None) -> List[str]:
     problems: List[str] = []
-    commits = history(limit)
+    # The commits are passed in when main has already read them, so a guard that is already slow
+    # does not pay for the same `git log` twice.
+    commits = history(limit) if commits is None else commits
     if not commits:
         return problems
     for ref, an, ae, cn, ce in commits:
@@ -310,6 +329,7 @@ def main(argv=None) -> int:
               "it can see is not every commit. Run `git fetch --unshallow` and check again.",
               file=sys.stderr)
         return 3
+    seen_total = 0
     problems = []
     # The success line says what ran, not what was asked for: when the body above skipped the trailer
     # scan, an args-based message claimed it had found no trailer in a history full of them.
@@ -317,7 +337,24 @@ def main(argv=None) -> int:
     if args.staged_identity:
         problems += staged_identity()
     else:
-        problems += check_history(args.limit) + head_message_problems() + range_trailers()
+        ok, why = history_readable()
+        if not ok:
+            # Measured 2027-01-02 by bench/sweep_instruments.py: with .git removed this guard printed
+            # "every one of the 0 commits in this history is ... as author and committer" and exited
+            # 0. A green over nothing is worse than a red, because a red gets fixed and a vacuous
+            # green gets believed. 3 means the question could not be asked; it is not a verdict.
+            print("CANNOT CHECK: this tree has no history git can read (%s), so no commit could be "
+                  "checked. Run it in a clone with its history: `git fetch --unshallow` if it is "
+                  "shallow, or clone the repository again." % why, file=sys.stderr)
+            return 3
+        commits = history(args.limit)
+        seen_total = len(commits)
+        if seen_total < FLOOR_COMMITS:
+            print("CANNOT CHECK: git answered with %d commit(s) and this guard will not speak about "
+                  "a history smaller than %d - zero commits is not a clean history, it is one it "
+                  "cannot see." % (seen_total, FLOOR_COMMITS), file=sys.stderr)
+            return 3
+        problems += check_history(args.limit, commits) + head_message_problems() + range_trailers()
     if args.strict_trailers:
         trailers_checked = True
         legacy = legacy_trailers()
@@ -339,7 +376,7 @@ def main(argv=None) -> int:
         print("identity ok: %s <%s>, and no commit in this history carries a co-author trailer"
               % (NAME, EMAIL))
     else:
-        total = len(history(args.limit))
+        total = seen_total
         print("every one of the %d commits%s is %s <%s> as author and committer, and HEAD carries "
               "no co-author trailer"
               % (total, (" in the last %d" % args.limit) if args.limit else " in this history",
