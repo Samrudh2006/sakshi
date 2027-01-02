@@ -25,19 +25,19 @@ What the split says, every figure derived from the table above:
 `handle` is a residual - the run minus `read` and `decode` - so it carries the noise of both, which is why its share moves more between runs than the other two. `read` and `decode` are measured on their own passes over the same file.
 ## The page a reader opens
 
-The section above is what a scan costs. This one is what a reader waits for. The report is a standalone HTML file, so its cost is bytes to parse, elements to build and layout to compute, and `bench/profile_page.py` measures all three on the same three captures by writing the page, opening it in Google Chrome 159.0.8154.58 at 1440px and at 390px, and reading the numbers out of the live document, median of 5 runs on AMD EPYC 9655P 96-Core Processor.
+The section above is what a scan costs. This one is what a reader waits for. The report is a standalone HTML file, so its cost is bytes to parse, elements to build and layout to compute, and `bench/profile_page.py` measures all three on the same three captures by writing the page, opening it in Google Chrome 159.0.8154.58 at 1440px and at 390px, and reading the numbers out of the live document, median of 5 runs on AMD EPYC 9654 96-Core Processor.
 
 | capture | findings | bytes | gzip | elements | tables | rows | cells | height at 1440px | height at 390px |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| `2026-08-10-traffic.pcap` | 3 | 68,223 | 10,315 | 1,802 | 10 | 231 | 1,245 | 13,015 px | 11,328 px |
-| `2026-12-01-DowntheDRAIN-infostealer-from-Macfinger-ClickFix-campaign.pcap` | 5 | 96,088 | 12,675 | 2,586 | 13 | 324 | 1,602 | 13,461 px | 16,539 px |
-| `2026-12-10-Macfinger-ClickFix-sends-DowntheDRAIN-infostealer.pcap` | 6 | 101,782 | 13,146 | 2,791 | 13 | 356 | 1,768 | 14,294 px | 17,375 px |
+| `2026-08-10-traffic.pcap` | 3 | 68,617 | 10,535 | 1,833 | 10 | 231 | 1,275 | 12,529 px | 11,485 px |
+| `2026-12-01-DowntheDRAIN-infostealer-from-Macfinger-ClickFix-campaign.pcap` | 5 | 99,730 | 12,780 | 2,709 | 13 | 324 | 1,724 | 14,060 px | 16,696 px |
+| `2026-12-10-Macfinger-ClickFix-sends-DowntheDRAIN-infostealer.pcap` | 6 | 105,519 | 13,259 | 2,914 | 13 | 356 | 1,890 | 14,990 px | 17,532 px |
 
 | capture | domInteractive | DOMContentLoaded | load | full relayout at 1440px | full relayout at 390px | screenshot delta |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `2026-08-10-traffic.pcap` | 22.3 ms | 22.4 ms | 67.6 ms | 8.0 ms | 7.2 ms | 84 ms |
-| `2026-12-01-DowntheDRAIN-infostealer-from-Macfinger-ClickFix-campaign.pcap` | 24.2 ms | 25.1 ms | 71.6 ms | 8.5 ms | 8.6 ms | 80 ms |
-| `2026-12-10-Macfinger-ClickFix-sends-DowntheDRAIN-infostealer.pcap` | 26.8 ms | 27.0 ms | 41.2 ms | 10.9 ms | 9.0 ms | 104 ms |
+| `2026-08-10-traffic.pcap` | 44.1 ms | 44.1 ms | 116.7 ms | 12.3 ms | 10.1 ms | 144 ms |
+| `2026-12-01-DowntheDRAIN-infostealer-from-Macfinger-ClickFix-campaign.pcap` | 40.7 ms | 41.1 ms | 103.6 ms | 14.2 ms | 13.1 ms | 136 ms |
+| `2026-12-10-Macfinger-ClickFix-sends-DowntheDRAIN-infostealer.pcap` | 37.4 ms | 37.5 ms | 98.8 ms | 15.1 ms | 13.7 ms | 128 ms |
 
 How each column was measured, because a timing without its method is a number nobody can repeat:
 
@@ -45,14 +45,14 @@ How each column was measured, because a timing without its method is a number no
 * **elements, tables, rows, cells** are counted in the built document, not in the source: a count from the source is a guess about how a browser expands it.
 * **height** is the document height the browser laid out at that width, which is what a reader scrolls through. The phone height is larger because the tables and the digest wrap rather than scroll.
 * **domInteractive, DOMContentLoaded, load** are read from the page's own navigation timing entry, in the browser, on a fresh profile per run.
-* **full relayout** is the whole document laid out again - the body is hidden, shown, and its height read - which is the cost a scroll or a resize pays again. Median of 15 measurements of the widest capture at 1440px, range 7.6 to 25.5 ms.
-* **screenshot delta** is wall-clock: the median time for the browser to write its first screenshot of the page (942 to 1006 ms over the runs) minus the same for an empty page (878 ms). It is a proxy, not a paint metric: this headless browser reports no paint entries at all - 0 in every run - so a first-paint figure here would be invented rather than measured. It also carries the browser's own start-up, which is why it is not a budget.
+* **full relayout** is the whole document laid out again - the body is hidden, shown, and its height read - which is the cost a scroll or a resize pays again. Median of 15 measurements of the widest capture at 1440px, range 13.3 to 18.0 ms.
+* **screenshot delta** is wall-clock: the median time for the browser to write its first screenshot of the page (1455 to 1483 ms over the runs) minus the same for an empty page (1343 ms). It is a proxy, not a paint metric: this headless browser reports no paint entries at all - 0 in every run - so a first-paint figure here would be invented rather than measured. It also carries the browser's own start-up, which is why it is not a budget.
 * The probe that reads these numbers is appended to a copy of the report, so the measured page carries 1611 extra bytes; the byte columns above are the report itself.
 
 What the numbers say, every figure derived from the table:
 
-* **The page is one file and 0 request(s).** 101,782 bytes compress to 13,146 (13%), and nothing else is fetched to draw it: no stylesheet, no script, no font, no image. A reader pays one round trip, and the page works offline and from a USB stick.
-* **Layout is the cost, and it is under one frame.** A full relayout of the widest page is 10.9 ms at 1440px and 9.0 ms at 390px, against a 60Hz frame budget of 16.7 ms, and it is paid once for the document rather than per element: 2,791 elements and 1,768 cells are 57.6 bytes each, so the page is content rather than markup.
-* **The scan is the wait, not the page.** Reaching DOMContentLoaded on the widest report takes 27 ms; the same capture's scan takes 487 ms in the table above, 18 times as long. Making the page faster would not shorten that wait, and this is the number that says so rather than a claim that it would.
+* **The page is one file and 0 request(s).** 105,519 bytes compress to 13,259 (13%), and nothing else is fetched to draw it: no stylesheet, no script, no font, no image. A reader pays one round trip, and the page works offline and from a USB stick.
+* **Layout is the cost, and it is under one frame.** A full relayout of the widest page is 15.1 ms at 1440px and 13.7 ms at 390px, against a 60Hz frame budget of 16.7 ms, and it is paid once for the document rather than per element: 2,914 elements and 1,890 cells are 55.8 bytes each, so the page is content rather than markup.
+* **The scan is the wait, not the page.** Reaching DOMContentLoaded on the widest report takes 38 ms; the same capture's scan takes 487 ms in the table above, 13 times as long. Making the page faster would not shorten that wait, and this is the number that says so rather than a claim that it would.
 
 `scripts/check_page_budget.py` holds these numbers to a budget - 16.7 ms for a relayout at each width, 32,768 bytes compressed, 4,096 elements, no external request - so a page that grows past what was measured fails the build instead of being noticed by a reader, and `scripts/check_performance_doc.py` fails when this section stops matching the record it is rendered from.

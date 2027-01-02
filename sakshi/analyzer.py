@@ -254,6 +254,7 @@ class Analysis(object):
                 parsed_a = req["parsed_bytes"]
             if resp:
                 parsed_b = resp["parsed_bytes"]
+            this_connection = []
             if req:
                 for tx in req["transactions"]:
                     if tx["kind"] != "request":
@@ -290,7 +291,14 @@ class Analysis(object):
                                     "detail": "%s %s" % (tx["method"], tx["target"][:120]),
                                     "packet": client.packet_indices[0] if client.packet_indices else None})
                                 break
+                    entry["paired"] = False
+                    entry["status"] = None
+                    entry["content_type"] = None
+                    entry["response_bytes"] = None
+                    entry["response_body_bytes"] = None
+                    entry["carved"] = False
                     self.http.append(entry)
+                    this_connection.append(entry)
                     body = tx["body"]
                     if body and len(body) >= 64:
                         # Same rule as a response body: an upload is a file whether or not its
@@ -306,11 +314,25 @@ class Analysis(object):
                             "direction": "upload", "packets": client.packet_indices[:3],
                         })
             # A response often carries no URL of its own: the client's request is what names the
-            # file. Pair the two positionally on the same connection so a carved download can say
-            # what was asked for, and keep which of the two the value came from.
+            # file, and the client's request is also what a status code belongs to. Pair the two
+            # positionally on the same connection - HTTP/1.x answers in order - and record the pair
+            # on the request, so a request is never left saying nothing about what came back.
             requests = [t for t in (req["transactions"] if req else []) if t["kind"] == "request"]
+            responses = [t for t in (resp["transactions"] if resp else []) if t["kind"] == "response"]
+            answered = this_connection
+            for position, answer in enumerate(responses):
+                if position >= len(answered):
+                    break
+                entry = answered[position]
+                headers = answer["headers"]
+                body = answer.get("body") or b""
+                entry["paired"] = True
+                entry["status"] = answer.get("status")
+                entry["content_type"] = headers.get("content-type")
+                entry["response_bytes"] = len(body)
+                entry["response_body_bytes"] = len(body)
+                entry["carved"] = bool(body) and len(body) >= 64
             if resp:
-                responses = [t for t in resp["transactions"] if t["kind"] == "response"]
                 for position, tx in enumerate(responses):
                     headers = tx["headers"]
                     body = tx["body"]

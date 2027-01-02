@@ -597,9 +597,26 @@ def render_html(analysis, findings, redact=False):
 
     if analysis.http:
         out.append("<h2>HTTP requests <span class='count'>%d</span></h2>" % len(analysis.http))
-        out.append(_table(["method", "host", "target", "user agent", "bytes", "client"],
-                          [[h["method"], h.get("host") or "", h["target"], (h.get("user_agent") or "")[:80],
-                            h["body_length"], h["src"]] for h in analysis.http[:400]], limit=60))
+        paired = [h for h in analysis.http if h.get("paired")]
+        carved = [h for h in analysis.http if h.get("carved")]
+        unanswered = len(analysis.http) - len(paired)
+        out.append("<p class='why'>%d of %d request(s) are paired with the answer that came back on "
+                   "the same connection, in order; %d %s never answered in the capture. A status and "
+                   "a body size belong to the request that asked, so a request is never left saying "
+                   "nothing about what came back. %d answer(s) carried a body at or above the "
+                   "64-byte carve floor and are listed as files; %d carried a smaller body, which is "
+                   "reported here as a size and not as a file.</p>"
+                   % (len(paired), len(analysis.http), unanswered,
+                      "was" if unanswered == 1 else "were", len(carved),
+                      len([h for h in paired
+                           if (h.get("response_body_bytes") or 0) and not h.get("carved")])))
+        out.append(_table(["method", "host", "target", "answer", "type", "asked", "answered", "client"],
+                          [[h["method"], h.get("host") or "", h["target"],
+                            h.get("status") if h.get("paired") else "no answer",
+                            (h.get("content_type") or "")[:40],
+                            h["body_length"],
+                            h.get("response_body_bytes") if h.get("paired") else "",
+                            h["src"]] for h in analysis.http[:400]], limit=60))
 
     if analysis.files:
         out.append("<h2>Files carved <span class='count'>%d</span></h2>" % len(analysis.files))
