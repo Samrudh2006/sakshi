@@ -4,7 +4,7 @@
     "findings": 2,
     "flows": 109,
     "html_sha256": "392cb37b9c878bf0c52782aba93d3c94d58d662174ca8c0ee39b956112f5bcbc",
-    "json_sha256": "6f384045e28da23cc7735c815d4680cd530c2e6686b13564f1ab254adbf22bfc",
+    "json_sha256": "3c83be048bf398cfca2e0e0363824abb8019a0d4a29bb98d548417c5c2379f22",
     "packets": 1500
   },
   "smb2-session.pcap": {
