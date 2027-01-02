@@ -55,6 +55,96 @@ def figure(entry):
     return "{:,}{}".format(value, spec.get("suffix", ""))
 
 
+def render_sweep(record):
+    """The section bench/cannot-decide.json measures: what each guard returns with no instrument.
+
+    Nothing here is classified by hand. A guard is shown for a condition when its result there
+    differs from its result with nothing removed, or when it returned 3: those are the runs where
+    the guard said something about the instrument. A guard that returned the same code in both is
+    printed as a count and not claimed either way - this sweep cannot tell a guard that does not
+    need the instrument from one that quietly passed without it.
+    """
+    rows = record["rows"]
+    conditions = [c for c in record["conditions"] if c != "baseline"]
+    baseline = {(r["guard"]): r for r in rows if r["condition"] == "baseline"}
+    lines = ["## What each guard returns when its instrument is missing", "",
+             "A guard that cannot look must return 3, cannot-decide; only a guard that looked and "
+             "found the fault is red. This is measured, not assumed: `bench/sweep_instruments.py` runs "
+             "every guard with nothing removed and then with each external instrument taken away - "
+             "%s - on %s, %d guard(s), %d second cap per run, %d run(s)."
+             % (", ".join("**%s**" % c for c in conditions), record.get("cpu", "an unrecorded machine"),
+                len(record["guards"]), record.get("cap_seconds", 0), len(rows)), ""]
+    if record.get("skipped_conditions"):
+        lines += ["Conditions this machine could not run: %s."
+                  % "; ".join("**%s** - %s" % (k, v) for k, v in record["skipped_conditions"].items()), ""]
+    lines += ["| condition | returned 3 | returned 1 | returned 0 | did not finish | unchanged |",
+              "| --- | ---: | ---: | ---: | ---: | ---: |"]
+    changed_rows = []
+    for condition in conditions:
+        here = {r["guard"]: r for r in rows if r["condition"] == condition}
+        three = red = zero = slow = same = 0
+        for guard, row in here.items():
+            before = baseline.get(guard, {})
+            moved = (row["timed_out"] != before.get("timed_out")) or (row["rc"] != before.get("rc"))
+            if row["timed_out"]:
+                slow += 1
+            elif row["rc"] == 3:
+                three += 1
+            elif row["rc"] == 1:
+                red += 1
+            elif row["rc"] == 0:
+                zero += 1
+            # Shown when the guard answered differently with the instrument gone, including the
+            # case that matters most: it failed or did not finish with the instrument present and
+            # passed without it, which is a green over nothing rather than a cannot-decide.
+            if not row["timed_out"] and (row["rc"] == 3 or (moved and row["rc"] != 0)
+                                        or (row["rc"] == 0 and before.get("timed_out"))):
+                changed_rows.append((guard, condition, row))
+            if not moved:
+                same += 1
+        lines.append("| %s | %d | %d | %d | %d | %d |" % (condition, three, red, zero, slow, same))
+    lines += ["", "The runs where the guard said something about the instrument - it returned 3, or it "
+              "changed its answer once the instrument was gone:", "",
+              "| guard | condition | returned | what it said |", "| --- | --- | ---: | --- |"]
+    for guard, condition, row in sorted(changed_rows):
+        said = (row.get("cannot_decide_line") or row.get("first_line") or "").replace("|", "\\|")
+        lines.append("| `%s` | %s | %d | %s |" % (guard, condition, row["rc"], said[:160]))
+    moved_guards = sorted({g for g, _, _ in changed_rows})
+    # A guard whose own message says it could not decide, and whose exit code says otherwise, is
+    # named separately: the message and the code disagreeing is a fault in the guard that no single
+    # run of it can show, because whichever one a reader believes, the other is wrong.
+    said_cannot = [(r["guard"], r["condition"], r) for r in rows
+                   if r["condition"] != "baseline" and not r["timed_out"]
+                   and r.get("cannot_decide_line") and r["rc"] != 3
+                   and "CANNOT" in r["cannot_decide_line"].upper()]
+    passed_without = [(r["guard"], r["condition"], r) for r in rows
+                      if r["condition"] != "baseline" and not r["timed_out"] and r["rc"] == 0
+                      and (baseline.get(r["guard"], {}).get("timed_out")
+                           or baseline.get(r["guard"], {}).get("rc") not in (0, None))]
+    if said_cannot:
+        lines += ["", "Guards whose own message says they could not decide, and whose exit code says "
+                  "something else:", ""]
+        for guard, condition, row in sorted(said_cannot):
+            lines.append("* `%s` in %s returned %d and said: %s"
+                         % (guard, condition, row["rc"], row["cannot_decide_line"][:160]))
+    if passed_without:
+        lines += ["", "Guards that failed or did not finish with the instrument present and passed "
+                  "without it. \"Did not finish\" is a property of the %d second cap, not of the "
+                  "guard, so each of these is one of two things and the message says which: a guard "
+                  "that does not need the instrument, or a green over nothing. They are listed "
+                  "rather than classified, because the difference is a judgement about the guard and "
+                  "not about the run:" % record.get("cap_seconds", 0), ""]
+        for guard, condition, row in sorted(passed_without):
+            lines.append("* `%s` in %s returned 0 and said: %s"
+                         % (guard, condition, (row.get("first_line") or "")[:160]))
+    lines += ["", "A guard that returned the same code with and without the instrument is not printed: "
+              "this sweep cannot tell a guard that does not need the instrument from one that passed "
+              "without it, and a page that guessed between those two would be the thing this project "
+              "exists not to be. %d guard(s) are named above as having answered differently."
+              % len(moved_guards), ""]
+    return lines
+
+
 def render(register):
     records = register["records"]
     questions = register.get("questions") or []
@@ -102,6 +192,9 @@ def render(register):
               "person reads once, and one of them is a second machine's answer kept for comparison. "
               "The defect would be leaving it off the list, which is what `scripts/check_numbers.py` "
               "exists to prevent - it refuses a `bench/` record that no entry here names.", ""]
+    sweep = os.path.join(ROOT, "bench", "cannot-decide.json")
+    if os.path.exists(sweep):
+        lines += render_sweep(json.load(open(sweep, encoding="utf-8")))
     return "\n".join(lines)
 
 

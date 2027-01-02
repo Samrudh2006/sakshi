@@ -1,5 +1,9 @@
 # Guards: worked examples
 
+What this file is for: the rules that keep this repository's gates honest - what a guard must prove before it is trusted, what a landing must carry, and what a green is worth. The line below is this repository's pointer to the fleet's single reference for the last of those; the reference lives in soc-suite and is not copied here.
+
+FLEET-GATE-REFERENCE: docs/check-all-timings.md - the fleet reference for what a gate costs, what a green is worth, and the three outcomes (red, cannot-decide, green). Canonical copy: https://github.com/Samrudh2006/soc-suite/blob/main/docs/check-all-timings.md. This repository carries a pointer, not a copy.
+
 Each guard in `scripts/` exists for a failure that happened. This page keeps the ones where the
 failure is easy to repeat and hard to see, with the commands that show it.
 

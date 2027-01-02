@@ -1,6 +1,6 @@
 # Every number this project publishes
 
-This page is a register, not a highlight reel. Each of the 18 records in `bench/` is listed with what it measures, what it does not cover, the figure it holds now, and the guard that holds it. `scripts/render_numbers.py` renders this page from `bench/register.json` and the records themselves, so every number below is read out of the file it came from; `scripts/check_numbers.py` fails when the page stops matching them, and when a record exists that this register does not name.
+This page is a register, not a highlight reel. Each of the 19 records in `bench/` is listed with what it measures, what it does not cover, the figure it holds now, and the guard that holds it. `scripts/render_numbers.py` renders this page from `bench/register.json` and the records themselves, so every number below is read out of the file it came from; `scripts/check_numbers.py` fails when the page stops matching them, and when a record exists that this register does not name.
 
 A record with an empty guard column is a record nothing checks. That column is printed empty on purpose: a measurement nobody verifies is worth knowing about, and hiding it would make this page a claim rather than an account.
 
@@ -26,6 +26,7 @@ A record with an empty guard column is a record nothing checks. That column is p
 | `bench/findings-dump.json` | the findings text for six captures, dumped so the wording of a finding could be read outside the report | text | 6 captures dumped |
 | `bench/bypasses.json` | every gate a landing skipped: the commit it could not run against, the gates, the reason, what was checked instead, and when | entries | 0 bypass(es) recorded |
 | `bench/ground-truth/mta-2026.json` | the published answer for each capture: indicators, domains, IPs and hashes, each labelled observable or refused, with the source it came from | indicators, domains, hashes | 5 published answer file(s) |
+| `bench/cannot-decide.json` | what every guard returns when each of its external instruments is taken away: no browser, no network, no git history, no corpus, against the same guard run with nothing removed | exit codes per guard per condition | 61 guard(s) swept |
 
 ## What each record covers, and what it does not
 
@@ -49,6 +50,7 @@ A record with an empty guard column is a record nothing checks. That column is p
 | `bench/findings-dump.json` | six captures | nothing reads it today: no guard and no renderer opens this file, so it is the one record here that can go stale without anything noticing | nothing |
 | `bench/bypasses.json` | every bypass taken through scripts/land.py | a bypass taken without land.py: a commit made with --no-verify leaves no trace, which is why GUARDS.md names that as a person's job rather than a checker's | `scripts/check_bypasses.py` |
 | `bench/ground-truth/mta-2026.json` | the captures published by malware-traffic-analysis.net that this corpus uses | indicators a capture does not contain: a hash or domain the publisher lists but the traffic never carried is refused with a reason rather than counted as a miss | `scripts/check_ground_truth_labels.py`, `scripts/check_url_recall.py` |
+| `bench/cannot-decide.json` | every guard in scripts/, in five conditions, on the machine named in the record | a guard that returns the same code with and without the instrument is not proved to need it or not to need it; and a condition this machine cannot run is recorded as skipped rather than assumed | `scripts/check_numbers.py` |
 
 ## Which number answers which question
 
@@ -65,10 +67,11 @@ A reader who arrives with a question rather than a record should start here. Eac
 | How does it compare with a tool that does the same job? | `bench/compare-results.json` | file framing bytes from this tool and from a peer on every capture in the corpus; the second file is the same comparison on another CPU |
 | What does the console cost in a real browser? | `bench/browser-path.json` | upload to verdict, page load time, and the bytes and requests the console page actually transfers |
 | Which gates were bypassed, when and why? | `bench/bypasses.json` | one entry per bypassed gate: the commit it could not run against, the reason, and what was checked instead |
+| What does a guard do when its instrument is missing? | `bench/cannot-decide.json` | the exit code each guard returns with no browser, no network, no git history and no corpus, against the same guard run with nothing removed |
 
 ## Records nothing holds
 
-11 of the 18 records are read by a guard, or by a renderer a guard compares. The rest are listed here with what each one is and is not:
+12 of the 19 records are read by a guard, or by a renderer a guard compares. The rest are listed here with what each one is and is not:
 
 * `bench/captures.json` - which public captures the corpus is made of, where each was downloaded from, and the sha256 this project measured it with. Whether the publisher still serves the same bytes: that is answered by the nightly re-fetch, which re-downloads and re-hashes, not by this file
 * `bench/results-kerberos.json` - byte accounting on the kerberos captures. Indicators or a peer comparison; these files exist so the page's protocol table is drawn from measured runs rather than typed
@@ -79,3 +82,50 @@ A reader who arrives with a question rather than a record should start here. Eac
 * `bench/findings-dump.json` - the findings text for six captures, dumped so the wording of a finding could be read outside the report. Nothing reads it today: no guard and no renderer opens this file, so it is the one record here that can go stale without anything noticing
 
 A record in this last list is not a defect on its own: some of them are inputs a person reads once, and one of them is a second machine's answer kept for comparison. The defect would be leaving it off the list, which is what `scripts/check_numbers.py` exists to prevent - it refuses a `bench/` record that no entry here names.
+
+## What each guard returns when its instrument is missing
+
+A guard that cannot look must return 3, cannot-decide; only a guard that looked and found the fault is red. This is measured, not assumed: `bench/sweep_instruments.py` runs every guard with nothing removed and then with each external instrument taken away - **no-browser**, **no-network**, **no-git**, **no-corpus** - on AMD EPYC 9654 96-Core Processor, 61 guard(s), 20 second cap per run, 305 run(s).
+
+| condition | returned 3 | returned 1 | returned 0 | did not finish | unchanged |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| no-browser | 0 | 1 | 55 | 5 | 58 |
+| no-network | 1 | 1 | 54 | 5 | 57 |
+| no-git | 2 | 7 | 47 | 5 | 51 |
+| no-corpus | 0 | 0 | 53 | 8 | 61 |
+
+The runs where the guard said something about the instrument - it returned 3, or it changed its answer once the instrument was gone:
+
+| guard | condition | returned | what it said |
+| --- | --- | ---: | --- |
+| `check_build_json.py` | no-git | 1 | BUILD: commit 02bfc43 is not in this clone, so the record's provenance cannot be checked |
+| `check_build_stamp.py` | no-git | 1 | FAIL stamped commit main@02bfc43 is not in this repository: the page advertises a build that does not exist |
+| `check_cited_sources.py` | no-git | 1 | FAIL bench/browser-path.json is cited at README.md:127, README.md:127 and is present but untracked |
+| `check_commit_identity.py` | no-git | 0 | every one of the 0 commits in this history is Venkata Satya Samrudh Dwivedula <samrudhdwivedula12@gmail.com> as author and committer, and HEAD carries no co-aut |
+| `check_guards_fail.py` | no-git | 1 | note  no shallow clone available (fatal: '/workspace/sweep/no-git' does not appear to be a git repository |
+| `check_live.py` | no-network | 3 | unverified: could not fetch https://samrudh2006.github.io/sakshi/ (<urlopen error [Errno -3] Temporary failure in name resolution>) |
+| `check_readme_row_numbers.py` | no-git | 3 | skip  no-git: git show HEAD:README.md failed in /workspace/sweep/no-git: fatal: not a git repository (or any parent up to mount point /) |
+| `check_rendered_sizes.py` | no-browser | 1 | FAIL the recorded measurement predates this stylesheet (record 8e216b824c0d9319, page 891fbb243a443aa4): re-record with a browser via --record |
+| `check_rendered_sizes.py` | no-network | 0 |   4 drawing(s) hidden at 1440px by a responsive rule: narrow-only |
+| `check_report_layout.py` | no-browser | 0 | the recorded report layout (447499a) holds at 1440px and 390px and matches this report module |
+| `check_staged.py` | no-browser | 0 | 291 tracked file(s) examined, each identical to its index blob |
+| `check_staged.py` | no-git | 1 | git ls-files failed: fatal: not a git repository (or any parent up to mount point /) |
+| `check_staged.py` | no-network | 0 | 291 tracked file(s) examined, each identical to its index blob |
+| `check_svg_claims.py` | no-git | 1 |   - CANNOT DECIDE no-git: no results/figures.json at origin/main, so nothing can own a drawn number |
+| `check_test_count_moves.py` | no-git | 3 | CANNOT CHECK: could not read the test files at HEAD and at HEAD~1, so the count cannot be compared with anything |
+| `check_test_parity.py` | no-network | 1 | the unittest suite did not run cleanly: |
+| `check_worktree_matches_index.py` | no-git | 1 | git ls-files failed: fatal: not a git repository (or any parent up to mount point /) |
+
+Guards whose own message says they could not decide, and whose exit code says something else:
+
+* `check_svg_claims.py` in no-git returned 1 and said:   - CANNOT DECIDE no-git: no results/figures.json at origin/main, so nothing can own a drawn number
+
+Guards that failed or did not finish with the instrument present and passed without it. "Did not finish" is a property of the 20 second cap, not of the guard, so each of these is one of two things and the message says which: a guard that does not need the instrument, or a green over nothing. They are listed rather than classified, because the difference is a judgement about the guard and not about the run:
+
+* `check_commit_identity.py` in no-git returned 0 and said: every one of the 0 commits in this history is Venkata Satya Samrudh Dwivedula <samrudhdwivedula12@gmail.com> as author and committer, and HEAD carries no co-aut
+* `check_rendered_sizes.py` in no-network returned 0 and said:   4 drawing(s) hidden at 1440px by a responsive rule: narrow-only
+* `check_report_layout.py` in no-browser returned 0 and said: the recorded report layout (447499a) holds at 1440px and 390px and matches this report module
+* `check_staged.py` in no-browser returned 0 and said: 291 tracked file(s) examined, each identical to its index blob
+* `check_staged.py` in no-network returned 0 and said: 291 tracked file(s) examined, each identical to its index blob
+
+A guard that returned the same code with and without the instrument is not printed: this sweep cannot tell a guard that does not need the instrument from one that passed without it, and a page that guessed between those two would be the thing this project exists not to be. 14 guard(s) are named above as having answered differently.

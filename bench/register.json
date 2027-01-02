@@ -45,6 +45,11 @@
       "question": "Which gates were bypassed, when and why?",
       "answer": "bench/bypasses.json",
       "detail": "one entry per bypassed gate: the commit it could not run against, the reason, and what was checked instead"
+    },
+    {
+      "question": "What does a guard do when its instrument is missing?",
+      "answer": "bench/cannot-decide.json",
+      "detail": "the exit code each guard returns with no browser, no network, no git history and no corpus, against the same guard run with nothing removed"
     }
   ],
   "records": [
@@ -324,6 +329,22 @@
         "scripts/check_url_recall.py"
       ],
       "feeds": "bench/url-recall.json, docs/MEASUREMENTS.md"
+    },
+    {
+      "record": "bench/cannot-decide.json",
+      "measures": "what every guard returns when each of its external instruments is taken away: no browser, no network, no git history, no corpus, against the same guard run with nothing removed",
+      "unit": "exit codes per guard per condition",
+      "covers": "every guard in scripts/, in five conditions, on the machine named in the record",
+      "does_not_cover": "a guard that returns the same code with and without the instrument is not proved to need it or not to need it; and a condition this machine cannot run is recorded as skipped rather than assumed",
+      "figure": {
+        "path": "guards",
+        "format": "count",
+        "suffix": " guard(s) swept"
+      },
+      "held_by": [
+        "scripts/check_numbers.py"
+      ],
+      "feeds": "docs/NUMBERS.md, docs/GUARDS.md"
     }
   ]
 }
