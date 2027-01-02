@@ -7,6 +7,18 @@
   "reason": "refuses when the fresh file is already the committed one, which is the only check this script performs",
   "skips": []
  },
+ "bench/measure.py :: --urls-out": {
+  "reason": "a write mode: it writes the measured URL list beside the run file and returns, so nothing is measured and no measurement is claimed; the run without it measures and writes the run file only",
+  "skips": []
+ },
+ "bench/profile_page.py :: --from-json": {
+  "reason": "a render mode: it renders the page from a measurement record that already exists and returns, instead of measuring a new one; the browser and the captures are never touched on that path, and this script defines no check flag whose work the return would leave unrun",
+  "skips": []
+ },
+ "bench/profile_phases.py :: --from-json": {
+  "reason": "a render mode: writes the page from a profile that is already on disk and returns, so nothing is measured and no measurement is claimed; the alternative without it measures first and writes both files",
+  "skips": []
+ },
  "bench/render_compare_table.py :: --check": {
   "reason": "a query mode: verifies the page against the measurement files and returns; without it the script writes both tables into the page instead, so the two are alternatives by design",
   "skips": []
@@ -25,6 +37,10 @@
  },
  "scripts/check_all.py :: --self-test": {
   "reason": "runs the gate runner's own self-test instead of the gates; --shard now refuses to combine with it rather than being silently ignored",
+  "skips": []
+ },
+ "scripts/check_bypasses.py :: --self-test": {
+  "reason": "runs a planted entry through the same check the file uses and returns on its verdict; it checks the checker rather than the register, so no gate it performs is left unrun",
   "skips": []
  },
  "scripts/check_compare_numbers.py :: --json": {
@@ -99,8 +115,16 @@
   "reason": "not a flag that returns: it is the negation guard that refuses an empty intent, and the return below it is the clean-tree answer",
   "skips": []
  },
+ "scripts/check_url_recall.py :: --self-test": {
+  "reason": "a query mode: it runs the check's own failure cases and returns; the alternative without it compares the published URLs against the capture",
+  "skips": []
+ },
  "scripts/land.py :: --budget": {
   "reason": "ends the gate batch when its time budget is spent and saves progress so the next run continues; that is what --budget asks for",
+  "skips": []
+ },
+ "scripts/land.py :: --bypass": {
+  "reason": "after a successful commit and gate run, records the bypass and returns; the landing is already done at that point, so no check is left unrun - the return is what turns a missing record into a failure rather than a warning",
   "skips": []
  },
  "scripts/land.py :: --dry-run": {
@@ -109,26 +133,6 @@
  },
  "scripts/land.py :: --push": {
   "reason": "not a flag that returns: it is the negation guard that refuses to report success when commits are waiting to be pushed",
-  "skips": []
- },
- "bench/profile_phases.py :: --from-json": {
-  "reason": "a render mode: writes the page from a profile that is already on disk and returns, so nothing is measured and no measurement is claimed; the alternative without it measures first and writes both files",
-  "skips": []
- },
- "bench/measure.py :: --urls-out": {
-  "reason": "a write mode: it writes the measured URL list beside the run file and returns, so nothing is measured and no measurement is claimed; the run without it measures and writes the run file only",
-  "skips": []
- },
- "scripts/check_url_recall.py :: --self-test": {
-  "reason": "a query mode: it runs the check's own failure cases and returns; the alternative without it compares the published URLs against the capture",
-  "skips": []
- },
- "scripts/check_bypasses.py :: --self-test": {
-  "reason": "runs a planted entry through the same check the file uses and returns on its verdict; it checks the checker rather than the register, so no gate it performs is left unrun",
-  "skips": []
- },
- "scripts/land.py :: --bypass": {
-  "reason": "after a successful commit and gate run, records the bypass and returns; the landing is already done at that point, so no check is left unrun - the return is what turns a missing record into a failure rather than a warning",
   "skips": []
  }
 }
